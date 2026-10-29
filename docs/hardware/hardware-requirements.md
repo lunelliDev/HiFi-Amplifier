@@ -1,0 +1,372 @@
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 3.1
+
+Oct 20, 2026 · @Cristian Camilo Osorio Mesa
+
+## 0. Document control
+
+This document states **what** the amplifier hardware shall do: product definition, the Rev. 2.0 review, the required signal paths, every hardware requirement with its verification method, traceability to firmware, and open decisions. **How** each requirement is met — circuits, values, parts, layout, power-supply design — is in the Hardware Specifications. Rev. 3.1 supersedes Rev. 3.0 (the combined requirements-and-design issue) and Rev. 2.0 (Amplifier.md). Nothing has been built, simulated or measured.
+
+| Document | Contents |
+| --- | --- |
+| Hardware Requirements Rev. 3.1 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 1.0 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Firmware Requirements and Architecture Rev. 1.0 | What the firmware shall do, and its tests |
+| Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 1.0 | How the firmware does it, and the programming manual |
+
+### 0.1 Changes in Rev. 3.1
+
+- Requirements and specifications split into separate documents.
+- **Two analog inputs:** the RCA pair is kept and a 3.5 mm stereo jack is added (DEC-02 resolved; new HW-IN-004, HW-IN-013; HW-IN-011 now a four-position source selector).
+- **Bluetooth:** the Microchip IS2083BM chip, mounted directly on the product PCB, is confirmed; modules are excluded (DEC-11 resolved).
+- New decision DEC-24: front or rear position of the jack.
+
+### 0.2 Status legend and identifiers
+
+| Tag | Meaning |
+| --- | --- |
+| **CONF** | Carried over unchanged from Rev. 2.0 and still valid |
+| **MOD** | Rev. 2.0 requirement changed |
+| **NEW** | New requirement in the initial scope |
+| **PROP** | Proposed value, to be confirmed by analysis or measurement |
+| **FUT** | Future extension, documented only |
+| **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+| **SUPERSEDED** | Rev. 2.0 content replaced |
+
+Rev. 2.0 IDs REQ-01 … REQ-10 are kept. New hardware requirements use `HW-<AREA>-nnn`; decisions `DEC-nn`; risks `RISK-nn`; review findings `F-nn`.
+
+### 0.3 Change requests
+
+| CR | Requested change | Requirements |
+| --- | --- | --- |
+| CR-01 | Z-buffer, preamp and analog EQ on one PCB section | HW-PCB |
+| CR-02 | Inputs: analog, Bluetooth, optical S/PDIF | HW-IN, HW-BT, HW-SPDIF, HW-DAC |
+| CR-03 | Stereo EQ, shared controls, independent L/R paths | HW-EQ-001/002 |
+| CR-04 | Four-position EQ selector | HW-MODE |
+| CR-05 | 10-band graphic EQ | HW-EQ-010 … 015, 101 … 103 |
+| CR-06 | Analog parametric EQ | HW-PEQ |
+| CR-07 | Automatic digital EQ: documentation only | HW-MODE-003, HW-ADC |
+| CR-08 | Bode-style calculated-response display | HW-DISP |
+| CR-09 | ADC only if the future digital path is enabled | HW-ADC |
+| CR-10 | Op-amp review | HW-OPA |
+| CR-11 | Low-noise switching supply | HW-PSU, HW-PA-001 |
+| CR-12 | Study of power-amp rail regulation | HW-PSU-020 |
+| CR-13 | Microcontroller control layer | HW-MCU, HW-PA-002/003 |
+| CR-14 | Discrete ICs only: no SoC boards, dev boards or modules | HW-CMP-001 |
+| CR-15 | Incomplete-stage review | Hardware Specifications §12 |
+| CR-16 | Keep RCA, add 3.5 mm jack (two analog inputs) | HW-IN-001 … 004, 011, 013 |
+| CR-17 | Bluetooth as a chip on the PCB, not a module | HW-BT-006, HW-CMP-001 |
+
+## 1. Product definition and intended use
+
+The product is a 2.0 stereo integrated amplifier that drives one pair of passive 4 Ω or 8 Ω loudspeakers from an RCA, 3.5 mm jack, Bluetooth or optical source, with switchable analog tone shaping. Fidelity takes priority over raw power (Rev. 2.0 §1, CONF).
+
+### 1.1 Required answers
+
+| Question | Answer | Basis |
+| --- | --- | --- |
+| What does the product do? | Accepts a line-level stereo signal from one of four sources (RCA, 3.5 mm jack, Bluetooth, optical), optionally equalizes it in the analog domain, and amplifies it to drive passive loudspeakers. It displays the calculated EQ response. | Rev. 2.0 §1 + CR-02, CR-04, CR-08 |
+| Primary function | High-fidelity stereo power amplification (≥ 25 W RMS/ch into 8 Ω, ≈ 50 W into 4 Ω, Class A to 9 W into 8 Ω). | REQ-01 … REQ-04 |
+| Intended users | Listeners using the amplifier for domestic listening and critical multimedia listening, including connecting a television over optical. Advanced users who want manual parametric adjustment. | Rev. 2.0 §1 "escucha doméstica y multimedia crítica"; CR-02 (televisions), CR-06 (advanced adjustment) |
+| Problem solved | One unit replaces a separate preamp, tone control/EQ, Bluetooth receiver, optical DAC and power amplifier, while keeping a low-distortion discrete analog signal path. | Inferred from combined requirements; no market study exists |
+
+No target market, price point, sales volume or certification region is stated in the source documentation; these are recorded as **DEC-01** (§6).
+
+### 1.2 Operating environment and interaction model
+
+- **Environment (CONF/OPEN):** indoor domestic use. Ambient temperature range, humidity, mains voltage/frequency and safety-certification region are not specified (DEC-01).
+- **Interaction (NEW):** all user control is local and physical: a four-position source selector, a four-position EQ-mode selector, 10 graphic-EQ sliders, parametric-EQ knobs, a volume knob, a display and status LEDs. No remote control, app, network interface or field firmware update is required (none is justified by the product requirements).
+- **Loads (CONF):** passive loudspeakers, 4 Ω and 8 Ω. Headphone output and 2.1 subwoofer output remain discarded (Rev. 2.0 §1).
+
+### 1.3 Feature scope classification
+
+| Feature | Classification |
+| --- | --- |
+| Stereo power amplifier Stage 4, protections | CONF (initial scope) |
+| High-Z buffer, fixed-gain preamplifier, volume, output buffer | CONF / MOD (initial scope) |
+| Analog inputs: RCA pair and 3.5 mm jack | CONF (RCA) + NEW (jack), initial scope |
+| Bluetooth and optical S/PDIF inputs, DAC | NEW (initial scope) |
+| Four-position EQ-mode selector; modes 1–3 | NEW (initial scope) |
+| 10-band graphic EQ | MOD of REQ-10 (initial scope) |
+| Parametric EQ, 3 bands | NEW (initial scope, band count PROP) |
+| Calculated-response Bode display | NEW (initial scope) |
+| Microcontroller control layer | NEW (initial scope) |
+| Low-noise switching power supply | MOD of Stage 5 (initial scope, PROP design) |
+| Automatic digital EQ (selector position 4) | FUT — documented only, not implemented |
+| Measured-response display, room-correction microphone | FUT |
+| Dynamic limiter | Postponed (Rev. 2.0, unchanged) |
+
+## 2. Review of Rev. 2.0
+
+Eight of the ten Rev. 2.0 requirements remain valid as written; REQ-05 needs rewording and REQ-10 is modified. Nine findings need decisions before schematic capture. The most serious is gain staging: the analog EQ can clip with ordinary line-level sources (F-03).
+
+### 2.1 Disposition of Rev. 2.0 requirements
+
+| ID | Parameter | Disposition | Note |
+| --- | --- | --- | --- |
+| REQ-01 | 2.0 independent stereo | CONF | Applies to every new stage: no L/R summing anywhere |
+| REQ-02 | ≥ 25 W RMS/ch, 8 Ω, THD < 0.005 % | CONF | Unverified (no measurement) |
+| REQ-03 | ≈ 50 W RMS/ch, 4 Ω, Ipeak 5 A | CONF, OPEN | Rail headroom marginal (F-05) |
+| REQ-04 | Class A to 9 W / 8 Ω, Iidle 750 mA | CONF, OPEN | Idle current vs "100 mA base" ambiguous (F-06) |
+| REQ-05 | −3 dB from 0 Hz to > 100 kHz | MOD → OPEN | DC servo makes the low corner non-zero (F-04) |
+| REQ-06 | Slew rate ≥ 40 V/µs | CONF | Margin ≈ 3.2× over the 12.6 V/µs need (Hardware Specifications §7.1) |
+| REQ-07 | THD+N < 0.005 % at 1 kHz, 10 W | CONF | Applies to the power stage; system THD with EQ is OPEN |
+| REQ-08 | Output DC offset ≤ ±5 mV | CONF | — |
+| REQ-09 | Input impedance ≥ 100 kΩ | CONF | Both analog inputs (RCA and jack); DAC path is internal |
+| REQ-10 | EQ ±12 dB, 5 ISO bands | MOD | Now 10 bands (HW-EQ-010); ±12 dB kept |
+
+Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp CONF (op-amp choice and Stage 2 gain MOD); Stage 3 5-band EQ SUPERSEDED by the 10-band graphic and parametric EQs; volume and output buffer CONF; Stage 4 CONF in full; Stage 5 linear supply SUPERSEDED by the SMPS; star-ground scheme CONF and extended. Their designs are in the Hardware Specifications.
+
+### 2.2 Inconsistencies and gaps found
+
+| ID | Finding | Impact | Resolution path |
+| --- | --- | --- | --- |
+| F-01 | Rev. 2.0 shows an **RCA** input; the change request calls it the existing **stereo jack**. | Connector, panel layout | Resolved: both — RCA kept, 3.5 mm jack added (DEC-02, CR-16) |
+| F-02 | REQ-10 lists 5 bands; CR-05 requires 10. Rev. 2.0 gyrator values (Q ≈ 3.9 at 63 Hz) suit 5 bands, not octave spacing. | Stage 3 redesign | Superseded by HW-EQ-010 … 015 |
+| F-03 | **Gain staging.** Preamp gain is ×3 (+9.5 dB) and the EQ (+12 dB boost) sits *before* the volume control. A 1 V RMS source becomes 3 V RMS, then up to 12 V RMS at a boosted band — above the 9.54 V RMS swing on ±15 V. A 2 V RMS DAC source clips at +3.6 dB boost. | Audible clipping in modes 2 and 3 | DEC-03 (HW-GAIN-001): lower front-end gain, move volume ahead of the EQ, or add input attenuation |
+| F-04 | REQ-05 claims flat response to 0 Hz, but the DC servo (1 MΩ, 1 µF) removes DC by design, creating a sub-hertz high-pass corner. The DC-coupled front end also passes any source DC offset to Stage 4. | Spec wording, servo range | Restate as "−3 dB ≤ TBD Hz"; confirm servo correction range covers worst-case front-end offset |
+| F-05 | 50 W into 4 Ω needs 20 V peak at 5 A. From ±28 V unregulated rails, the source-follower output stage loses gate drive headroom (V\_GS at 5 A), 1.65 V across the 0.33 Ω source resistor and driver drops, plus rail sag under load. | REQ-03 may not be met | Bench measurement; the SMPS proposal (Hardware Specifications §9) allows rails to be set higher if needed |
+| F-06 | Rev. 2.0 §1 says Class A to 9 W at 750 mA with a "base adjustment of 100 mA". At ±28 V, 750 mA idle is ≈ 42 W per channel (84 W total) of continuous dissipation, which the 120–160 VA transformer cannot sustain alongside 2 × 50 W. | Heatsink, PSU sizing | DEC-04: final idle current |
+| F-07 | The 80 °C bimetallic switch has no stated action (what it interrupts). The µPC1237 has no stated interface to any controller. | Protection behaviour | HW-PA-002/003; DEC-05 |
+| F-08 | Rev. 2.0 allows TL072 as an alternative in Stage 1. Its input noise is ≈ 2× OPA2134's. | Noise floor | Drop TL072 from the audio path (HW-OPA-001) |
+| F-09 | No mains voltage, mains frequency or safety region is stated. | SMPS input stage, certification | DEC-01 |
+
+## 3. Required audio signal paths
+
+Every source shall end up as a line-level analog signal at the common front end, so all four sources pass through the same Z-buffer, preamp, EQ section and power amplifier (HW-DAC-010). Digital processing in the initial scope is limited to Bluetooth decoding, S/PDIF decoding and one DAC; no ADC is in any implemented path (HW-ADC-001). L and R shall stay separate at every stage (REQ-01, HW-EQ-001).
+
+### 3.1 Path segments
+
+| Segment | Stages (each L and R) | Domain |
+| --- | --- | --- |
+| **A1 — RCA** | RCA pair → RF filter → analog-input selection (RCA) → source selection (analog) | Analog |
+| **A2 — 3.5 mm jack** | Jack → RF filter → analog-input selection (jack) → source selection (analog) | Analog |
+| **B — Bluetooth** | Antenna → IS2083BM chip (A2DP decode) → I²S → stream selection → DAC → level pad → source selection (digital) | Digital up to the DAC, then analog |
+| **C — Optical** | TOSLINK receiver → S/PDIF decoder → I²S → stream selection → DAC → level pad → source selection (digital) | Digital up to the DAC, then analog |
+| **F — Front end** | Z-buffer (×1) → preamp (gain per DEC-03) | Analog |
+| **E1 — Bypass** | No EQ stage in the path | Analog |
+| **E2 — Graphic EQ** | 10-band analog graphic EQ | Analog |
+| **E3 — Parametric EQ** | 3-band analog parametric EQ | Analog |
+| **E4 — Position 4** | Same path as E1 (DEC-06) | Analog |
+| **P — Power** | Volume → output buffer → mute → Stage 4 → speaker relay → loudspeakers | Analog |
+
+### 3.2 Matrix: input × EQ selector position
+
+| Input | Pos. 1 Bypass | Pos. 2 Graphic | Pos. 3 Parametric | Pos. 4 Auto digital (not implemented) |
+| --- | --- | --- | --- | --- |
+| RCA | A1 → F → E1 → P · all analog · **implemented** | A1 → F → E2 → P · **implemented** | A1 → F → E3 → P · **implemented** | A1 → F → E1 → P · "not implemented" notice · **no processing** |
+| 3.5 mm jack | A2 → F → E1 → P · all analog · **implemented** | A2 → F → E2 → P · **implemented** | A2 → F → E3 → P · **implemented** | A2 → F → E1 → P · notice · **no processing** |
+| Bluetooth | B → F → E1 → P · **implemented** | B → F → E2 → P · **implemented** | B → F → E3 → P · **implemented** | B → F → E1 → P · notice · **no processing** |
+| Optical | C → F → E1 → P · **implemented** | C → F → E2 → P · **implemented** | C → F → E3 → P · **implemented** | C → F → E1 → P · notice · **no processing** |
+
+All 16 cases are verified by the mode-routing completion criterion in the Hardware Specifications §12.
+
+### 3.3 Future digital path (FUT, not implemented)
+
+A future automatic EQ would insert a DSP between stream selection and the DAC for B and C (no ADC needed), and an ADC after the front end for A1 and A2, plus a measurement-microphone input. None of this hardware is required in the initial scope.
+
+## 4. Hardware requirements register
+
+Every hardware requirement in one place, each with the method that closes it: **T** test, **M** measurement, **A** analysis/simulation, **I** inspection. Rev. 2.0 requirements REQ-01 … REQ-10 are in §2.1. The Hardware Specifications section that meets each group is named in its heading.
+
+### 4.1 PCB and construction (Spec §2, §10.7)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-PCB-001 | Place the Z-buffer, preamp, graphic EQ and parametric EQ in one analog zone of one PCB, with one-directional signal flow | NEW | I |
+| HW-PCB-002 | Place each shared control's L and R networks beside it, mirrored | PROP | I |
+| HW-PCB-003 | Feed and return relay coils and drivers from the control zone, not the analog zone | NEW | I |
+| HW-PCB-004 | Route control-sense traces away from audio stages, RC-filtered | NEW | I |
+| HW-PCB-005 | Use shielded twisted pair for inter-board audio, shield bonded at the receiver | PROP | I |
+| HW-PCB-006 | Achieve L↔R crosstalk ≥ 70 dB and unselected-to-selected input crosstalk ≥ 80 dB at 10 kHz | PROP (DEC-08) | M |
+| HW-CMP-001 | Use individual ICs and discrete components only: no development boards, carrier boards, pre-assembled modules or open-frame supplies | NEW | I (BOM review) |
+
+### 4.2 Inputs and source selection (Spec §3)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-IN-001 | Provide an RCA stereo input pair with Zin ≥ 100 kΩ and an RF filter (1 kΩ + 220 pF) per channel | CONF | M |
+| HW-IN-002 | Provide exactly two analog inputs: the RCA pair (HW-IN-001) and a 3.5 mm stereo jack (HW-IN-004) | NEW (DEC-02 resolved) | I |
+| HW-IN-003 | Accept a nominal and maximum input level defined by DEC-03 (2 V RMS maximum proposed) on every input without clipping | OPEN (DEC-03) | A, M |
+| HW-IN-004 | Provide a 3.5 mm TRS stereo jack (tip L, ring R, sleeve ground) with the same Zin and RF filter as the RCA input; panel position per DEC-24 | NEW | M, I |
+| HW-IN-010 | Select between the analog-input path and the DAC output with a signal relay whose de-energized state is analog | NEW | T |
+| HW-IN-011 | Provide a four-position source selector (RCA, Jack, Bluetooth, Optical) read by the MCU as one-hot lines | NEW (MOD from 3-position) | T |
+| HW-IN-012 | Mute before any source change and unmute only after switching has settled | NEW | T, M |
+| HW-IN-013 | Select between RCA and jack with a signal relay whose de-energized state is RCA; no automatic jack detection | NEW | T |
+
+### 4.3 Bluetooth (Spec §3.2)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-BT-001 | Act as an A2DP sink and AVRCP target; call profiles disabled | NEW | T |
+| HW-BT-002 | Decode SBC and AAC | NEW | T |
+| HW-BT-003 | Output I²S with the Bluetooth chip as clock host at 44.1/48 kHz, 16/24-bit | NEW | T |
+| HW-BT-004 | Be controlled by the MCU over UART with hardware flow control, plus reset and status lines | NEW | T |
+| HW-BT-005 | Use an antenna and matching network per the chip vendor's reference design, clear of the steel chassis | NEW (DEC-07) | M |
+| HW-BT-006 | Implement Bluetooth with the Microchip IS2083BM chip soldered on the product PCB; no Bluetooth module | NEW (DEC-11 resolved) | I |
+
+### 4.4 Optical and DAC (Spec §3.3–3.4, §6)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-SPDIF-001 | Receive optical S/PDIF with a TOSLINK receiver rated for 192 kHz streams | NEW | I, T |
+| HW-SPDIF-002 | Decode S/PDIF with clock recovery, I²S output and error flags | NEW | T |
+| HW-SPDIF-003 | Play two-channel LPCM, 32–192 kHz, 16–24 bit | NEW | T |
+| HW-SPDIF-004 | Mute non-PCM streams and allow the user to be told to select PCM | NEW | T |
+| HW-SPDIF-005 | Report decoder status to the MCU (I²C + interrupt) | NEW (DEC-12) | T |
+| HW-DAC-001 | Convert the selected digital stream with one stereo DAC | NEW | T |
+| HW-DAC-002 | Select the Bluetooth or optical I²S stream under MCU control | NEW | T |
+| HW-DAC-003 | Match digital-source level to the analog nominal level ± 0.5 dB | NEW (DEC-03) | M |
+| HW-DAC-010 | Perform D/A conversion before the common analog front end | NEW | I |
+| HW-ADC-001 | Contain no audio ADC in the initial scope | NEW | I |
+| HW-ADC-002 | Contain no DSP in the initial scope | NEW | I |
+| HW-ADC-003 | Keep audio samples out of the MCU | NEW | I |
+
+### 4.5 Equalization and mode selection (Spec §4)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-EQ-001 | Never sum L and R | NEW (REQ-01) | I, M |
+| HW-EQ-002 | Track L and R of each shared control within 1 dB | PROP (DEC-14) | M |
+| HW-EQ-010 | Provide 10 graphic bands at 31.5, 63, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz | MOD (REQ-10) | M |
+| HW-EQ-011 | Provide ±12 dB per band with a 0 dB centre detent | MOD (REQ-10) | M |
+| HW-EQ-012 | Give Q ≈ 1.8 ± 20 % at full boost/cut | PROP | M |
+| HW-EQ-013 | Implement the graphic EQ with gyrator cells, one network per channel | CONF/MOD | A, I |
+| HW-EQ-014 | Use 10 shared physical sliders, each with a sense gang | PROP | I |
+| HW-EQ-015 | Use film/C0G ±2 % capacitors and 0.1 % resistors where they set frequency | PROP | I |
+| HW-EQ-101 | In bypass, keep only buffer, preamp, volume and output buffer in the path | NEW | I, M |
+| HW-EQ-102 | Make bypass gain equal flat-EQ gain within ±0.5 dB | PROP | M |
+| HW-EQ-103 | Load the preamp and drive the volume control equally in every mode | NEW | A |
+| HW-PEQ-001 | Provide 3 parametric bands: Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz | PROP | M |
+| HW-PEQ-002 | Provide gain ±12 dB and Q 0.5–5 per band | PROP | M |
+| HW-PEQ-003 | Implement each band as a state-variable filter per channel | PROP | A |
+| HW-PEQ-004 | Adjust frequency, Q and gain with analog controls, each with a sense gang | PROP | A |
+| HW-PEQ-005 | Use ≤ 20 op-amp sections for the stereo parametric EQ | PROP | I |
+| HW-MODE-001 | Provide a four-position EQ selector read by the MCU as one-hot lines | NEW | T |
+| HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) | PROP (DEC-13) | T |
+| HW-MODE-003 | Fall back to bypass with all relays de-energized; position 4 uses the bypass path and applies no processing | NEW | T |
+| HW-MODE-004 | Mute every mode change | NEW | T, M |
+| HW-GAIN-001 | Not clip with the maximum input level plus 12 dB EQ boost on ±15 V rails | NEW (DEC-03) | A, M |
+
+### 4.6 Display (Spec §5)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-DISP-001 | Provide a 320 × 240 SPI TFT, bare panel | PROP (DEC-16) | I |
+| HW-DISP-002 | Drive the backlight fixed or with PWM ≥ 25 kHz | PROP | M |
+| HW-DISP-003 | Limit display SPI clock to ≤ 10 MHz with damping | PROP | M |
+| HW-DISP-010 | Show 20 Hz–20 kHz log × ±15 dB | NEW | I |
+| HW-DISP-011 | Always label the curve "CALCULATED" | NEW | I |
+| HW-DISP-012 | Show source (RCA / Jack / Bluetooth / Optical), mode and faults | NEW | I |
+| HW-DISP-013 | Show per-mode content, including the position-4 notice | NEW (DEC-06) | T |
+| HW-DISP-020 | Read control positions ratiometrically from a 3.0 V reference | NEW | M |
+| HW-DISP-021 | Bring 19 sense channels to the MCU ADC through multiplexers, RC ≤ 100 Hz | NEW | M |
+| HW-DISP-022 | Provide calibration data derived from SPICE and bench | NEW | A, M |
+| HW-DISP-030 | Support a 20 ms scan and redraw-on-change ≤ 10 per second | NEW | T |
+
+### 4.7 Op-amps, power amplifier, power supply (Spec §7–§9)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-OPA-001 | Use front-end op-amps with SR ≥ 10 V/µs | NEW | I |
+| HW-OPA-002 | Use op-amps rated ≥ ±18 V | NEW | I |
+| HW-OPA-003 | Put L and R of a stage in one dual package | NEW | I |
+| HW-PA-001 | Supply Stage 4 from the SMPS, keeping the Rev. 2.0 front-end RC filter | MOD | I |
+| HW-PA-002 | Keep the µPC1237 as sole speaker protection, with read-only status to the MCU | NEW (DEC-05) | T |
+| HW-PA-003 | Act on over-temperature in hardware, with status to the MCU | NEW (DEC-05) | T |
+| HW-PA-004 | Drive Stage 4's 3.3 kΩ input from the output buffer | CONF | M |
+| HW-PSU-001 | Rate the SMPS ≥ 1.25 × total load and deliver 10 A peaks per rail with ≤ 1 V droop | PROP (DEC-04) | M |
+| HW-PSU-010 | Keep ±V\_PA ripple ≤ 50 mV p-p | PROP | M |
+| HW-PSU-011 | Keep ±15 V noise ≤ 10 µV RMS, 10 Hz–100 kHz | PROP | M |
+| HW-PSU-012 | Produce no switching component below 20 kHz at any load | NEW | M |
+| HW-PSU-020 | Regulate the power-amp rails at a fixed voltage chosen from the 4 Ω swing measurement; no tracking rails | PROP | A, M |
+
+### 4.8 Control platform (Spec §10)
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-MCU-001 | Keep the MCU out of the audio path | NEW | I |
+| HW-MCU-002 | Not implement automatic EQ in the MCU | NEW | I |
+| HW-MCU-003 | Store configuration in MCU flash, wear-levelled | PROP | T |
+| HW-MCU-004 | Provide ≥ 48 MCU I/O for the functions listed in Spec §10.6 | NEW | I |
+
+## 5. Hardware/firmware traceability matrix
+
+Each change request traces to the hardware requirements, the firmware requirements that depend on them, the interfaces involved (IF-xx, Firmware Specifications §5) and the tests that verify them (Firmware Requirements §6). Hardware-only requirements are closed by measurement and have no firmware link.
+
+| CR | Hardware requirements | Firmware requirements | Interfaces | Tests |
+| --- | --- | --- | --- | --- |
+| CR-01 | HW-PCB-001 … 006 | — | — | Bench: noise, crosstalk (M) |
+| CR-02 / CR-16 analog (RCA + jack) | HW-IN-001 … 004, HW-IN-010 … 013 | FW-BOOT-010, FW-INPUT-001 … 003 | IF-07 | UT-01, UT-02, IT-01, IT-03, ST-02, NT-01 |
+| CR-02 / CR-17 Bluetooth | HW-BT-001 … 006, HW-DAC-001 … 003 | FW-BOOT-007, FW-INPUT-004, FW-INPUT-005, FW-MON-006 | IF-01, IF-04, IF-07, IF-10 | IT-04, ST-03, HIL-03, NT-04 |
+| CR-02 optical | HW-SPDIF-001 … 005, HW-DAC-001 … 003 | FW-BOOT-008, FW-INPUT-006, FW-MON-007 | IF-02, IF-03, IF-04 | IT-05, ST-04, HIL-04, NT-05 |
+| CR-03 | HW-EQ-001, HW-EQ-002 | FW-EQ-006 | — | Bench: L/R tracking (M) |
+| CR-04 | HW-MODE-001 … 004 | FW-EQ-001 … 005 | IF-07 | UT-03, UT-04, IT-02, ST-05, NT-02 |
+| CR-05 | HW-EQ-010 … 015, HW-EQ-101 … 103 | FW-DISPLAY-004 | IF-06 | UT-06, ST-06, bench (M) |
+| CR-06 | HW-PEQ-001 … 005 | FW-DISPLAY-004 | IF-06 | UT-06, ST-06, bench (M) |
+| CR-07 | HW-MODE-003, HW-ADC-001/002 | FW-SCOPE-001, FW-EQ-004, FW-DISPLAY-002 | IF-07 | UT-04, ST-07 |
+| CR-08 | HW-DISP-001 … 030 | FW-BOOT-006, FW-DISPLAY-001 … 007 | IF-05, IF-06 | UT-05, UT-06, IT-06, IT-07, ST-06, NT-06 |
+| CR-09 | HW-ADC-001 … 003, HW-DAC-010 | FW-SCOPE-002 | — | Inspection |
+| CR-10 | HW-OPA-001 … 003 | — | — | Bench (M) |
+| CR-11 | HW-PSU-001, 010 … 012, HW-PA-001 | FW-BOOT-005, FW-MON-001, FW-MON-002 | IF-06 | IT-08, HIL-01, NT-07 |
+| CR-12 | HW-PSU-020 | — | — | Analysis + bench (M) |
+| CR-13 | HW-MCU-001 … 004, HW-PA-002, HW-PA-003 | FW-BOOT-001 … 004, 009, 011, FW-MON-003 … 005, FW-CFG-001 … 004, FW-ERR-001 … 007, FW-DIAG-001 … 004, FW-UPDATE-001 … 003 | IF-07 … IF-09 | UT-07, UT-08, IT-09, ST-01, ST-08, HIL-02, NT-03, NT-08, NT-09 |
+| CR-14 / CR-17 | HW-CMP-001, HW-BT-006 | — | — | Inspection (BOM review) |
+| CR-15 | Hardware Specifications §12 | — | — | Stage completion criteria |
+
+## 6. Decisions, risks and first experiments
+
+Two decisions are now closed: both analog inputs (DEC-02) and the IS2083BM chip on the PCB (DEC-11). Gain staging (DEC-03) and the SMPS safety and EMI route (DEC-01, RISK-01/02) still block the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+
+### 6.1 Decisions
+
+| ID | Decision | Status / recommended option | Blocks |
+| --- | --- | --- | --- |
+| DEC-01 | Mains range, target region, safety standard, ambient range | Open — define before SMPS design | PSU, compliance |
+| DEC-02 | Analog input connectors | **Resolved:** RCA pair kept + 3.5 mm stereo jack added | — |
+| DEC-03 | Nominal/max input levels and front-end gain | Open — max 2 V RMS; Stage 2 gain ×1 (2 V × 4 = 8 V RMS < 9.54 V RMS swing) | Stage 2, DAC pad, EQ |
+| DEC-04 | Class A idle current (750 mA vs 100 mA) | Open — decide from thermal budget | PSU, heatsinks |
+| DEC-05 | Wiring of thermal switch and µPC1237 status to the MCU | Open — opto-isolated read-only status | Protection wiring |
+| DEC-06 | Position-4 behaviour | Open — bypass + explicit "not implemented" notice | FW-EQ-004 |
+| DEC-07 | Antenna placement | Open — rear-panel non-metallic window | Mechanical |
+| DEC-08 | Crosstalk and separation targets | Open — 70 dB L↔R, 80 dB input-to-input at 10 kHz | Layout |
+| DEC-09 | AVRCP absolute-volume handling | Open — ignore (analog volume is master) | IS2083BM configuration |
+| DEC-10 | IS2083BM configuration and programming method, test pads | Open — per Microchip tools | Rear board |
+| DEC-11 | Bluetooth implementation | **Resolved:** IS2083BM chip soldered on the PCB; no module | — |
+| DEC-12 | CS8416 software (I²C) vs hardware mode | Open — software mode | Firmware, rear board |
+| DEC-13 | Relay routing vs multi-pole rotary switching | Open — relays | Zone A |
+| DEC-14 | Multi-gang pot sourcing / parametric frequency method | Open — confirm supplier before layout | PEQ |
+| DEC-15 | E12 vs E24 EQ capacitors | Open — E24 | GEQ |
+| DEC-16 | Display panel and backlight scheme | Open — 2.8 in IPS, fixed or ≥ 25 kHz PWM | Zone D |
+| DEC-17 | Display accuracy target | Open — ±1 dB vs SPICE at band centres | Firmware model |
+| DEC-18 | System noise and THD targets for the front end | Open — e.g. THD+N < 0.005 % at 2 V RMS | Op-amp choice |
+| DEC-19 | PFC required? | Open — depends on DEC-01 and final power | PSU |
+| DEC-20 | MCU monitoring/control of PSU and ±V\_PA | Open — monitoring only | PSU, firmware |
+| DEC-21 | Fan | Open — none unless thermal test fails | Mechanical |
+| DEC-22 | K-MUTE default = muted | Open — yes | Firmware, Zone A |
+| DEC-23 | Service button | Open — none; console only | Panel |
+| DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
+
+### 6.2 Technical risks (prioritized)
+
+| ID | Risk | Why it matters | Mitigation |
+| --- | --- | --- | --- |
+| RISK-01 | SMPS noise or EMI degrades the noise floor or fails emission limits | Core fidelity goal; legal sale | Early pre-compliance scan; LDO post-regulation; steel compartment |
+| RISK-02 | Offline SMPS safety approval effort | Mains safety; schedule | Qualified safety review |
+| RISK-03 | Radio type-approval with a bare Bluetooth chip | A chip, unlike a module, carries no radio certification; cost and time | Copy the vendor reference RF layout exactly; budget for RF testing |
+| RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | Close DEC-03 before schematic capture |
+| RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5 |
+| RISK-06 | 4 Ω output swing short of 50 W | REQ-03 | Bench measurement; set SMPS rail |
+| RISK-07 | Relay switching clicks (five relays) | User experience | Mute sequencing; measure transients |
+| RISK-08 | Component longevity (µPC1237, CS8416, MCU) | Maintainability | Lifecycle check; discrete fallback |
+| RISK-09 | Fine-pitch BGA (IS2083BM, 82-ball VFBGA) assembly and rework | Prototype yield; PCB technology (via-in-pad/microvias) | Professional assembly, X-ray inspection |
+| RISK-10 | Display SPI or backlight PWM noise audible | Fidelity | Low SPI clock, quiet when idle, PWM ≥ 25 kHz |
+
+### 6.3 Recommended first experiments
+
+1. **Gain-staging SPICE** of Stage 1 → Stage 2 → GEQ → volume → buffer for a 2 V RMS source at +12 dB boost (closes DEC-03).
+2. **Sourcing check** of 3-gang sliders and 5-gang rotary pots (closes RISK-05 or triggers the fallback).
+3. **Stage 4 bench test** on the existing Rev. 2.0 design: 4 Ω maximum swing, idle-current thermal behaviour, servo low-frequency corner (F-04 … F-06).
+4. **Single-band gyrator prototype** (1 kHz) with the proposed op-amps: f0, Q, THD, noise.
+5. **Input-relay board:** RCA + jack + K-ANA + K-SRC; measure input-to-input crosstalk and switching transients.
+6. **Digital-input bring-up:** CS8416 + PCM5102A first, then the IS2083BM on a test PCB built to the vendor reference layout; measure DAC level and noise (sets the pad).
+7. **SMPS noise experiment:** LDO-post-regulated rail from a representative converter feeding one preamp channel; measure the output noise spectrum.

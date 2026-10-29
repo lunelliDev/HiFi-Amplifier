@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository state
+
+Git repo (branch `main`). Four Markdown design documents for a Hi-Fi stereo amplifier live in `docs/`; `firmware/` holds only the empty planned folder skeleton (`.gitkeep` placeholders) — no source code or build system yet. Nothing in them has been built, simulated, measured or tested. Do not claim any behaviour is "implemented" or "verified".
+
+The documents form a requirements → specification chain for hardware and for firmware. Other documents refer to each other by title ("Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 1.0"), not file name:
+
+| Document | Role |
+| --- | --- |
+| `docs/hardware/hardware-requirements.md` | *What* the hardware shall do (internal title says **Rev. 3.1**). HW-xxx requirements, DEC-xx decisions, RISK-xx, HW↔FW traceability matrix (§5). |
+| `docs/hardware/hardware-specifications.md` | *How* the hardware does it: zones/PCB, signal paths, EQ, display, PSU, MCU pin/GPIO budget (§10), parts list (§11), undesigned stages (§12). |
+| `docs/firmware/firmware-requirements.md` | *What* the firmware shall do (internal title says **Rev. 1.1**). FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
+| `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
+
+File names carry no revision; the revision is the one in each document's internal heading (HW Requirements Rev. 3.1, HW Specs Rev. 1.0, FW Requirements Rev. 1.1, FW Specs Rev. 1.0), and git history tracks changes. Docs authored by Cristian Camilo Osorio Mesa, dated Oct 20, 2026.
+
+## Conventions when editing the docs
+
+- Requirements and specs are deliberately split; keep "what" in the Requirements docs and "how" in the Specifications docs, and keep cross-references consistent.
+- ID schemes: `HW-<AREA>-nnn`, `FW-<AREA>-nnn`, `DEC-nn` (decisions), `RISK-nn` / `FRISK-nn`, `IF-nn` (interfaces), tests `UT/IT/ST/HIL/NT-nn`. Every FW requirement carries a "Verify" test ID; when adding or renumbering a requirement update the test tables (FW Requirements §6) and traceability (HW Requirements §5).
+- Status tags: CONF / MOD / NEW / PROP / FUT / OPEN / SUPERSEDED (HW); CONF / NEW / OPT / OPEN (FW). Proposed values are italicised *(default)* and are meant to live in a single `fw_config.h`; unresolved items are tracked as DEC-xx, not guessed.
+- Honest-status wording matters: the display shows a *calculated* curve (the word "CALCULATED" must appear, "measured" must never appear — FW-DISPLAY-002/UT-05), and position 4 (auto digital EQ) is "not implemented".
+
+## Architecture (the big picture)
+
+**Product:** 2.0 integrated amp (≥25 W/ch @ 8 Ω), discrete-IC design (no modules/dev boards, CR-14). Sources: RCA, 3.5 mm jack, Bluetooth (Microchip IS2083BM chip), optical S/PDIF (CS8416 → PCM5102A DAC). Analog EQ with four mode positions: 1 bypass, 2 10-band graphic, 3 3-band parametric, 4 auto digital EQ (**FUT**, documentation only → behaves as bypass with a "not implemented" notice). Rev. 2.0 (`Amplifier.md`) is superseded and not in this directory.
+
+**Key principle — the MCU is a control plane only** (STM32G071RBT6, proposed, Cortex-M0+):
+- Never touches audio samples (FW-SCOPE-002); I²S runs IS2083BM/CS8416 → SN74LVC157A mux → PCM5102A in hardware.
+- Never sets EQ parameters (physical pots; MCU only reads 19 "sense gangs" via 3× CD74HC4051 muxes + ADC to *draw* the curve).
+- Never controls the speaker-protection relay; all damage-preventing protection (µPC1237 DC/delay, 80 °C thermal switch, fuses, SMPS protections) is hardware-only (FW-SCOPE-004). Firmware muting is a comfort feature, and relay/pull-resistor defaults give a safe state (muted, RCA, bypass) if the MCU dies or pins float.
+
+**Firmware design** (single-threaded super-loop, no RTOS; 1 ms tick, cooperative tasks, no task >5 ms, IWDG 500 ms fed at end of loop):
+- Layers: `bsp` (only code touching registers) → drivers (`relays, selectors, adc_sense, display_st7789, cs8416, bt_is2083`) → app (`state_machine, input, eq_mode, monitor, ui, curve_model, config_store, diag`).
+- One 7-state machine: INIT, NORMAL (pos 1–3), NORMAL (pos 4), INPUT TRANS., EQ TRANS., FAULT, LATCHED.
+- Output for any state = source routing row (K-ANA, K-SRC, I2S_SEL, XSMT) + mode routing row (K-EQ1, K-EQ2) + mute sequence; both tables are constant data (FW Spec §4).
+- Every source or mode change follows the same sequence: mute → wait t_mute → switch relays/mux → wait t_settle → unmute (digital sources unmute only after BT streaming / CS8416 lock + PCM). A new change restarts it.
+- Boot forces safe outputs first, brings peripherals up one at a time, tolerates BT/CS8416/display failure (degrade, never block the analog path), and unmutes only when five conditions hold (FW-BOOT-011).
+- Display curve: 19 controls → calibration tables (ADC code→gain/f0/Q, generated from SPICE/bench into `data/`) → fixed-point peaking-filter sum at 64 log points; incremental redraw ≤10 Hz over SPI.
+- Persistent data only: backlight/display config + 32-entry fault log, two alternating flash pages with CRC-32. EQ and selector positions are never stored.
+
+## Planned firmware tooling (provisional — FW Spec §6, no code exists yet)
+
+Layout `firmware/{config,cmake,bsp,drivers,app,data,tests,tools}` (folders already created, empty); arm-none-eabi-gcc + STM32CubeG0 LL drivers + CMake/Ninja; host unit tests (Unity/GoogleTest) for hardware-independent modules; cppcheck, warnings as errors. Build types Debug / Release / Test (Test = fault-injection hooks, never shipped). Documented command forms:
+
+```
+cmake -S firmware -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/arm-gcc-toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+STM32_Programmer_CLI -c port=SWD mode=UR -w build/amp_fw.elf -v -rst
+```
+
+Check the linker map against FW-RES-001/002 (≤75 % flash, ≤60 % RAM) after each build. The MCU and pin map are unconfirmed; these commands are "typical forms to check", not verified.
+
+## Open decisions to check before assuming behaviour
+
+DEC-06 (position-4 behaviour), DEC-09 (AVRCP volume / BT while unselected), DEC-10 (IS2083BM config & baud), DEC-12 (CS8416 software vs hardware mode), DEC-16 (display panel/backlight), DEC-20 (PSU control / ±V_PA sensing), DEC-22 (K-MUTE default), DEC-23 (service button), DEC-24 (jack front/rear). Full list in HW Requirements §6.1.
