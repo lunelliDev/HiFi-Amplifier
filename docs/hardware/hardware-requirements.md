@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2
 
 Oct 29, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,12 +10,14 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.2 | How the hardware does it |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.2 (Oct 29, 2026):** CR-19 gain structure: Stage 4 gain raised to 26 dB (×20); maximum input 2 V RMS (2.83 V peak) with Stage 1 and Stage 2 at unity gain (DEC-03 resolved, F-03 closed); front-end rails raised from ±15 V to ±17 V for headroom; −12 dB pad between the EQ and the volume control; master volume position confirmed; jack input given +6 dB local gain (1 V RMS maximum); DAC full scale set to 2.0 V RMS. New HW-GAIN-002 … 005, HW-IN-014, HW-PSU-013; HW-GAIN-001, HW-IN-003, HW-DAC-003, HW-PSU-011 modified. REQ-06 margin note corrected to the full ±28 V swing.
 
 **Rev. 0.1 (Oct 29, 2026):** revision scheme reset to 0.x; CR-18 lowers the rated power to 10 W / 8 Ω and 20 W / 4 Ω with the ±28 V rails kept as headroom, fixes the Class A idle current at 450 mA (DEC-04 resolved) and adds THD+N and IMD requirements (REQ-07, REQ-11, HW-DIST-001 … 005).
 
@@ -62,6 +64,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-16 | Keep RCA, add 3.5 mm jack (two analog inputs) | HW-IN-001 … 004, 011, 013 |
 | CR-17 | Bluetooth as a chip on the PCB, not a module | HW-BT-006, HW-CMP-001 |
 | CR-18 | Lower the rated output power to 10 W / 8 Ω and 20 W / 4 Ω while keeping the ±28 V rails as headroom, fix the Class A idle current at 450 mA, and specify THD+N and IMD | REQ-02, REQ-03, REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 |
+| CR-19 | Gain structure: Stage 4 at the 26 dB industry gain, 2 V RMS (2.83 V peak) sources without clipping at full EQ boost, front-end rails raised for headroom, pad before the volume control, local gain for the jack input | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 |
 
 ## 1. Product definition and intended use
 
@@ -104,7 +107,7 @@ No target market, price point, sales volume or certification region is stated in
 
 ## 2. Review of Rev. 2.0
 
-Four of the ten Rev. 2.0 requirements remain valid as written; REQ-05 needs rewording, REQ-10 is modified, CR-18 modifies REQ-02, REQ-03, REQ-04 and REQ-07 (lower rated power, fixed idle current, defined distortion test conditions) and adds REQ-11 (IMD). Nine findings need decisions before schematic capture. The most serious is gain staging: the analog EQ can clip with ordinary line-level sources (F-03).
+Four of the ten Rev. 2.0 requirements remain valid as written; REQ-05 needs rewording, REQ-10 is modified, CR-18 modifies REQ-02, REQ-03, REQ-04 and REQ-07 (lower rated power, fixed idle current, defined distortion test conditions) and adds REQ-11 (IMD). Nine findings were recorded; F-01, F-03, F-05 and F-06 are now resolved, and the others still need decisions before schematic capture.
 
 ### 2.1 Disposition of Rev. 2.0 requirements
 
@@ -115,14 +118,14 @@ Four of the ten Rev. 2.0 requirements remain valid as written; REQ-05 needs rewo
 | REQ-03 | ≥ 20 W RMS/ch, 4 Ω, Ipeak 3.2 A, THD+N per HW-DIST-003 | MOD (CR-18) | Was ≈ 50 W / 5 A. Same 12.6 V peak rated swing as REQ-02, same headroom; closes F-05 |
 | REQ-04 | Class A to ≈ 3.2 W / 8 Ω (≈ 1.6 W / 4 Ω), Iidle 450 mA per channel | MOD (CR-18) | DEC-04 resolved; closes F-06. Push-pull Class A limit P = 2·Iq²·R\_L |
 | REQ-05 | −3 dB from 0 Hz to > 100 kHz | MOD → OPEN | DC servo makes the low corner non-zero (F-04) |
-| REQ-06 | Slew rate ≥ 40 V/µs | CONF | Margin ≈ 5× over the 7.9 V/µs need at 12.6 V peak (Hardware Specifications §7.1) |
+| REQ-06 | Slew rate ≥ 40 V/µs | CONF | Margin ≈ 3.2× over the 12.6 V/µs need at the full ±28 V swing, 20 V peak at 100 kHz (Hardware Specifications §7.1) |
 | REQ-07 | THD+N ≤ 0.005 % at 1 kHz, 10 W, 8 Ω | MOD (CR-18) | Test conditions added (§4.9); companion limits HW-DIST-001 … 005. Applies to the power stage; system THD with EQ is OPEN (DEC-18) |
 | REQ-08 | Output DC offset ≤ ±5 mV | CONF | — |
 | REQ-09 | Input impedance ≥ 100 kΩ | CONF | Both analog inputs (RCA and jack); DAC path is internal |
 | REQ-10 | EQ ±12 dB, 5 ISO bands | MOD | Now 10 bands (HW-EQ-010); ±12 dB kept |
 | REQ-11 | IMD ≤ 0.01 % SMPTE (60 Hz + 7 kHz, 4:1) and ≤ 0.005 % CCIF (19 + 20 kHz, 1:1), at the 10 W / 8 Ω peak level | NEW (CR-18) | Applies to the power stage; detailed limits and conditions HW-DIST-004/005 (§4.9). System IMD with EQ is OPEN (DEC-18) |
 
-Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp CONF (op-amp choice and Stage 2 gain MOD); Stage 3 5-band EQ SUPERSEDED by the 10-band graphic and parametric EQs; volume and output buffer CONF; Stage 4 CONF except its rails and idle current (CR-18); Stage 5 linear supply SUPERSEDED by the SMPS; star-ground scheme CONF and extended. Their designs are in the Hardware Specifications.
+Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp CONF (op-amp choice and Stage 2 gain MOD); Stage 3 5-band EQ SUPERSEDED by the 10-band graphic and parametric EQs; volume and output buffer CONF; Stage 4 CONF except its idle current (CR-18) and closed-loop gain (CR-19); Stage 5 linear supply SUPERSEDED by the SMPS; star-ground scheme CONF and extended. Their designs are in the Hardware Specifications.
 
 ### 2.2 Inconsistencies and gaps found
 
@@ -130,7 +133,7 @@ Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp
 | --- | --- | --- | --- |
 | F-01 | Rev. 2.0 shows an **RCA** input; the change request calls it the existing **stereo jack**. | Connector, panel layout | Resolved: both — RCA kept, 3.5 mm jack added (DEC-02, CR-16) |
 | F-02 | REQ-10 lists 5 bands; CR-05 requires 10. Rev. 2.0 gyrator values (Q ≈ 3.9 at 63 Hz) suit 5 bands, not octave spacing. | Stage 3 redesign | Superseded by HW-EQ-010 … 015 |
-| F-03 | **Gain staging.** Preamp gain is ×3 (+9.5 dB) and the EQ (+12 dB boost) sits *before* the volume control. A 1 V RMS source becomes 3 V RMS, then up to 12 V RMS at a boosted band — above the 9.54 V RMS swing on ±15 V. A 2 V RMS DAC source clips at +3.6 dB boost. | Audible clipping in modes 2 and 3 | DEC-03 (HW-GAIN-001): lower front-end gain, move volume ahead of the EQ, or add input attenuation |
+| F-03 | **Gain staging.** Preamp gain is ×3 (+9.5 dB) and the EQ (+12 dB boost) sits *before* the volume control. A 1 V RMS source becomes 3 V RMS, then up to 12 V RMS at a boosted band — above the 9.54 V RMS swing on ±15 V. A 2 V RMS DAC source clips at +3.6 dB boost. | Audible clipping in modes 2 and 3 | Resolved by CR-19 (DEC-03): Stage 2 ×1, 2 V RMS maximum input, front-end rails ±17 V; ≈ 2.8 dB margin at +12 dB boost (HW-GAIN-001); volume stays after the EQ (HW-GAIN-005) |
 | F-04 | REQ-05 claims flat response to 0 Hz, but the DC servo (1 MΩ, 1 µF) removes DC by design, creating a sub-hertz high-pass corner. The DC-coupled front end also passes any source DC offset to Stage 4. | Spec wording, servo range | Restate as "−3 dB ≤ TBD Hz"; confirm servo correction range covers worst-case front-end offset |
 | F-05 | 50 W into 4 Ω needs 20 V peak at 5 A. From ±28 V unregulated rails, the source-follower output stage loses gate drive headroom (V\_GS at 5 A), 1.65 V across the 0.33 Ω source resistor and driver drops, plus rail sag under load. | REQ-03 may not be met | Resolved by CR-18: rated 20 W into 4 Ω needs only 12.6 V peak at 3.2 A, well inside ±28 V; the remaining swing is headroom for transients, not a rated figure (Hardware Specifications §9.6) |
 | F-06 | Rev. 2.0 §1 says Class A to 9 W at 750 mA with a "base adjustment of 100 mA". At ±28 V, 750 mA idle is ≈ 42 W per channel (84 W total) of continuous dissipation, which the 120–160 VA transformer cannot sustain alongside 2 × 50 W. | Heatsink, PSU sizing | Resolved: DEC-04 sets 450 mA per channel, ≈ 25 W per channel (≈ 50 W total) at ±28 V |
@@ -147,15 +150,15 @@ Every source shall end up as a line-level analog signal at the common front end,
 | Segment | Stages (each L and R) | Domain |
 | --- | --- | --- |
 | **A1 — RCA** | RCA pair → RF filter → analog-input selection (RCA) → source selection (analog) | Analog |
-| **A2 — 3.5 mm jack** | Jack → RF filter → analog-input selection (jack) → source selection (analog) | Analog |
+| **A2 — 3.5 mm jack** | Jack → RF filter → jack gain (+6 dB) → analog-input selection (jack) → source selection (analog) | Analog |
 | **B — Bluetooth** | Antenna → IS2083BM chip (A2DP decode) → I²S → stream selection → DAC → level pad → source selection (digital) | Digital up to the DAC, then analog |
 | **C — Optical** | TOSLINK receiver → S/PDIF decoder → I²S → stream selection → DAC → level pad → source selection (digital) | Digital up to the DAC, then analog |
-| **F — Front end** | Z-buffer (×1) → preamp (gain per DEC-03) | Analog |
+| **F — Front end** | Z-buffer (×1) → preamp (×1) | Analog |
 | **E1 — Bypass** | No EQ stage in the path | Analog |
 | **E2 — Graphic EQ** | 10-band analog graphic EQ | Analog |
 | **E3 — Parametric EQ** | 3-band analog parametric EQ | Analog |
 | **E4 — Position 4** | Same path as E1 (DEC-06) | Analog |
-| **P — Power** | Volume → output buffer → mute → Stage 4 → speaker relay → loudspeakers | Analog |
+| **P — Power** | Pad (−12 dB) → volume → output buffer → mute → Stage 4 (26 dB) → speaker relay → loudspeakers | Analog |
 
 ### 3.2 Matrix: input × EQ selector position
 
@@ -194,12 +197,13 @@ Every hardware requirement in one place, each with the method that closes it: **
 | --- | --- | --- | --- |
 | HW-IN-001 | Provide an RCA stereo input pair with Zin ≥ 100 kΩ and an RF filter (1 kΩ + 220 pF) per channel | CONF | M |
 | HW-IN-002 | Provide exactly two analog inputs: the RCA pair (HW-IN-001) and a 3.5 mm stereo jack (HW-IN-004) | NEW (DEC-02 resolved) | I |
-| HW-IN-003 | Accept a nominal and maximum input level defined by DEC-03 (2 V RMS maximum proposed) on every input without clipping | OPEN (DEC-03) | A, M |
+| HW-IN-003 | Accept 2 V RMS (2.83 V peak) maximum on the RCA input and 1 V RMS maximum on the jack, without clipping at +12 dB EQ boost (HW-GAIN-001) | NEW (CR-19, DEC-03 resolved) | A, M |
 | HW-IN-004 | Provide a 3.5 mm TRS stereo jack (tip L, ring R, sleeve ground) with the same Zin and RF filter as the RCA input; panel position per DEC-24 | NEW | M, I |
 | HW-IN-010 | Select between the analog-input path and the DAC output with a signal relay whose de-energized state is analog | NEW | T |
 | HW-IN-011 | Provide a four-position source selector (RCA, Jack, Bluetooth, Optical) read by the MCU as one-hot lines | NEW (MOD from 3-position) | T |
 | HW-IN-012 | Mute before any source change and unmute only after switching has settled | NEW | T, M |
 | HW-IN-013 | Select between RCA and jack with a signal relay whose de-energized state is RCA; no automatic jack detection | NEW | T |
+| HW-IN-014 | Amplify the jack input by +6 dB ± 0.2 dB before the input selection, keeping Zin ≥ 100 kΩ, so a 1 V RMS portable source reaches the 2 V RMS line level | NEW (CR-19) | M |
 
 ### 4.3 Bluetooth (Spec §3.2)
 
@@ -223,7 +227,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-SPDIF-005 | Report decoder status to the MCU (I²C + interrupt) | NEW (DEC-12) | T |
 | HW-DAC-001 | Convert the selected digital stream with one stereo DAC | NEW | T |
 | HW-DAC-002 | Select the Bluetooth or optical I²S stream under MCU control | NEW | T |
-| HW-DAC-003 | Match digital-source level to the analog nominal level ± 0.5 dB | NEW (DEC-03) | M |
+| HW-DAC-003 | Scale the DAC output so 0 dBFS gives 2.0 V RMS ± 0.5 dB at K-SRC, equal to the RCA maximum | NEW (CR-19) | M |
 | HW-DAC-010 | Perform D/A conversion before the common analog front end | NEW | I |
 | HW-ADC-001 | Contain no audio ADC in the initial scope | NEW | I |
 | HW-ADC-002 | Contain no DSP in the initial scope | NEW | I |
@@ -241,7 +245,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-EQ-013 | Implement the graphic EQ with gyrator cells, one network per channel | CONF/MOD | A, I |
 | HW-EQ-014 | Use 10 shared physical sliders, each with a sense gang | PROP | I |
 | HW-EQ-015 | Use film/C0G ±2 % capacitors and 0.1 % resistors where they set frequency | PROP | I |
-| HW-EQ-101 | In bypass, keep only buffer, preamp, volume and output buffer in the path | NEW | I, M |
+| HW-EQ-101 | In bypass, keep only buffer, preamp, pad, volume and output buffer in the path | NEW | I, M |
 | HW-EQ-102 | Make bypass gain equal flat-EQ gain within ±0.5 dB | PROP | M |
 | HW-EQ-103 | Load the preamp and drive the volume control equally in every mode | NEW | A |
 | HW-PEQ-001 | Provide 3 parametric bands: Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz | PROP | M |
@@ -253,7 +257,6 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) | PROP (DEC-13) | T |
 | HW-MODE-003 | Fall back to bypass with all relays de-energized; position 4 uses the bypass path and applies no processing | NEW | T |
 | HW-MODE-004 | Mute every mode change | NEW | T, M |
-| HW-GAIN-001 | Not clip with the maximum input level plus 12 dB EQ boost on ±15 V rails | NEW (DEC-03) | A, M |
 
 ### 4.6 Display (Spec §5)
 
@@ -284,8 +287,9 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-PA-004 | Drive Stage 4's 3.3 kΩ input from the output buffer | CONF | M |
 | HW-PSU-001 | Rate the SMPS ≥ 1.25 × total load at rated power and deliver 10 A peaks per rail (2 × 5 A at full ±28 V swing into 4 Ω) with ≤ 1 V droop | PROP (CR-18) | M |
 | HW-PSU-010 | Keep ±V\_PA ripple ≤ 50 mV p-p | PROP | M |
-| HW-PSU-011 | Keep ±15 V noise ≤ 10 µV RMS, 10 Hz–100 kHz | PROP | M |
+| HW-PSU-011 | Keep ±17 V noise ≤ 10 µV RMS, 10 Hz–100 kHz | PROP (CR-19) | M |
 | HW-PSU-012 | Produce no switching component below 20 kHz at any load | NEW | M |
+| HW-PSU-013 | Supply the front-end op-amps from ±17 V ± 2 % low-noise rails, the highest practical value below the ±18 V op-amp rating (HW-OPA-002) | NEW (CR-19) | M |
 | HW-PSU-020 | Regulate the power-amp rails at a fixed voltage chosen from the 4 Ω swing measurement; no tracking rails | PROP | A, M |
 
 ### 4.8 Control platform (Spec §10)
@@ -308,6 +312,18 @@ Common test conditions for REQ-02, REQ-03, REQ-07, REQ-11 and HW-DIST: measured 
 | HW-DIST-003 | Keep THD+N ≤ 0.01 % at 1 kHz, 20 W into 4 Ω | PROP (CR-18) | M |
 | HW-DIST-004 | Keep SMPTE IMD (60 Hz + 7 kHz, 4:1) ≤ 0.01 % at a peak level equal to the 10 W / 8 Ω sine peak (12.6 V), 8 Ω | PROP (CR-18) | M |
 | HW-DIST-005 | Keep CCIF IMD (19 kHz + 20 kHz, 1:1) ≤ 0.005 %, measured as the 1 kHz difference product, at a peak level equal to the 10 W / 8 Ω sine peak, 8 Ω | PROP (CR-18) | M |
+
+### 4.10 Gain structure and signal levels (Spec §4.7)
+
+Signal levels are set once for the whole chain: sources at up to 2 V RMS, unity gain through the front end so the EQ has the most headroom, a fixed pad and the master volume after the EQ so EQ noise falls with the volume, and the industry-standard 26 dB in the power stage.
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-GAIN-001 | Not clip anywhere from the input to the output buffer with the HW-IN-003 maximum input plus 12 dB EQ boost, keeping ≥ 2.5 dB margin below clipping on the ±17 V front-end rails | MOD (CR-19) | A, M |
+| HW-GAIN-002 | Run Stage 1 (Z-buffer) and Stage 2 (preamp) at unity gain, ×1 ± 0.1 dB | NEW (CR-19, DEC-03 resolved) | A, M |
+| HW-GAIN-003 | Give Stage 4 a closed-loop gain of 26 dB (×20): rated 10 W / 8 Ω at ≈ 0.45 V RMS input | MOD (CR-19; Rev. 2.0 was 24 dB) | M |
+| HW-GAIN-004 | Attenuate by 12 dB ± 0.5 dB between the EQ merge (K-EQ1 common) and the volume control, so a 2 V RMS source at flat EQ and maximum volume drives Stage 4 to ≈ 12.6 W / 8 Ω, just above rated power and ≈ 3 dB below its clipping point | NEW (CR-19) | A, M |
+| HW-GAIN-005 | Place the master volume after the EQ section, followed only by the unity-gain output buffer, K-MUTE and Stage 4 | CONF (Rev. 2.0 position, confirmed by CR-19) | I |
 
 ## 5. Hardware/firmware traceability matrix
 
@@ -333,10 +349,11 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-14 / CR-17 | HW-CMP-001, HW-BT-006 | — | — | Inspection (BOM review) |
 | CR-15 | Hardware Specifications §12 | — | — | Stage completion criteria |
 | CR-18 | REQ-02 … REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 | — | — | Bench: output power, THD+N, IMD, idle temperature (M) |
+| CR-19 | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 | FW-BOOT-005, FW-MON-001 (rail monitoring; the firmware documents, Rev. 0.1, still state ±15 V until their next revision) | IF-06 | IT-08, NT-07; gain-staging SPICE and bench levels (A, M) |
 
 ## 6. Decisions, risks and first experiments
 
-Three decisions are now closed: both analog inputs (DEC-02), the Class A idle current (DEC-04) and the IS2083BM chip on the PCB (DEC-11). Gain staging (DEC-03) and the SMPS safety and EMI route (DEC-01, RISK-01/02) still block the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Four decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04) and the IS2083BM chip on the PCB (DEC-11). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
@@ -344,7 +361,7 @@ Three decisions are now closed: both analog inputs (DEC-02), the Class A idle cu
 | --- | --- | --- | --- |
 | DEC-01 | Mains range, target region, safety standard, ambient range | Open — define before SMPS design | PSU, compliance |
 | DEC-02 | Analog input connectors | **Resolved:** RCA pair kept + 3.5 mm stereo jack added | — |
-| DEC-03 | Nominal/max input levels and front-end gain | Open — max 2 V RMS; Stage 2 gain ×1 (2 V × 4 = 8 V RMS < 9.54 V RMS swing) | Stage 2, DAC pad, EQ |
+| DEC-03 | Nominal/max input levels and front-end gain | **Resolved (CR-19):** 2 V RMS maximum (RCA, DAC full scale), jack 1 V RMS with +6 dB local gain; Stage 1 and Stage 2 ×1; front-end rails ±17 V | — |
 | DEC-04 | Class A idle current | **Resolved:** 450 mA per channel (Class A to ≈ 3.2 W / 8 Ω, CR-18) | — |
 | DEC-05 | Wiring of thermal switch and µPC1237 status to the MCU | Open — opto-isolated read-only status | Protection wiring |
 | DEC-06 | Position-4 behaviour | Open — bypass + explicit "not implemented" notice | FW-EQ-004 |
@@ -374,7 +391,7 @@ Three decisions are now closed: both analog inputs (DEC-02), the Class A idle cu
 | RISK-01 | SMPS noise or EMI degrades the noise floor or fails emission limits | Core fidelity goal; legal sale | Early pre-compliance scan; LDO post-regulation; steel compartment |
 | RISK-02 | Offline SMPS safety approval effort | Mains safety; schedule | Qualified safety review |
 | RISK-03 | Radio type-approval with a bare Bluetooth chip | A chip, unlike a module, carries no radio certification; cost and time | Copy the vendor reference RF layout exactly; budget for RF testing |
-| RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | Close DEC-03 before schematic capture |
+| RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | DEC-03 closed (CR-19), ≈ 2.8 dB margin at +12 dB boost. Adjacent graphic bands boosted together can exceed +12 dB and use up that margin: check in SPICE (experiment 1) |
 | RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5 |
 | RISK-06 | 4 Ω swing at ±28 V short of the ≈ 4 dB headroom (gate drive, source-resistor and driver drops at 5 A) | Clean transients above rated power | Stage 4 simulation, then bench; rail may be raised slightly (Spec §9.6) |
 | RISK-07 | Relay switching clicks (five relays) | User experience | Mute sequencing; measure transients |
@@ -384,10 +401,10 @@ Three decisions are now closed: both analog inputs (DEC-02), the Class A idle cu
 
 ### 6.3 Recommended first experiments
 
-1. **Gain-staging SPICE** of Stage 1 → Stage 2 → GEQ → volume → buffer for a 2 V RMS source at +12 dB boost (closes DEC-03).
+1. **Gain-staging SPICE** of jack gain → Stage 1 → Stage 2 → GEQ/PEQ → pad → volume → buffer on ±17 V rails, for 2 V RMS (RCA) and 1 V RMS (jack) at +12 dB boost, including adjacent graphic bands boosted together (confirms the HW-GAIN-001 margin).
 2. **Sourcing check** of 3-gang sliders and 5-gang rotary pots (closes RISK-05 or triggers the fallback).
 3. **Stage 4 simulation, then bench test**, at ±28 V and 450 mA idle: 4 Ω maximum swing and headroom, THD+N and IMD (§4.9), idle-current thermal stability, servo low-frequency corner (F-04).
 4. **Single-band gyrator prototype** (1 kHz) with the proposed op-amps: f0, Q, THD, noise.
 5. **Input-relay board:** RCA + jack + K-ANA + K-SRC; measure input-to-input crosstalk and switching transients.
-6. **Digital-input bring-up:** CS8416 + PCM5102A first, then the IS2083BM on a test PCB built to the vendor reference layout; measure DAC level and noise (sets the pad).
+6. **Digital-input bring-up:** CS8416 + PCM5102A first, then the IS2083BM on a test PCB built to the vendor reference layout; measure DAC level and noise (confirms the 0 dBFS = 2.0 V RMS pad, HW-DAC-003).
 7. **SMPS noise experiment:** LDO-post-regulated rail from a representative converter feeding one preamp channel; measure the output noise spectrum.

@@ -10,16 +10,16 @@ The documents form a requirements → specification chain for hardware and for f
 
 | Document | Role |
 | --- | --- |
-| `docs/hardware/hardware-requirements.md` | *What* the hardware shall do (internal title says **Rev. 0.1**). HW-xxx requirements, DEC-xx decisions, RISK-xx, HW↔FW traceability matrix (§5). |
+| `docs/hardware/hardware-requirements.md` | *What* the hardware shall do. HW-xxx requirements, DEC-xx decisions, RISK-xx, HW↔FW traceability matrix (§5). |
 | `docs/hardware/hardware-specifications.md` | *How* the hardware does it: zones/PCB, signal paths, EQ, display, PSU, MCU pin/GPIO budget (§10), parts list (§11), undesigned stages (§12). |
-| `docs/firmware/firmware-requirements.md` | *What* the firmware shall do (internal title says **Rev. 0.1**). FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
+| `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (all four are Rev. 0.1), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware documents Rev. 0.2, firmware documents Rev. 0.1), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Conventions when editing the docs
 
-- **Every documentation change requires a new revision.** Before editing, bump the revision of each document being changed (0.1 → 0.2 → …; never reach 1.0), update its date, add an entry to its change history, and update the cross-references in the other documents. One revision per committed change set.
+- **Every documentation change requires a new revision.** Before editing, bump the revision of each document whose content changes (0.1 → 0.2 → …; never reach 1.0), update its date and add an entry to its change history. Documents can have different revisions. Do not edit an untouched document (e.g. firmware docs during a hardware change) just to update its cross-references or derived values; note the pending follow-up in the changed document instead. One revision per committed change set; edits before the commit stay in the same revision.
 - Requirements and specs are deliberately split; keep "what" in the Requirements docs and "how" in the Specifications docs, and keep cross-references consistent.
 - ID schemes: `HW-<AREA>-nnn`, `FW-<AREA>-nnn`, `DEC-nn` (decisions), `RISK-nn` / `FRISK-nn`, `IF-nn` (interfaces), tests `UT/IT/ST/HIL/NT-nn`. Every FW requirement carries a "Verify" test ID; when adding or renumbering a requirement update the test tables (FW Requirements §6) and traceability (HW Requirements §5).
 - Status tags: CONF / MOD / NEW / PROP / FUT / OPEN / SUPERSEDED (HW); CONF / NEW / OPT / OPEN (FW). Proposed values are italicised *(default)* and are meant to live in a single `fw_config.h`; unresolved items are tracked as DEC-xx, not guessed.
