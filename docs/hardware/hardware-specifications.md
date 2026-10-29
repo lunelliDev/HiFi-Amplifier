@@ -1,12 +1,14 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 1.0
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1
 
-Oct 20, 2026 · @Cristian Camilo Osorio Mesa
+Oct 29, 2026 · @Cristian Camilo Osorio Mesa
+
+**Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 3.1*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 3.1 · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 1.1 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 1.0
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1
 
 Nothing here has been built, simulated or measured. Every value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -19,11 +21,12 @@ Nothing here has been built, simulated or measured. Every value is a design prop
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
 
-**Changes since the first combined issue (Rev. 3.0):**
+**Changes in Rev. 0.1** (since the first combined issue, legacy Rev. 3.0):
 
 - Two analog inputs: the existing RCA pair is kept and a 3.5 mm stereo TRS jack is added (DEC-02 resolved). A new relay, K-ANA, selects between them, and the source selector becomes four-position: RCA, Jack, Bluetooth, Optical.
 - Bluetooth: the Microchip IS2083BM chip is confirmed, soldered directly on the product PCB. The BM83 module and any other module are excluded (DEC-11 resolved).
 - Requirements and specifications are now separate documents.
+- Rated output power lowered to 10 W / 8 Ω and 20 W / 4 Ω with the ±28 V rails kept as headroom, Class A idle current fixed at 450 mA per channel (DEC-04 resolved), THD+N and IMD limits added (CR-18). Stage 4 operating point and power budget updated.
 
 ## 1. System architecture
 
@@ -228,7 +231,7 @@ Not implemented: no algorithm, coefficients, control loop or DSP hardware is in 
 
 ### 4.7 Gain staging (HW-GAIN-001, DEC-03)
 
-V\_in,max × G\_front-end × 10^(12/20) must stay below the ≈ 9.5 V RMS swing on ±15 V rails. With Rev. 2.0's Stage 2 gain of 3, the limit is ≈ 0.8 V RMS, so ordinary 2 V RMS sources clip at full boost. Proposed fix: Stage 2 gain ×1 (Rf = 0 Ω or Stage 2 reconfigured as a follower). A 2 V RMS source then reaches 8 V RMS at +12 dB (1.5 dB margin), and Stage 4's gain of 16 still gives full power at ≈ 0.88 V RMS input. The same limit applies to the RCA and jack inputs and to the DAC after its pad.
+V\_in,max × G\_front-end × 10^(12/20) must stay below the ≈ 9.5 V RMS swing on ±15 V rails. With Rev. 2.0's Stage 2 gain of 3, the limit is ≈ 0.8 V RMS, so ordinary 2 V RMS sources clip at full boost. Proposed fix: Stage 2 gain ×1 (Rf = 0 Ω or Stage 2 reconfigured as a follower). A 2 V RMS source then reaches 8 V RMS at +12 dB (1.5 dB margin), and Stage 4's gain of 16 reaches the rated 10 W into 8 Ω at ≈ 0.56 V RMS input and its ±28 V swing limit (≈ 25 W) at ≈ 0.88 V RMS. The same limit applies to the RCA and jack inputs and to the DAC after its pad.
 
 ## 5. Frequency-response display
 
@@ -315,8 +318,8 @@ SR ≥ 2π · f · V\_peak
 | --- | --- | --- | --- |
 | Front end (±15 V) | 13.5 V | 20 kHz | 1.70 V/µs |
 | Front end | 13.5 V | 100 kHz | 8.48 V/µs |
-| Stage 4 | 20 V | 20 kHz | 2.51 V/µs |
-| Stage 4 | 20 V | 100 kHz | 12.6 V/µs (REQ-06 specifies 40 V/µs, ≈ 3.2× margin) |
+| Stage 4 (full ±28 V swing) | 20 V | 20 kHz | 2.51 V/µs |
+| Stage 4 (full ±28 V swing) | 20 V | 100 kHz | 12.6 V/µs (REQ-06 specifies 40 V/µs, ≈ 3.2× margin) |
 
 Hence HW-OPA-001: SR ≥ 10 V/µs for every front-end op-amp.
 
@@ -357,7 +360,7 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 
 ## 8. Power amplifier (Stage 4)
 
-Stage 4 is preserved exactly as specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, TTC004B/TTA004B drivers, IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF), DC servo, closed-loop gain 16 (24.08 dB), Zobel and Thiele networks, 15 V gate Zeners, 0.33 Ω/5 W source resistors, µPC1237 speaker relay (3 s delay, > ±0.7 V DC trip), 80 °C bimetallic switch and 4 A rail fuses. This revision adds only interfaces.
+Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, TTC004B/TTA004B drivers, IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF), DC servo, closed-loop gain 16 (24.08 dB), Zobel and Thiele networks, 15 V gate Zeners, 0.33 Ω/5 W source resistors, µPC1237 speaker relay (3 s delay, > ±0.7 V DC trip), 80 °C bimetallic switch and 4 A rail fuses. The topology, parts and ±28 V rails are kept; CR-18 lowers the rated power and sets the idle current to 450 mA per channel. The bias network and thermal compensation must be re-checked by simulation at the new idle current before schematic capture.
 
 | Change | Specification | Req. |
 | --- | --- | --- |
@@ -365,8 +368,10 @@ Stage 4 is preserved exactly as specified in Rev. 2.0 §4 (CONF): Lin topology w
 | Speaker protection | µPC1237 remains sole controller, not under firmware control; buffered, opto-isolated copy of its relay-drive state to the MCU (read-only) | HW-PA-002, DEC-05 |
 | Thermal | 80 °C switch opens the speaker-relay drive through the µPC1237's protection input; a second contact or opto gives the MCU a status | HW-PA-003, DEC-05 |
 | Input | Stage 4 input impedance 3.3 kΩ loads the output buffer | HW-PA-004 |
+| Operating point | ±V\_PA = ±28 V (Rev. 2.0, kept); rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); maximum swing ≈ 20 V peak, ≈ 4 dB of headroom above rated power; Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel | REQ-02 … REQ-04, DEC-04 |
+| Distortion | THD+N and IMD limits and test conditions of Hardware Requirements §4.9, measured at the speaker terminals | REQ-07, REQ-11, HW-DIST-001 … 005 |
 
-Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05); 50 W into 4 Ω may need slightly higher rails (F-05); idle current must be fixed before sizing heatsinks and PSU (F-06, DEC-04). The µPC1237's continued availability must be checked (RISK-08); a discrete protection circuit is the fallback.
+Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04. The µPC1237's continued availability must be checked (RISK-08); a discrete protection circuit is the fallback.
 
 ## 9. Power supply — low-noise switching proposal
 
@@ -376,13 +381,13 @@ The linear toroidal supply is replaced by two isolated converters: a **resonant 
 
 | Rail | Load | Voltage | Current (estimate) | Power |
 | --- | --- | --- | --- | --- |
-| ±V\_PA | Stage 4, both channels | ±28 V nominal (see §9.6) | 3.2 A average per rail at full sine into 4 Ω, both channels; 10 A peak per rail | ≈ 180 W + idle |
-| — idle | Class A bias | — | 0.1 A or 0.75 A per channel (DEC-04) | 11 W or 84 W |
+| ±V\_PA | Stage 4, both channels | ±28 V nominal (see §9.6) | 2.0 A average per rail at rated 20 W into 4 Ω, both channels; 10 A peak per rail at full swing | ≈ 113 W + idle |
+| — idle | Class A bias | — | 0.45 A per channel (DEC-04) | ≈ 50 W |
 | ±19 V → ±15 V | Front-end op-amps, servos | LDO | ≤ 150 mA per rail | ≈ 6 W |
 | +6.5 V → 3.3 / 3.8 V | MCU, display, IS2083BM, CS8416, DAC, relays, LEDs | LDOs | ≤ 0.6 A | ≈ 4 W |
-| **Total** |  |  |  | **≈ 200 W (0.1 A bias) to ≈ 275 W (0.75 A bias)** |
+| **Total** |  |  |  | **≈ 175 W** at rated power (idle counted on top, conservative) |
 
-Rating per HW-PSU-001: ≥ 1.25 × final total after DEC-04; ±V\_PA delivers 10 A peaks per rail for ≥ 10 ms with ≤ 1 V droop.
+Rating per HW-PSU-001: ≥ 1.25 × total (≈ 220 W); ±V\_PA delivers 10 A peaks per rail for ≥ 10 ms with ≤ 1 V droop, so transients use the full headroom.
 
 ### 9.2 Topology
 
@@ -408,7 +413,7 @@ Each converter's secondary 0 V joins the star point on its own conductor; ±V\_P
 
 ### 9.5 Thermal, protection, safety, sequencing
 
-- Efficiency ≥ 90 % at 50 % load (target): ≈ 20–30 W of loss at full load, convection-cooled (fan only if tests require, DEC-21).
+- Efficiency ≥ 90 % at 50 % load (target): ≈ 20 W of loss at full load, convection-cooled (fan only if tests require, DEC-21).
 - Protections: input fuse; controller OCP, OVP, OTP, brown-in/out; output short-circuit hiccup; Rev. 2.0's 4 A rail fuses kept.
 - Safety: reinforced isolation in transformer and opto feedback; creepage and clearance per IEC 62368-1 (working reference, DEC-01; RISK-02).
 - Sequencing in hardware: auxiliary rails → main rails (soft start) → µPC1237 3 s speaker delay. The MCU only monitors (DEC-20).
@@ -421,12 +426,12 @@ Regulating the power-amp rails is feasible and almost free, because an LLC conve
 | --- | --- | --- | --- |
 | Output power | Same on peaks and continuous; independent of mains | Higher on short peaks, lower when sagging | Full power on peaks |
 | Peak current | Bulk capacitors + converter OCP; must cover 10 A per rail | Transformer and capacitors | Tracking-converter bandwidth |
-| Dynamic headroom | None beyond set rail; set ≈ 1–2 V higher (F-05) | ≈ 1–2 dB from sag | High |
+| Dynamic headroom | None beyond set rail; set ≈ 1–2 V higher | ≈ 1–2 dB from sag | High |
 | Transient response | Loop bandwidth plus bulk capacitors | Capacitor bank only | Demanding; artefact risk |
 | Efficiency / dissipation | Predictable | Rectifier and transformer losses | Lowest |
 | Complexity | Low | Low | High |
 
-Recommendation: fixed regulated ±V\_PA set from the measured 4 Ω swing (F-05), possibly a little above ±28 V, after re-checking device voltage ratings, SOA and Class A dissipation. Regulating the rails keeps supply voltage constant; it does not limit or compress the audio output (the dynamic limiter remains postponed).
+Recommendation: fixed regulated ±V\_PA at the Rev. 2.0 value of ±28 V, which gives ≈ 20 V peak swing, ≈ 4 dB of headroom above the rated 10 W / 20 W. Confirm the 4 Ω swing by Stage 4 simulation and bench (RISK-06); raise the rail slightly only if that headroom is not reached, after re-checking device voltage ratings, SOA and Class A dissipation. Regulating the rails keeps supply voltage constant; it does not limit or compress the audio output (the dynamic limiter remains postponed).
 
 ## 10. Control platform and hardware interfaces
 
@@ -600,8 +605,8 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | I²S mux + DAC + pad | Undesigned | New | SN74LVC157A, PCM5102A | DEC-03 | I²S → K-SRC | Pad ratio | Level matches analog nominal ± 0.5 dB | Initial |
 | Control (MCU) | Undesigned | New | STM32G071, drivers, headers | All interfaces | §10.4 | DEC-20, DEC-22, DEC-23 | Firmware test plan passed | Initial |
 | Display | Undesigned | New | TFT, backlight driver | DEC-16 | SPI | DEC-16, DEC-17 | Curve within ±1 dB of SPICE at band centres | Initial |
-| Stage 4 power amp | Partial (no evidence) | Interfaces only | Status outputs | SMPS, DEC-04, DEC-05 | Buffer → speakers | F-04, F-05, F-06 | REQ-02 … REQ-08 measured | Initial |
-| Stage 5 power supply | Linear superseded; SMPS proposal | Full design | LLC, flyback, filters, LDOs | DEC-01, DEC-04, DEC-19 | All rails | DEC-01, DEC-19, DEC-20 | §9.3 targets met; EMI pre-scan; safety review | Initial |
-| Mechanical / thermal | Undesigned | New | Heatsinks, chassis, antenna window | DEC-04, DEC-07, DEC-24 | — | Heatsink size, jack position | Heatsink ≤ TBD °C at full idle, 25 °C ambient | Initial |
+| Stage 4 power amp | Partial (no evidence) | Iq 450 mA (CR-18), interfaces | Status outputs | SMPS, DEC-05 | Buffer → speakers | F-04; bias network re-checked at the new idle current | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured | Initial |
+| Stage 5 power supply | Linear superseded; SMPS proposal | Full design | LLC, flyback, filters, LDOs | DEC-01, DEC-19 | All rails | DEC-01, DEC-19, DEC-20 | §9.3 targets met; EMI pre-scan; safety review | Initial |
+| Mechanical / thermal | Undesigned | New | Heatsinks, chassis, antenna window | DEC-07, DEC-24 | — | Heatsink size, jack position | Heatsink ≤ TBD °C at full idle, 25 °C ambient | Initial |
 | Dynamic limiter | Postponed | — | — | — | — | — | — | Future |
 | Automatic digital EQ | Documentation only | — | DSP, ADC, microphone path | §4.6 | I²S insertion point | All | — | Future |

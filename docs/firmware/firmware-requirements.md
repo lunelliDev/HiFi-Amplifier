@@ -1,14 +1,16 @@
-# Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 1.1
+# Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1
 
-Oct 20, 2026 · @Cristian Camilo Osorio Mesa
+Oct 29, 2026 · @Cristian Camilo Osorio Mesa
+
+**Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 1. Scope and responsibilities
 
 The firmware runs on one STM32G071RBT6 (proposed, HW-MCU-001) and is a control program: it selects the source and EQ path through relays, sequences mutes, configures the Bluetooth and S/PDIF ICs, draws the calculated EQ response, watches rails and protection status, and logs faults. It never touches audio samples, never sets EQ parameters, and never controls the speaker-protection relay. Automatic digital EQ is outside the implemented scope; selector position 4 only produces an explicit "not implemented" indication.
 
-This document states **what** the firmware shall do and how each requirement is verified. **How** it is built — architecture, startup flowchart, state machine, routing tables, interface specification and programming manual — is in Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 1.0. Hardware IDs (HW-xxx), decisions (DEC-xx) and risks (RISK-xx) refer to Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 3.1 and Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 1.0. Nothing here has been implemented or tested. Statuses: **CONF** confirmed by the hardware documents, **NEW** newly proposed, **OPT** optional, **OPEN** unresolved.
+This document states **what** the firmware shall do and how each requirement is verified. **How** it is built — architecture, startup flowchart, state machine, routing tables, interface specification and programming manual — is in Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1. Hardware IDs (HW-xxx), decisions (DEC-xx) and risks (RISK-xx) refer to Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1 and Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1. Nothing here has been implemented or tested. Statuses: **CONF** confirmed by the hardware documents, **NEW** newly proposed, **OPT** optional, **OPEN** unresolved.
 
-**Changes in Rev. 1.1:** requirements and specifications split; four-position source selector (RCA, Jack, Bluetooth, Optical) with a fifth relay, K-ANA; IS2083BM confirmed as the Bluetooth chip.
+**Changes in Rev. 0.1** (as legacy Rev. 1.1, plus the CR-18 power figures in §2.1): requirements and specifications split; four-position source selector (RCA, Jack, Bluetooth, Optical) with a fifth relay, K-ANA; IS2083BM confirmed as the Bluetooth chip.
 
 ### 1.1 Division of responsibility
 
@@ -41,7 +43,7 @@ This document states **what** the firmware shall do and how each requirement is 
 
 | Question | Answer |
 | --- | --- |
-| What does the product do? | A 2.0 stereo integrated amplifier (≥ 25 W/ch into 8 Ω, ≈ 50 W/ch into 4 Ω) that takes an analog, Bluetooth or optical source, optionally applies analog graphic or parametric EQ, and drives passive loudspeakers. |
+| What does the product do? | A 2.0 stereo integrated amplifier (≥ 10 W/ch into 8 Ω, ≥ 20 W/ch into 4 Ω) that takes an analog, Bluetooth or optical source, optionally applies analog graphic or parametric EQ, and drives passive loudspeakers. |
 | Primary function | High-fidelity stereo power amplification. |
 | Who would use it? | Domestic and critical multimedia listeners, including TV owners using optical audio; advanced users of the parametric EQ. No target market is defined (DEC-01). |
 | What problem does it solve? | One unit replaces separate preamp, EQ, Bluetooth receiver, optical DAC and power amp while keeping a discrete analog signal path. The firmware's part is to make three sources and four EQ positions switch cleanly and to show the EQ curve. |

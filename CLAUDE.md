@@ -6,19 +6,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Git repo (branch `main`). Four Markdown design documents for a Hi-Fi stereo amplifier live in `docs/`; `firmware/` holds only the empty planned folder skeleton (`.gitkeep` placeholders) — no source code or build system yet. Nothing in them has been built, simulated, measured or tested. Do not claim any behaviour is "implemented" or "verified".
 
-The documents form a requirements → specification chain for hardware and for firmware. Other documents refer to each other by title ("Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 1.0"), not file name:
+The documents form a requirements → specification chain for hardware and for firmware. Other documents refer to each other by title ("Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1"), not file name:
 
 | Document | Role |
 | --- | --- |
-| `docs/hardware/hardware-requirements.md` | *What* the hardware shall do (internal title says **Rev. 3.1**). HW-xxx requirements, DEC-xx decisions, RISK-xx, HW↔FW traceability matrix (§5). |
+| `docs/hardware/hardware-requirements.md` | *What* the hardware shall do (internal title says **Rev. 0.1**). HW-xxx requirements, DEC-xx decisions, RISK-xx, HW↔FW traceability matrix (§5). |
 | `docs/hardware/hardware-specifications.md` | *How* the hardware does it: zones/PCB, signal paths, EQ, display, PSU, MCU pin/GPIO budget (§10), parts list (§11), undesigned stages (§12). |
-| `docs/firmware/firmware-requirements.md` | *What* the firmware shall do (internal title says **Rev. 1.1**). FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
+| `docs/firmware/firmware-requirements.md` | *What* the firmware shall do (internal title says **Rev. 0.1**). FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (HW Requirements Rev. 3.1, HW Specs Rev. 1.0, FW Requirements Rev. 1.1, FW Specs Rev. 1.0), and git history tracks changes. Docs authored by Cristian Camilo Osorio Mesa, dated Oct 20, 2026.
+File names carry no revision; the revision is the one in each document's internal heading (all four are Rev. 0.1), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Conventions when editing the docs
 
+- **Every documentation change requires a new revision.** Before editing, bump the revision of each document being changed (0.1 → 0.2 → …; never reach 1.0), update its date, add an entry to its change history, and update the cross-references in the other documents. One revision per committed change set.
 - Requirements and specs are deliberately split; keep "what" in the Requirements docs and "how" in the Specifications docs, and keep cross-references consistent.
 - ID schemes: `HW-<AREA>-nnn`, `FW-<AREA>-nnn`, `DEC-nn` (decisions), `RISK-nn` / `FRISK-nn`, `IF-nn` (interfaces), tests `UT/IT/ST/HIL/NT-nn`. Every FW requirement carries a "Verify" test ID; when adding or renumbering a requirement update the test tables (FW Requirements §6) and traceability (HW Requirements §5).
 - Status tags: CONF / MOD / NEW / PROP / FUT / OPEN / SUPERSEDED (HW); CONF / NEW / OPT / OPEN (FW). Proposed values are italicised *(default)* and are meant to live in a single `fw_config.h`; unresolved items are tracked as DEC-xx, not guessed.
@@ -26,7 +27,7 @@ File names carry no revision; the revision is the one in each document's interna
 
 ## Architecture (the big picture)
 
-**Product:** 2.0 integrated amp (≥25 W/ch @ 8 Ω), discrete-IC design (no modules/dev boards, CR-14). Sources: RCA, 3.5 mm jack, Bluetooth (Microchip IS2083BM chip), optical S/PDIF (CS8416 → PCM5102A DAC). Analog EQ with four mode positions: 1 bypass, 2 10-band graphic, 3 3-band parametric, 4 auto digital EQ (**FUT**, documentation only → behaves as bypass with a "not implemented" notice). Rev. 2.0 (`Amplifier.md`) is superseded and not in this directory.
+**Product:** 2.0 integrated amp (≥10 W/ch @ 8 Ω, ≥20 W @ 4 Ω, Class A to ≈3.2 W @ 8 Ω with 450 mA idle — CR-18), discrete-IC design (no modules/dev boards, CR-14). Sources: RCA, 3.5 mm jack, Bluetooth (Microchip IS2083BM chip), optical S/PDIF (CS8416 → PCM5102A DAC). Analog EQ with four mode positions: 1 bypass, 2 10-band graphic, 3 3-band parametric, 4 auto digital EQ (**FUT**, documentation only → behaves as bypass with a "not implemented" notice). Rev. 2.0 (`Amplifier.md`) is superseded and not in this directory.
 
 **Key principle — the MCU is a control plane only** (STM32G071RBT6, proposed, Cortex-M0+):
 - Never touches audio samples (FW-SCOPE-002); I²S runs IS2083BM/CS8416 → SN74LVC157A mux → PCM5102A in hardware.

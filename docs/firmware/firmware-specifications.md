@@ -1,14 +1,16 @@
-# Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 1.0
+# Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1
 
-Oct 20, 2026 · @Cristian Camilo Osorio Mesa
+Oct 29, 2026 · @Cristian Camilo Osorio Mesa
+
+**Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose
 
-This document specifies how the firmware meets the *Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 1.1*: software architecture, startup sequence, state machine, routing tables, the signal-level hardware interface, and the programming and debugging procedure. Requirement IDs (FW-xxx), test IDs (UT/IT/ST/HIL/NT) and decision IDs (DEC-xx) refer to the Firmware Requirements and the two hardware documents. Nothing here has been implemented; values marked *(default)* are proposed constants to be replaced by bench measurements.
+This document specifies how the firmware meets the *Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1*: software architecture, startup sequence, state machine, routing tables, the signal-level hardware interface, and the programming and debugging procedure. Requirement IDs (FW-xxx), test IDs (UT/IT/ST/HIL/NT) and decision IDs (DEC-xx) refer to the Firmware Requirements and the two hardware documents. Nothing here has been implemented; values marked *(default)* are proposed constants to be replaced by bench measurements.
 
-Related documents: Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 1.1 · Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 3.1 · Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 1.0
+Related documents: Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1
 
-**Changes since Rev. 1.0 of the combined firmware document:** the source selector has four positions (RCA, Jack, Bluetooth, Optical) and the firmware drives a fifth relay, K-ANA; the IS2083BM is confirmed as the Bluetooth chip.
+**Changes in Rev. 0.1** (since the combined firmware document, legacy Rev. 1.0): the source selector has four positions (RCA, Jack, Bluetooth, Optical) and the firmware drives a fifth relay, K-ANA; the IS2083BM is confirmed as the Bluetooth chip.
 
 ## 1. Architecture
 
