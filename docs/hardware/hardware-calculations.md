@@ -1,22 +1,24 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.1
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2
 
-Oct 29, 2026 · @Cristian Camilo Osorio Mesa
+Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3* (what) and *Hardware Specifications Rev. 0.3* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been simulated or measured; the results are design estimates to be confirmed by SPICE and on the bench.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5* (what) and *Hardware Specifications Rev. 0.3.5* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been simulated or measured; the results are design estimates to be confirmed by SPICE and on the bench.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TL431: SLKOR, SOT-23) |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.2:** §9.4–§9.5 updated for DEC-25: the flat part of the bias network is a TL431, with its values checked against its datasheet (SLKOR TL431, SOT-23); select-on-test table with tolerance spread; industrial temperature grade and no capacitor across the bias network required; the drift of the actual VAS current source is derived; drivers are confirmed on the PCB, with two alternative pairs.
 
 **Changes in Rev. 0.1:** first issue. Collects the calculations behind CR-18 (output power, Class A), CR-19 (gain structure), CR-20 (noise and distortion budget) and CR-21 (thermal design and bias network), plus the earlier slew-rate, power-supply, EQ and RF-filter figures.
 
@@ -231,7 +233,7 @@ V\_bias = V\_GS,N + |V\_GS,P| + 2 · I\_q · R\_S + 2 · V\_BE,driver
 | V\_GS,N at 0.45 A (IRFP240) | ≈ 4.7 V | DS-curve (Fig. 3, 25 °C) |
 | \|V\_GS,P\| at 0.45 A (IRFP9240) | ≈ 4.3 V | DS-curve (Fig. 3, near the bottom of the graph) |
 | 2 · I\_q · R\_S | 2 × 0.45 × 0.33 = 0.30 V | Rev. 2.0 / REQ |
-| 2 · V\_BE,driver (TTC004B / TTA004B as emitter followers) | 2 × 0.65 = 1.3 V | Assumption (Rev. 2.0 topology) |
+| 2 · V\_BE,driver (TTC004B / TTA004B or MJE15032 / MJE15033 as emitter followers) | 2 × 0.65 = 1.3 V | Assumption (Rev. 2.0 topology) |
 | **V\_bias, typical** | **10.6 V** | — |
 
 Spread: V\_GS(th) is 2.0 … 4.0 V for both parts (DS), so each V\_GS can sit ≈ ±1 V from typical, and V\_bias must be adjustable over ≈ **8.6 … 12.6 V**.
@@ -245,7 +247,7 @@ Spread: V\_GS(th) is 2.0 … 4.0 V for both parts (DS), so each V\_GS can sit �
 | MOSFET pair, total | **≈ −8 mV/°C** | Sum |
 | BD139 V\_BE at 10 mA | (0.41 − 0.65) V / 125 °C = **−1.9 ≈ −2.0 mV/°C** | DS-curve (Fig. 4: 0.65 V at 25 °C, 0.41 V at 150 °C) |
 
-The drivers are assumed to sit on the PCB, not on the heatsink, so their V\_BE drift follows the slower air temperature inside the chassis and is not compensated (Assumption).
+The drivers sit on the PCB, not on the heatsink (confirmed for both driver pairs), so their V\_BE drift follows the slower air temperature inside the chassis and their own heating, and is not compensated; it is checked in the heat run.
 
 ### 9.3 Plain multiplier (why the first prototype misbehaved)
 
@@ -275,25 +277,55 @@ V\_bias = V\_T + V\_flat, with V\_T made by the BD139 multiplier on the heatsink
 - Trim span: 2.79 − 2.41 = 0.39 V → ≈ 0.19 A total (≈ ±97 mA) at k = 0.5 A/V → ≈ **8 mA per turn** on a 25-turn trimmer.
 - Fail-safe: with the wiper tied to one end, a lost wiper contact makes R2 = 1110 Ω (maximum), so n and V\_bias go to their minimum.
 
-**Flat part.** V\_flat = V\_bias − V\_T; R\_flat = V\_flat / I\_VAS:
+**Flat part (TL431, DEC-25).** A TL431 shunt reference in series under the multiplier holds
 
-| R\_flat (E24) | 910 Ω | 1.0 kΩ | 1.1 kΩ | 1.2 kΩ | 1.3 kΩ | 1.5 kΩ | 1.6 kΩ |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| V\_flat at 6.5 mA | 5.92 V | 6.50 V | 7.15 V | 7.80 V | 8.45 V | 9.75 V | 10.4 V |
-| V\_bias with V\_T = 2.6 V | 8.52 V | 9.10 V | 9.75 V | 10.4 V | 11.05 V | 12.35 V | 13.0 V |
+V\_flat = [V\_ref + (ΔV\_ref/ΔV\_KA) · (V\_flat − V\_ref)] · (1 + R\_a / R\_b) + I\_ref · R\_a
 
-The set covers the 8.6 … 12.6 V spread; 1.2 kΩ suits a typical pair. R\_flat is chosen once per MOSFET pair (select-on-test).
+TL431 data (DS: SLKOR TL431, SOT-23, Ta = 25 °C):
 
-### 9.5 Current-source stability (DEC-25)
+| Parameter | Typ | Limits | Effect here |
+| --- | --- | --- | --- |
+| V\_ref | 2.50 V | 2.45 … 2.55 V (2 % rank; 1 % and 0.5 % ranks exist) | ±2 % on V\_flat (±0.16 V at 7.8 V), absorbed by the select-on-test R\_b |
+| ΔV\_ref / ΔV\_KA (V\_KA = V\_ref … 10 V) | −1.0 mV/V | −2.7 mV/V max | Static: −17 mV typ (−45 mV max) at 7.8 V, absorbed by R\_b |
+| I\_ref | 1.5 µA | 4 µA max | Static: +15 mV typ (+40 mV max) through R\_a = 10 kΩ |
+| Minimum cathode current | 0.45 mA | 1.0 mA max | Met: ≈ 6 mA flows |
+| Dynamic impedance Z\_KA (1 … 100 mA, f ≤ 1 kHz) | 0.15 Ω | 0.5 Ω max | A 1 mA change moves V\_flat by 0.15 … 0.5 mV |
+| ΔV\_ref over 0 … 70 °C | 4.5 mV | 17 mV max | See §9.5 |
+| Cathode voltage | — | 37 V absolute maximum | V\_KA ≈ 7.8 V |
+| Power dissipation | — | 350 mW | ≈ 7.8 V × 6 mA = 47 mW |
+| Operating temperature | — | **0 … 70 °C** | Too narrow for this location: see below |
 
-Because V\_flat = I\_VAS · R\_flat, any drift of I\_VAS with the air temperature inside the chassis moves the bias:
+With R\_a = 10 kΩ fixed and R\_b select-on-test (E24), typical values:
+
+| R\_b | 7.5 k | 6.2 k | 5.6 k | 5.1 k | **4.7 k** | 4.3 k | 3.9 k | 3.6 k | 3.3 k |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| V\_flat (typ) | 5.84 V | 6.54 V | 6.97 V | 7.40 V | **7.82 V** | 8.31 V | 8.90 V | 9.43 V | 10.06 V |
+| V\_bias with V\_T = 2.6 V | 8.44 V | 9.14 V | 9.57 V | 10.00 V | **10.42 V** | 10.91 V | 11.50 V | 12.03 V | 12.66 V |
+| V\_flat spread (V\_ref ±2 %, worst line regulation) | 5.71 … 5.96 | 6.39 … 6.68 | 6.81 … 7.12 | 7.23 … 7.56 | 7.63 … 7.99 | 8.11 … 8.50 | 8.69 … 9.10 | 9.20 … 9.65 | 9.81 … 10.29 |
+| R\_a/R\_b divider current | 0.33 mA | 0.40 mA | 0.45 mA | 0.49 mA | 0.53 mA | 0.58 mA | 0.64 mA | 0.69 mA | 0.76 mA |
+
+- The set covers the 8.6 … 12.6 V spread; 4.7 kΩ suits a typical pair. R\_b is chosen once per MOSFET pair, on the assembled board, so the TL431's own tolerance is absorbed together with the MOSFETs'.
+- Cathode current: the whole 6.5 mA flows through the network in series, so I\_K = 6.5 mA − divider current ≈ **5.7 … 6.2 mA**, above the 1.0 mA maximum of the minimum-current specification.
+- Fail-safe: an open R\_b leaves REF pulled to the cathode through R\_a, so the TL431 regulates at ≈ 2.5 V and the bias falls. An open R\_a or TL431 raises the bias, as an open element in any bias network does.
+- **Temperature grade:** the datasheet part is rated 0 … 70 °C. The TL431 sits on the PCB near the drivers, in chassis air of up to ≈ 55 °C (35 °C ambient + ≈ 20 °C internal rise, Assumption), and self-heats by ≈ 47 mW × ≈ 300 °C/W ≈ +14 °C in SOT-23 (Assumption: typical SOT-23 thermal resistance; not given in this datasheet). That reaches ≈ 69 °C, at the edge of the rating, so an **industrial-grade (−40 … +85 °C) TL431** is required.
+- **Stability:** this datasheet has no stability-versus-load-capacitance chart, so the design fits **no capacitor across the bias network**. A capacitor may be added only after checking it against a maker's datasheet that includes that chart.
+
+### 9.5 Why not a resistor: VAS current-source drift (DEC-25)
+
+A resistor in place of the TL431 would make V\_flat = I\_VAS · R\_flat, so any drift of I\_VAS with the air temperature inside the chassis would move the bias:
 
 ΔV\_flat = V\_flat · α · ΔT\_air  ΔI\_q ≈ k · ΔV\_flat
 
-- Target α ≤ 0.05 %/°C: with V\_flat = 7.8 V and ΔT\_air = 20 °C (Assumption), ΔV\_flat = 78 mV → ΔI\_q ≈ 39 mA (8.7 %, inside ±10 %).
-- A current source referenced to a plain V\_BE (I = V\_BE / R\_E) has α ≈ −2 mV/°C / 650 mV = **−0.31 %/°C**: ΔV\_flat = −0.48 V → ΔI\_q ≈ −0.24 A. Not acceptable.
-- An LED-referenced source (I = (V\_LED − V\_BE) / R\_E) largely cancels the two drifts.
-- **TL431 alternative:** a TL431 is a three-terminal adjustable shunt reference (a "programmable Zener"). Its voltage is V = V\_ref · (1 + R\_a / R\_b) with V\_ref ≈ 2.495 V, adjustable up to 36 V, with a low dynamic impedance and a low temperature drift. Used in place of R\_flat, V\_flat no longer depends on I\_VAS at all. For V\_flat = 7.8 V: R\_a / R\_b = 7.8 / 2.495 − 1 = 2.13. Its stability with the bias network's bypass capacitor must be checked against the TL431 datasheet (not yet in `docs/datasheets/`).
+The VAS current source is a BJT with a cascode, its base referenced to two diodes (Rev. 2.0, first prototype). The voltage across its emitter resistor and its drift are:
+
+V\_RE = 2 · V\_D − V\_BE ≈ 0.65 V  dV\_RE/dT = 2 · (−2 mV/°C) − (−2 mV/°C) = −2 mV/°C
+
+α = −2 mV/°C / 650 mV = **−0.31 %/°C** (the cascode improves the output impedance, not the drift)
+
+- With a resistor (V\_flat = 7.8 V, ΔT\_air = 20 °C, Assumption): ΔV\_flat = 7.8 × (−0.0031) × 20 = −0.48 V → ΔI\_q ≈ −0.24 A, half the idle current. Not acceptable.
+- A resistor would need α ≤ 0.05 %/°C (ΔI\_q ≈ 39 mA, 8.7 %), which only an LED- or Zener-referenced source approaches.
+- With the TL431, V\_flat does not depend on I\_VAS: its dynamic impedance is 0.15 Ω typ, 0.5 Ω max (DS), so a 1 mA change moves V\_flat by 0.15 … 0.5 mV instead of 1.2 V through a 1.2 kΩ resistor.
+- The TL431's own drift (DS: ΔV\_ref = 4.5 mV typ, 17 mV max over 0 … 70 °C), scaled by 1 + R\_a/R\_b = 3.13 at 7.8 V: 0.20 mV/°C typ, 0.76 mV/°C max. Over the 20 °C chassis rise: 4 … 15 mV → ΔI\_q ≈ **2 … 8 mA**, well inside ±45 mA. The I\_ref drift adds at most 1.2 µA × 10 kΩ = 12 mV over the same range.
 
 ### 9.6 Set-up value
 

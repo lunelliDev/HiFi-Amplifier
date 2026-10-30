@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5
 
-Oct 29, 2026 · @Cristian Camilo Osorio Mesa
+Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -10,13 +10,15 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.3 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.1 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.3.5 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.3.5 (Oct 30, 2026):** DEC-25 resolved: the temperature-flat part of the bias network is a TL431 shunt reference with a select-on-test resistor, because the VAS current source (cascoded BJT, diode-referenced) drifts ≈ −0.31 %/°C. Two alternative driver pairs recorded (TTC004B/TTA004B or MJE15032/MJE15033, on the PCB) in the Hardware Specifications.
 
 **Rev. 0.3 (Oct 29, 2026):** CR-21 thermal design: operating ambient 0–35 °C; both channels' output MOSFETs, bias-sensing transistors and the thermal cut-off on one shared heatsink; heatsink ≤ 55 °C in normal use, natural convection (DEC-21 resolved); MOSFET junction ≤ 125 °C; 65 °C hardware cut-off that switches off the power-amp rails (replaces the Rev. 2.0 80 °C switch; F-07 resolved); idle-current drift ≤ ±10 % with a fail-safe bias trim. New HW-THM-001 … 006, DEC-25, RISK-12; HW-PA-003 modified. All derivations moved to the new Hardware Design Calculations document. Speaker-relay action and MCU status on a thermal trip are deferred to the protection review (DEC-05).
 
@@ -399,7 +401,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 
 ## 6. Decisions, risks and first experiments
 
-Six decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18) and cooling without a fan (DEC-21). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21) and the TL431 in the bias network (DEC-25). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
@@ -429,7 +431,7 @@ Six decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-22 | K-MUTE default = muted | Open — yes | Firmware, Zone A |
 | DEC-23 | Service button | Open — none; console only | Panel |
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
-| DEC-25 | Temperature-flat part of the bias network: select-on-test resistor (needs a VAS current source drifting ≤ 0.05 %/°C) or a TL431 shunt reference | Open — decide from the Rev. 2.0 VAS current-source circuit (Spec §8.1) | Stage 4 bias network |
+| DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5) | — |
 
 ### 6.2 Technical risks (prioritized)
 
