@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4
 
 Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,13 +10,15 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.3.5 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2 | Every derivation behind the requirements and specifications |
-| Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 | What the firmware shall do, and its tests |
-| Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1 | How the firmware does it, and the programming manual |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.4 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
+| Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.4 (Oct 30, 2026):** CR-22 protection layer removed for a from-zero redesign: µPC1237 speaker protector and speaker relay, rail fuses, MOSFET gate Zeners, ground-loop breaker and protection status lines to the MCU deleted; mains-input and SMPS protections moved to the power-supply stage as items to design. Kept: the 65 °C thermal cut-off (HW-THM-005) and protective earth; K-MUTE, DAC soft mute and safe-state pull resistors kept but to be reconsidered. HW-PA-002 superseded, HW-PA-003 and HW-MCU-004 modified, DEC-05 superseded, new §4.13 and DEC-26.
 
 **Rev. 0.3.5 (Oct 30, 2026):** DEC-25 resolved: the temperature-flat part of the bias network is a TL431 shunt reference with a select-on-test resistor, because the VAS current source (cascoded BJT, diode-referenced) drifts ≈ −0.31 %/°C. Two alternative driver pairs recorded (TTC004B/TTA004B or MJE15032/MJE15033, on the PCB) in the Hardware Specifications.
 
@@ -65,7 +67,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-10 | Op-amp review | HW-OPA |
 | CR-11 | Low-noise switching supply | HW-PSU, HW-PA-001 |
 | CR-12 | Study of power-amp rail regulation | HW-PSU-020 |
-| CR-13 | Microcontroller control layer | HW-MCU, HW-PA-002/003 |
+| CR-13 | Microcontroller control layer | HW-MCU, HW-PA-003 |
 | CR-14 | Discrete ICs only: no SoC boards, dev boards or modules | HW-CMP-001 |
 | CR-15 | Incomplete-stage review | Hardware Specifications §12 |
 | CR-16 | Keep RCA, add 3.5 mm jack (two analog inputs) | HW-IN-001 … 004, 011, 013 |
@@ -74,6 +76,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-19 | Gain structure: Stage 4 at the 26 dB industry gain, 2 V RMS (2.83 V peak) sources without clipping at full EQ boost, front-end rails raised for headroom, pad before the volume control, local gain for the jack input | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 |
 | CR-20 | Audio performance budget: SNR, front-end distortion, and total THD, IMD, SNR and slew rate for the whole audio system | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 |
 | CR-21 | Thermal design: shared heatsink for both channels, temperature limits, 65 °C cut-off of the power-amp rails, thermally stable bias with a fail-safe trim | HW-THM-001 … 006, HW-PA-003 |
+| CR-22 | Remove the protection layer of uncertain origin and redesign every protection from zero; mains-input and SMPS protections designed in the power-supply stage | §4.13, HW-PA-002 (superseded), HW-PA-003, HW-MCU-004, DEC-26 |
 
 ## 1. Product definition and intended use
 
@@ -100,7 +103,7 @@ No target market, price point, sales volume or certification region is stated in
 
 | Feature | Classification |
 | --- | --- |
-| Stereo power amplifier Stage 4, protections | CONF (initial scope) |
+| Stereo power amplifier Stage 4 | CONF (initial scope); its protections are redesigned from zero (§4.13) |
 | High-Z buffer, fixed-gain preamplifier, volume, output buffer | CONF / MOD (initial scope) |
 | Analog inputs: RCA pair and 3.5 mm jack | CONF (RCA) + NEW (jack), initial scope |
 | Bluetooth and optical S/PDIF inputs, DAC | NEW (initial scope) |
@@ -147,7 +150,7 @@ Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp
 | F-04 | REQ-05 claims flat response to 0 Hz, but the DC servo (1 MΩ, 1 µF) removes DC by design, creating a sub-hertz high-pass corner. The DC-coupled front end also passes any source DC offset to Stage 4. | Spec wording, servo range | Restate as "−3 dB ≤ TBD Hz"; confirm servo correction range covers worst-case front-end offset |
 | F-05 | 50 W into 4 Ω needs 20 V peak at 5 A. From ±28 V unregulated rails, the source-follower output stage loses gate drive headroom (V\_GS at 5 A), 1.65 V across the 0.33 Ω source resistor and driver drops, plus rail sag under load. | REQ-03 may not be met | Resolved by CR-18: rated 20 W into 4 Ω needs only 12.6 V peak at 3.2 A, well inside ±28 V; the remaining swing is headroom for transients, not a rated figure (Hardware Specifications §9.6) |
 | F-06 | Rev. 2.0 §1 says Class A to 9 W at 750 mA with a "base adjustment of 100 mA". At ±28 V, 750 mA idle is ≈ 42 W per channel (84 W total) of continuous dissipation, which the 120–160 VA transformer cannot sustain alongside 2 × 50 W. | Heatsink, PSU sizing | Resolved: DEC-04 sets 450 mA per channel, ≈ 25 W per channel (≈ 50 W total) at ±28 V |
-| F-07 | The 80 °C bimetallic switch has no stated action (what it interrupts). The µPC1237 has no stated interface to any controller. | Protection behaviour | Thermal part resolved by CR-21: a 65 °C cut-off switches off the power-amp rails (HW-THM-005). µPC1237 interface and speaker-relay behaviour remain with DEC-05 |
+| F-07 | The 80 °C bimetallic switch has no stated action (what it interrupts). The µPC1237 has no stated interface to any controller. | Protection behaviour | Thermal part resolved by CR-21: a 65 °C cut-off switches off the power-amp rails (HW-THM-005). The µPC1237 and the speaker relay were removed in Rev. 0.4 (CR-22); speaker protection is redesigned from zero (DEC-26) |
 | F-08 | Rev. 2.0 allows TL072 as an alternative in Stage 1. Its input noise is ≈ 2× OPA2134's. | Noise floor | Drop TL072 from the audio path (HW-OPA-001) |
 | F-09 | No mains voltage, mains frequency or safety region is stated. | SMPS input stage, certification | DEC-01 |
 
@@ -168,7 +171,7 @@ Every source shall end up as a line-level analog signal at the common front end,
 | **E2 — Graphic EQ** | 10-band analog graphic EQ | Analog |
 | **E3 — Parametric EQ** | 3-band analog parametric EQ | Analog |
 | **E4 — Position 4** | Same path as E1 (DEC-06) | Analog |
-| **P — Power** | Pad (−12 dB) → volume → output buffer → mute → Stage 4 (26 dB) → speaker relay → loudspeakers | Analog |
+| **P — Power** | Pad (−12 dB) → volume → output buffer → mute → Stage 4 (26 dB) → loudspeakers (speaker protection to be redesigned, DEC-26) | Analog |
 
 ### 3.2 Matrix: input × EQ selector position
 
@@ -292,8 +295,8 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-OPA-002 | Use op-amps rated ≥ ±18 V | NEW | I |
 | HW-OPA-003 | Put L and R of a stage in one dual package | NEW | I |
 | HW-PA-001 | Supply Stage 4 from the SMPS, keeping the Rev. 2.0 front-end RC filter | MOD | I |
-| HW-PA-002 | Keep the µPC1237 as sole speaker protection, with read-only status to the MCU | NEW (DEC-05) | T |
-| HW-PA-003 | Act on over-temperature in hardware by switching off the power-amp rails (HW-THM-005); status to the MCU deferred to the protection review (DEC-05) | MOD (CR-21) | T |
+| HW-PA-002 | *Removed in Rev. 0.4* (was: µPC1237 as sole speaker protection); speaker protection is redesigned from zero (§4.13, DEC-26) | SUPERSEDED (CR-22) | — |
+| HW-PA-003 | Act on over-temperature in hardware by switching off the power-amp rails (HW-THM-005) | MOD (CR-21, CR-22) | T |
 | HW-PA-004 | Drive Stage 4's 3.3 kΩ input from the output buffer | CONF | M |
 | HW-PSU-001 | Rate the SMPS ≥ 1.25 × total load at rated power and deliver 10 A peaks per rail (2 × 5 A at full ±28 V swing into 4 Ω) with ≤ 1 V droop | PROP (CR-18) | M |
 | HW-PSU-010 | Keep ±V\_PA ripple ≤ 50 mV p-p | PROP | M |
@@ -309,7 +312,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-MCU-001 | Keep the MCU out of the audio path | NEW | I |
 | HW-MCU-002 | Not implement automatic EQ in the MCU | NEW | I |
 | HW-MCU-003 | Store configuration in MCU flash, wear-levelled | PROP | T |
-| HW-MCU-004 | Provide ≥ 48 MCU I/O for the functions listed in Spec §10.6 | NEW | I |
+| HW-MCU-004 | Provide ≥ 46 MCU I/O for the functions listed in Spec §10.6 | MOD (CR-22) | I |
 
 ### 4.9 Audio performance — power amplifier (Spec §8)
 
@@ -371,6 +374,15 @@ Idle is the hottest steady condition into 8 Ω (25.2 W per channel), so the heat
 | HW-THM-005 | Switch off the power-amp rails (±V\_PA) of both channels in hardware when the heatsink reaches 65 °C ± 3 °C, and restart automatically through the normal soft start once it has cooled | NEW (CR-21) | T, M |
 | HW-THM-006 | Keep the idle current at 450 mA ± 10 % per channel from a cold start to thermal equilibrium, with a fail-safe bias trim (a lost trimmer contact lowers the bias) | NEW (CR-21) | M |
 
+### 4.13 Protection layer (removed in Rev. 0.4, redesigned from zero)
+
+The protection layer carried from earlier revisions (µPC1237 speaker protector and speaker relay, rail fuses, MOSFET gate Zeners, mains-input and SMPS protections, ground-loop breaker, protection status lines to the MCU) had no verified origin and was removed by CR-22. Every protection is now specified from zero, item by item (DEC-26). Until then:
+
+- **Kept:** the 65 °C thermal cut-off of the power-amp rails (HW-THM-005, designed in CR-21), and protective earth with reinforced mains isolation (basic safety; designed in the power-supply stage).
+- **Kept, to reconsider:** K-MUTE (muted when unpowered), the DAC soft mute (XSMT) and the pull resistors that hold a safe state when the MCU is absent. They are muting and routing functions rather than damage protection; their role is reviewed with the protection design (DEC-22).
+- **Power-supply stage:** mains fuse, surge suppression, EMI filter (with X-capacitor discharge and earth-leakage limits), inrush limiting with its bypass relay, and the converters' own protections are designed with the power supply (Hardware Specifications §9.5).
+- **Rule kept:** no damage-preventing protection may depend on the firmware (Firmware Requirements FW-SCOPE-004).
+
 ## 5. Hardware/firmware traceability matrix
 
 Each change request traces to the hardware requirements, the firmware requirements that depend on them, the interfaces involved (IF-xx, Firmware Specifications §5) and the tests that verify them (Firmware Requirements §6). Hardware-only requirements are closed by measurement and have no firmware link.
@@ -391,17 +403,18 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-10 | HW-OPA-001 … 003 | — | — | Bench (M) |
 | CR-11 | HW-PSU-001, 010 … 012, HW-PA-001 | FW-BOOT-005, FW-MON-001, FW-MON-002 | IF-06 | IT-08, HIL-01, NT-07 |
 | CR-12 | HW-PSU-020 | — | — | Analysis + bench (M) |
-| CR-13 | HW-MCU-001 … 004, HW-PA-002, HW-PA-003 | FW-BOOT-001 … 004, 009, 011, FW-MON-003 … 005, FW-CFG-001 … 004, FW-ERR-001 … 007, FW-DIAG-001 … 004, FW-UPDATE-001 … 003 | IF-07 … IF-09 | UT-07, UT-08, IT-09, ST-01, ST-08, HIL-02, NT-03, NT-08, NT-09 |
+| CR-13 | HW-MCU-001 … 004, HW-PA-003 | FW-BOOT-001 … 004, 009, 011, FW-CFG-001 … 004, FW-ERR-001 … 007, FW-DIAG-001 … 004, FW-UPDATE-001 … 003 | IF-07 … IF-09 | UT-07, UT-08, ST-01, ST-08, HIL-02, NT-03, NT-08, NT-09 |
 | CR-14 / CR-17 | HW-CMP-001, HW-BT-006 | — | — | Inspection (BOM review) |
 | CR-15 | Hardware Specifications §12 | — | — | Stage completion criteria |
 | CR-18 | REQ-02 … REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 | — | — | Bench: output power, THD+N, IMD, idle temperature (M) |
-| CR-19 | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 | FW-BOOT-005, FW-MON-001 (rail monitoring; the firmware documents, Rev. 0.1, still state ±15 V until their next revision) | IF-06 | IT-08, NT-07; gain-staging SPICE and bench levels (A, M) |
+| CR-19 | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 | FW-BOOT-005, FW-MON-001 (±17 V rail monitoring, firmware Rev. 0.2) | IF-06 | IT-08, NT-07; gain-staging SPICE and bench levels (A, M) |
 | CR-20 | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 | — | — | SPICE noise analysis (A); bench: SNR, THD+N, IMD, slew rate (M) |
-| CR-21 | HW-THM-001 … 006, HW-PA-003 | FW-MON-003 (the firmware documents, Rev. 0.1, still describe an 80 °C switch that cuts the speakers; to be updated in their next revision) | IF-07 (status line, deferred with DEC-05) | Thermal calculation (A); heat run, cut-off trip and restart, idle-current drift (M, T) |
+| CR-21 | HW-THM-001 … 006, HW-PA-003 | — (firmware Rev. 0.2 has no thermal status line; status signals are redefined in the protection redesign, DEC-26) | — | Thermal calculation (A); heat run, cut-off trip and restart, idle-current drift (M, T) |
+| CR-22 | §4.13, HW-PA-002 (superseded), HW-PA-003, HW-MCU-004 | FW-SCOPE-004, FW-BOOT-011, FW-MON (protection status inputs removed in firmware Rev. 0.2) | IF-07 | — (protection requirements and their tests are written in the redesign, DEC-26) |
 
 ## 6. Decisions, risks and first experiments
 
-Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21) and the TL431 in the bias network (DEC-25). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21) and the TL431 in the bias network (DEC-25). The protection layer was removed in Rev. 0.4 and is being redesigned from zero (DEC-26). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
@@ -411,7 +424,7 @@ Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-0
 | DEC-02 | Analog input connectors | **Resolved:** RCA pair kept + 3.5 mm stereo jack added | — |
 | DEC-03 | Nominal/max input levels and front-end gain | **Resolved (CR-19):** 2 V RMS maximum (RCA, DAC full scale), jack 1 V RMS with +6 dB local gain; Stage 1 and Stage 2 ×1; front-end rails ±17 V | — |
 | DEC-04 | Class A idle current | **Resolved:** 450 mA per channel (Class A to ≈ 3.2 W / 8 Ω, CR-18) | — |
-| DEC-05 | Thermal cut-off and µPC1237 status to the MCU; speaker-relay action on a thermal trip | Open — deferred to the protection review | Protection wiring |
+| DEC-05 | Thermal cut-off and µPC1237 status to the MCU; speaker-relay action on a thermal trip | **Superseded (Rev. 0.4):** the µPC1237, the speaker relay and the status lines were removed; status signals are redefined in the protection redesign (DEC-26) | — |
 | DEC-06 | Position-4 behaviour | Open — bypass + explicit "not implemented" notice | FW-EQ-004 |
 | DEC-07 | Antenna placement | Open — rear-panel non-metallic window | Mechanical |
 | DEC-08 | Crosstalk and separation targets | Open — 70 dB L↔R, 80 dB input-to-input at 10 kHz | Layout |
@@ -428,10 +441,11 @@ Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-0
 | DEC-19 | PFC required? | Open — depends on DEC-01 and final power | PSU |
 | DEC-20 | MCU monitoring/control of PSU and ±V\_PA | Open — monitoring only | PSU, firmware |
 | DEC-21 | Fan | **Resolved (CR-21):** none; natural convection (HW-THM-003) | — |
-| DEC-22 | K-MUTE default = muted | Open — yes | Firmware, Zone A |
+| DEC-22 | K-MUTE default = muted | Open — yes. K-MUTE, the DAC soft mute and the safe-state pull resistors are kept but reconsidered in the protection redesign (DEC-26) | Firmware, Zone A |
 | DEC-23 | Service button | Open — none; console only | Panel |
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
 | DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5) | — |
+| DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. Speaker-protector candidates: UTC UPC1237 (second source of the obsolete NEC µPC1237) or a discrete circuit | Stage 4 output, Zone D, PSU |
 
 ### 6.2 Technical risks (prioritized)
 
@@ -444,7 +458,7 @@ Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-0
 | RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5 |
 | RISK-06 | 4 Ω swing at ±28 V short of the ≈ 4 dB headroom (gate drive, source-resistor and driver drops at 5 A) | Clean transients above rated power | Stage 4 simulation, then bench; rail may be raised slightly (Spec §9.6) |
 | RISK-07 | Relay switching clicks (five relays) | User experience | Mute sequencing; measure transients |
-| RISK-08 | Component longevity (µPC1237, CS8416, MCU) | Maintainability | Lifecycle check; discrete fallback |
+| RISK-08 | Component longevity (CS8416, MCU) | Maintainability | Lifecycle check; discrete fallback |
 | RISK-09 | Fine-pitch BGA (IS2083BM, 82-ball VFBGA) assembly and rework | Prototype yield; PCB technology (via-in-pad/microvias) | Professional assembly, X-ray inspection |
 | RISK-10 | Display SPI or backlight PWM noise audible | Fidelity | Low SPI clock, quiet when idle, PWM ≥ 25 kHz |
 | RISK-11 | SNR ≥ 100 dB(A) with the EQ is tight: it leaves ≤ 17 µV(A) of noise at the EQ output for the whole front end and 20–40 op-amp sections (Spec §4.8) | HW-SYS-002 | SPICE noise analysis before EQ layout; low-impedance EQ networks; low-noise op-amps where the source impedance allows |

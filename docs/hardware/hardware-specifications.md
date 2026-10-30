@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.3.5
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.4
 
 Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,9 +6,9 @@ Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2
 
 Nothing here has been built, simulated or measured. Every value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,12 @@ Nothing here has been built, simulated or measured. Every value is a design prop
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.4** (CR-22, protection layer removed for a from-zero redesign):
+
+- Deleted: µPC1237 speaker protector and speaker relay, 4 A rail fuses, 15 V MOSFET gate Zeners, ground-loop-breaker network, protection status inputs to the MCU (thermal switch, speaker relay, heatsink NTC); GPIO budget 48 → 46.
+- Mains-input and converter protections replaced by a list of items to design in the power-supply stage (§9.5).
+- Kept: the 65 °C thermal cut-off (§8.1) and protective earth; K-MUTE, DAC soft mute and safe-state pull resistors kept, to be reconsidered in the protection redesign (Hardware Requirements §4.13, DEC-26).
 
 **Changes in Rev. 0.3.5** (CR-21 follow-up, DEC-25 resolved):
 
@@ -72,7 +78,7 @@ The Z-buffer, preamplifier and both analog EQs sit on one front-panel PCB, in an
 | **Front-panel PCB — Zone A (analog)** | 3.5 mm jack, its RF filter and +6 dB gain stage (PROP: front panel, DEC-24), K-ANA and K-SRC relay contacts, Stage 1 Z-buffer, Stage 2 preamp, K-EQ relay contacts, 10-band graphic EQ, 3-band parametric EQ, −12 dB pad, volume pot, output buffer, K-MUTE, local ±17 V post-regulators | CR-01; sliders mount on the board, so EQ networks sit under their controls with no panel wiring |
 | **Front-panel PCB — Zone D (control)** | MCU, display connector, sense multiplexers and ADC reference, relay drivers, LEDs, monitoring inputs, SWD/UART headers, local 3.3 V regulator | MCU next to the controls it reads and the display it drives, outside Zone A |
 | **Rear digital-audio board** | RCA input pair and RF filters, TOSLINK receiver, CS8416, IS2083BM chip with RF matching and antenna, I²S mux, PCM5102A DAC, output filter and level pad, local LDOs | I²S and clock traces stay on one short board; only line-level analog pairs and slow control lines leave it |
-| **Power-amplifier boards ×2** | Stage 4 L and R (Rev. 2.0 circuit; gain and idle current per CR-18/CR-19), speaker relay and terminals | CONF; high current away from Zone A |
+| **Power-amplifier boards ×2** | Stage 4 L and R (Rev. 2.0 circuit; gain and idle current per CR-18/CR-19) and speaker terminals | CONF; high current away from Zone A |
 | **Power-supply board** | SMPS (§9) in a grounded steel compartment | EMI containment, mains safety |
 
 Analog pairs leaving the rear board: RCA (L/R) and DAC output (L/R), both as shielded twisted pairs to Zone A. If DEC-24 moves the jack to the rear panel, it joins the RCA pair on the rear board and nothing else changes.
@@ -90,7 +96,7 @@ Analog pairs leaving the rear board: RCA (L/R) and DAC output (L/R), both as shi
 
 - Zone A has a continuous ground plane; Zone D its own plane region; they join at one bridge at the zone boundary, and no digital trace crosses elsewhere. On the rear board the DAC's analog and digital grounds meet under the DAC per its datasheet layout guidance.
 - The front-panel PCB returns to the Rev. 2.0 star point on a dedicated conductor; power-amp load returns and SMPS returns use separate conductors.
-- Both analog input connectors' grounds (RCA sleeve, jack sleeve) go to Zone A / rear-board signal ground, not to chassis. Chassis bonds to protective earth at the mains inlet; signal ground meets chassis at one point through a ground-loop-breaker network (PROP: 10 Ω ∥ 100 nF ∥ a bridge rectifier rated for the fault current), subject to the safety review (DEC-01).
+- Both analog input connectors' grounds (RCA sleeve, jack sleeve) go to Zone A / rear-board signal ground, not to chassis. Chassis bonds to protective earth at the mains inlet; signal ground meets chassis at one point; the network at that point is designed in the power-supply stage with the safety review (DEC-01, DEC-26).
 - Relay coil, LED and display return currents flow in Zone D ground only.
 
 ### 2.4 Power distribution
@@ -432,13 +438,12 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 
 ## 8. Power amplifier (Stage 4)
 
-Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, drivers (two alternatives: TTC004B/TTA004B or MJE15032/MJE15033, on the PCB), IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF), DC servo, closed-loop gain 16 (24.08 dB) in Rev. 2.0, Zobel and Thiele networks, 15 V gate Zeners, 0.33 Ω/5 W source resistors, µPC1237 speaker relay (3 s delay, > ±0.7 V DC trip), 80 °C bimetallic switch (replaced by the 65 °C cut-off of §8.1, CR-21) and 4 A rail fuses. The topology, parts and ±28 V rails are kept; CR-18 lowers the rated power and sets the idle current to 450 mA per channel, and CR-19 raises the closed-loop gain to 26 dB (×20; feedback ratio Rf/Rg from 15 to 19). Before schematic capture, simulation must re-check the bias network and thermal compensation at the new idle current, and the compensation (Cc, Rz, Clead, set for gain 16) at the new gain; a higher closed-loop gain normally adds phase margin.
+Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, drivers (two alternatives: TTC004B/TTA004B or MJE15032/MJE15033, on the PCB), IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF), DC servo, closed-loop gain 16 (24.08 dB) in Rev. 2.0, Zobel and Thiele networks and 0.33 Ω/5 W source resistors. The Rev. 2.0 protection parts (gate Zeners, speaker-protection IC and relay, 80 °C switch, rail fuses) were removed in Rev. 0.4 (CR-22); Stage 4's protections are redesigned from zero (Hardware Requirements §4.13), apart from the 65 °C cut-off of §8.1. The topology, parts and ±28 V rails are kept; CR-18 lowers the rated power and sets the idle current to 450 mA per channel, and CR-19 raises the closed-loop gain to 26 dB (×20; feedback ratio Rf/Rg from 15 to 19). Before schematic capture, simulation must re-check the bias network and thermal compensation at the new idle current, and the compensation (Cc, Rz, Clead, set for gain 16) at the new gain; a higher closed-loop gain normally adds phase margin.
 
 | Change | Specification | Req. |
 | --- | --- | --- |
 | Supply | Rails from the SMPS (§9); Rev. 2.0's 22 Ω + 100 µF front-end RC filter kept | HW-PA-001 |
-| Speaker protection | µPC1237 remains sole controller, not under firmware control; buffered, opto-isolated copy of its relay-drive state to the MCU (read-only) | HW-PA-002, DEC-05 |
-| Thermal | Shared heatsink for both channels; 65 °C normally-closed thermostat in the main converter's enable line switches off ±V\_PA (§8.1). Speaker-relay action and MCU status on a trip deferred to the protection review | HW-PA-003, HW-THM-001 … 006, DEC-05 |
+| Thermal | Shared heatsink for both channels; 65 °C normally-closed thermostat in the main converter's enable line switches off ±V\_PA (§8.1). MCU status and speaker behaviour on a trip are part of the protection redesign (DEC-26) | HW-PA-003, HW-THM-001 … 006, DEC-26 |
 | Bias | Two-part bias network: BD139 multiplier on the heatsink (×4, thermal tracking) in series with a TL431 shunt reference (temperature-flat, select-on-test); fail-safe trimmer (§8.1) | HW-THM-006, DEC-25 |
 | Drivers | Two alternative complementary pairs, TTC004B/TTA004B or MJE15032/MJE15033, mounted on the PCB (not on the heatsink) | HW-THM-006 |
 | Input | Stage 4 input impedance 3.3 kΩ loads the output buffer | HW-PA-004 |
@@ -446,7 +451,7 @@ Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DM
 | Operating point | ±V\_PA = ±28 V (Rev. 2.0, kept); rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); maximum swing ≈ 20 V peak, ≈ 4 dB of headroom above rated power; Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel | REQ-02 … REQ-04, DEC-04 |
 | Distortion | THD+N and IMD limits and test conditions of Hardware Requirements §4.9, measured at the speaker terminals; Stage 4's share of the whole-system budget (§4.8) | REQ-07, REQ-11, HW-DIST-001 … 005, HW-SYS-003 |
 
-Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04. The µPC1237's continued availability must be checked (RISK-08); a discrete protection circuit is the fallback.
+Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04.
 
 ### 8.1 Thermal design and bias network (HW-THM, CR-21)
 
@@ -478,7 +483,7 @@ Continuous full-power sine into 4 Ω is a test-bench condition, not music; the p
 
 **Safe operating area.** The datasheets give only pulse lines (10 µs to 10 ms at a 25 °C case) and no DC line, so continuous operation is limited by the thermal rating: P ≤ (150 °C − T\_case) / 0.83 °C/W. The worst instantaneous point is 49 W at V\_DS = 14 V, I\_D = 3.5 A (4 Ω, 14 V output), inside that limit and at low V\_DS.
 
-**Thermal cut-off (HW-THM-005).** A normally-closed bimetal thermostat, 65 °C ± 3 °C, screwed to the heatsink between the two channels, in series with the enable/brown-in input of the main (LLC) converter controller. Above 65 °C it opens, the controller stops, and ±V\_PA falls for both channels: the MOSFETs lose their supply, so the 50 W idle heat stops too. When the heatsink has cooled by the thermostat's reset differential (typically 10–15 °C, part-dependent), the contact closes and the rails restart through the normal soft start and the 3 s speaker delay. Only the logic-level enable line passes through the thermostat, so a small part suffices. The auxiliary converter keeps running, so the MCU and front end stay powered. Speaker-relay action and the status signal to the MCU are deferred to the protection review (DEC-05).
+**Thermal cut-off (HW-THM-005).** A normally-closed bimetal thermostat, 65 °C ± 3 °C, screwed to the heatsink between the two channels, in series with the enable/brown-in input of the main (LLC) converter controller. Above 65 °C it opens, the controller stops, and ±V\_PA falls for both channels: the MOSFETs lose their supply, so the 50 W idle heat stops too. When the heatsink has cooled by the thermostat's reset differential (typically 10–15 °C, part-dependent), the contact closes and the rails restart through the normal soft start. Only the logic-level enable line passes through the thermostat, so a small part suffices. The auxiliary converter keeps running, so the MCU and front end stay powered. Speaker behaviour and any status signal to the MCU on a trip are part of the protection redesign (DEC-26).
 
 **Bias network (HW-THM-006).** The bias voltage between the two gates is split in two parts with separate jobs:
 
@@ -539,7 +544,7 @@ Rating per HW-PSU-001: ≥ 1.25 × total (≈ 220 W); ±V\_PA delivers 10 A peak
 
 ### 9.2 Topology
 
-1. **Input:** IEC inlet with fuse, MOV, two-stage EMI filter, NTC inrush limiter bypassed by a relay after start.
+1. **Input:** IEC inlet, then the input protection and EMI filter listed in §9.5 (to be designed in the power-supply stage).
 2. **PFC (conditional, DEC-19):** CCM boost PFC only if the input power and target region bring IEC 61000-3-2 harmonic limits into force (> 75 W equipment).
 3. **Main converter:** LLC half-bridge, ZVS, minimum switching frequency ≥ 100 kHz at all loads, centre-tapped secondary with soft-recovery or synchronous rectification. Candidate controller: TI UCC25640x family (datasheet check required). Its enable/brown-in input is wired through the 65 °C heatsink thermostat (§8.1, HW-THM-005).
 4. **Auxiliary converter:** small quasi-resonant flyback producing ±20 V and +6.5 V; starts before the main converter.
@@ -562,9 +567,14 @@ Each converter's secondary 0 V joins the star point on its own conductor; ±V\_P
 ### 9.5 Thermal, protection, safety, sequencing
 
 - Efficiency ≥ 90 % at 50 % load (target): ≈ 20 W of loss at full load, convection-cooled, no fan (DEC-21 resolved).
-- Protections: input fuse; controller OCP, OVP, OTP, brown-in/out; output short-circuit hiccup; Rev. 2.0's 4 A rail fuses kept.
+- **Protections to design in the power-supply stage** (CR-22; values depend on DEC-01 and DEC-19). Check points carried from the protection review:
+  - Mains fuse: time-lag (T), high breaking capacity (H), rated ≥ 1.5 × the maximum input RMS current at minimum mains after temperature derating (≈ 0.9–3.2 A RMS input depending on mains and PFC, Hardware Design Calculations §10).
+  - Surge suppression: a thermally protected MOV after the fuse, line to neutral, rated for the mains range.
+  - EMI filter: X-capacitor discharge after unplugging (IEC 62368-1); earth leakage ≤ 3.5 mA for Class I.
+  - Inrush limiting (e.g. NTC with bypass relay): peak current and absorbed energy within the limiter's rating; relay contacts rated for the input current; relay closes after the bulk capacitor is charged, re-opens on mains loss (hot restart), and the limiter survives a relay that fails to close.
+  - Converter protections: over-current, over-voltage, over-temperature, brown-in/out and output short circuit for the main and auxiliary converters.
 - Safety: reinforced isolation in transformer and opto feedback; creepage and clearance per IEC 62368-1 (working reference, DEC-01; RISK-02).
-- Sequencing in hardware: auxiliary rails → main rails (soft start) → µPC1237 3 s speaker delay. The 65 °C heatsink thermostat holds the main converter off while open and lets it restart through the same sequence (§8.1). The MCU only monitors (DEC-20).
+- Sequencing in hardware: auxiliary rails → main rails (soft start); when the speakers may connect is part of the protection redesign (DEC-26). The 65 °C heatsink thermostat holds the main converter off while open and lets it restart through the same sequence (§8.1). The MCU only monitors (DEC-20).
 
 ### 9.6 Power-amplifier rail regulation study
 
@@ -591,7 +601,7 @@ One STM32G0-series microcontroller in Zone D coordinates source selection, EQ ro
 
 | Criterion | Need | Fit |
 | --- | --- | --- |
-| GPIO | 48 (§10.6) | ≈ 59 I/O in LQFP64, ≈ 11 spare |
+| GPIO | 46 (§10.6) | ≈ 59 I/O in LQFP64, ≈ 13 spare |
 | Peripherals | SPI, I²C, 2 × UART, 12-bit ADC, timers, IWDG | Present |
 | Processing | 13 peaking bands × 64 points ≤ 10 times/s, fixed point (no FPU) | Adequate (firmware resource estimate) |
 | Display | SPI write ≤ 10 MHz, no frame buffer | Adequate |
@@ -610,9 +620,6 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 | 19 EQ sense gangs | Essential for the display | Ratiometric dividers → RC → 3 × 8:1 mux → ADC |
 | ±17 V, 3.3 V rails | Essential | Dividers → ADC |
 | ±V\_PA | Optional (DEC-20) | High-ratio dividers or power-good comparator |
-| Heatsink temperature | Optional | NTC per heatsink → ADC |
-| Thermal-switch state | Essential | Aux contact or opto → GPIO (DEC-05) |
-| Speaker-relay state | Essential | Buffered relay drive → opto → GPIO (DEC-05) |
 | PSU power-good | Optional (DEC-20) | Opto → GPIO |
 | IS2083BM status, CS8416 lock/error | Essential | UART events; I²C + interrupt |
 | Jack-insertion detect, mains, current, humidity, microphones | Not needed | Not fitted |
@@ -631,7 +638,6 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 | IS2083BM reset, CS8416 reset | GPIO, open-drain | Held in reset by pull-down |
 | Backlight | Timer PWM ≥ 25 kHz → constant-current driver | Off |
 | LEDs (power, fault, BT link, EQ mode) | GPIO | Off |
-| Speaker relay | µPC1237 only, **not** MCU | — |
 | Main SMPS enable | Optional (DEC-20) | Enabled by hardware sequencing |
 
 Relays: small-signal DPDT, gold-clad contacts, 5 V coil; five in total. With the MCU dead the amplifier is silent (K-MUTE), so firmware failure cannot produce unmuted transients.
@@ -684,9 +690,9 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | Display SPI (SCK, MOSI, CS, D/C, RST) + backlight PWM | 6 |
 | Analog mux address (3) + ADC inputs (3) | 6 |
 | LEDs | 4 |
-| Protection status (relay, thermal, PSU) | 3 |
+| PSU power-good (optional, DEC-20) | 1 |
 | SWD + console UART | 4 |
-| **Total** | **48** |
+| **Total** | **46** |
 
 ### 10.7 Component-level compliance (CR-14)
 
@@ -706,7 +712,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 
 | Function | Part (manufacturer) | Selection criteria | Datasheet check | Alternatives |
 | --- | --- | --- | --- | --- |
-| MCU | STM32G071RBT6 (ST) | 48 GPIO, SPI/I²C/2 × UART/ADC, SWD, long-term supply | To verify | STM32G0B1RET6 (pin-compatible, more memory) |
+| MCU | STM32G071RBT6 (ST) | 46 GPIO, SPI/I²C/2 × UART/ADC, SWD, long-term supply | To verify | STM32G0B1RET6 (pin-compatible, more memory) |
 | Bluetooth chip | **IS2083BM (Microchip) — confirmed** | A2DP sink, SBC + AAC, I²S host, UART host control, bare chip (82-ball VFBGA) | [Checked](https://www.farnell.com/datasheets/3622828.pdf) | None needed |
 | S/PDIF decoder | CS8416 (Cirrus Logic) | 32–192 kHz, I²S out, I²C/SPI or hardware mode, 3.3 V, active | [Checked](https://cirrus.com/products/cs8416) | TI DIX9211, AKM AK4113 (availability to verify) |
 | Optical receiver | TOSLINK receiver, 3.3 V, ≥ 15 Mb/s (e.g., Everlight PLR135, Toshiba TORX series) | Supply, data rate for 192 kHz, panel mount | To verify | — |
@@ -738,7 +744,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Bias flat reference | TL431, **industrial grade (−40 … +85 °C)**, one per channel, with Ra = 10 kΩ and select-on-test Rb | V\_ref 2.50 V ± 2 % (or better rank), Z\_KA 0.15 Ω typ, I\_KA(min) ≤ 1 mA, 37 V max | Checked against SLKOR TL431 SOT-23 (`docs/datasheets/`); that part is rated only 0 … 70 °C, so choose an industrial-grade equivalent | Any maker's industrial-grade TL431 |
 | Drivers | TTC004B / TTA004B (Toshiba) **or** MJE15032 / MJE15033 (onsemi), on the PCB | Complementary pair, gate-drive current, SOA at the standing current | To verify | Either pair; the PCB footprint must accept the chosen one |
 
-Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B (or MJE15032, MJE15033 as the alternative driver pair), IRFP240, IRFP9240, µPC1237 (availability check). Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
+Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B (or MJE15032, MJE15033 as the alternative driver pair), IRFP240, IRFP9240. Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
 
 ## 12. Incomplete and undesigned stages inventory
 
@@ -761,8 +767,9 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | I²S mux + DAC + pad | Undesigned | New | SN74LVC157A, PCM5102A | — | I²S → K-SRC | — | 0 dBFS = 2.0 V RMS ± 0.5 dB at K-SRC | Initial |
 | Control (MCU) | Undesigned | New | STM32G071, drivers, headers | All interfaces | §10.4 | DEC-20, DEC-22, DEC-23 | Firmware test plan passed | Initial |
 | Display | Undesigned | New | TFT, backlight driver | DEC-16 | SPI | DEC-16, DEC-17 | Curve within ±1 dB of SPICE at band centres | Initial |
-| Stage 4 power amp | Partial (no evidence) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network (BD139 + TL431) and shared heatsink (CR-21), interfaces | Bias network parts (TL431, trimmer, select-on-test Rb), insulating pads | SMPS, DEC-05 | Buffer → speakers | F-04; compensation re-checked at the new gain | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
+| Stage 4 power amp | Partial (no evidence) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network (BD139 + TL431) and shared heatsink (CR-21), interfaces | Bias network parts (TL431, trimmer, select-on-test Rb), insulating pads | SMPS, DEC-26 | Buffer → speakers | F-04; compensation re-checked at the new gain | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
 | Stage 5 power supply | Linear superseded; SMPS proposal | Full design | LLC, flyback, filters, LDOs | DEC-01, DEC-19 | All rails | DEC-01, DEC-19, DEC-20 | §9.3 targets met; EMI pre-scan; safety review | Initial |
 | Mechanical / thermal | Proposal (thermal budget §8.1) | New | Shared heatsink ≤ 0.40 °C/W, 65 °C thermostat, chassis, antenna window | DEC-07, DEC-24 | Heatsink → main converter enable | Heatsink part, jack position | Heatsink ≤ 55 °C at idle, 35 °C ambient; cut-off trips at 65 °C ± 3 °C and restarts (HW-THM-003/005) | Initial |
+| Protection layer (speaker protection, over-current, DC, ESD) | Undesigned (removed in Rev. 0.4, CR-22) | Design from zero | — | DEC-26 | Stage 4 output, Zone D, PSU | All | Protection requirements written and verified | Initial |
 | Dynamic limiter | Postponed | — | — | — | — | — | — | Future |
 | Automatic digital EQ | Documentation only | — | DSP, ADC, microphone path | §4.6 | I²S insertion point | All | — | Future |

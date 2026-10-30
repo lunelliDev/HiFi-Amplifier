@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1
 
 Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3.5* (what) and *Hardware Specifications Rev. 0.3.5* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been simulated or measured; the results are design estimates to be confirmed by SPICE and on the bench.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4* (what) and *Hardware Specifications Rev. 0.4* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been simulated or measured; the results are design estimates to be confirmed by SPICE and on the bench.
 
 Every input is tagged with its source:
 
@@ -17,6 +17,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.2.1:** new §10.1 with the mains-input figures (input power and current, inrush, X-capacitor discharge, earth leakage) kept as input data for the power-supply stage, after the protection layer was removed for redesign (CR-22). No other value changed.
 
 **Changes in Rev. 0.2:** §9.4–§9.5 updated for DEC-25: the flat part of the bias network is a TL431, with its values checked against its datasheet (SLKOR TL431, SOT-23); select-on-test table with tolerance spread; industrial temperature grade and no capacitor across the bias network required; the drift of the actual VAS current source is derived; drivers are confirmed on the PCB, with two alternative pairs.
 
@@ -339,6 +341,30 @@ Idle current read across one source resistor: V = I\_q · R\_S = 0.45 × 0.33 = 
 - Total ≈ 113 + 50 + 10 = **173 ≈ 175 W**; rating ≥ 1.25 × total = **216 ≈ 220 W**.
 - Peak current per rail at full ±28 V swing into 4 Ω: 2 channels × 20 V / 4 Ω = **10 A**.
 - Converter loss at 90 % efficiency: 175 / 0.9 − 175 ≈ **20 W**.
+
+### 10.1 Mains input (data for the power-supply stage)
+
+These figures support the mains-input protections to be designed with the power supply (Hardware Specifications §9.5). They depend on the mains range (DEC-01) and on PFC (DEC-19), which are still open.
+
+- Input power: 175 W / 0.90 = **194 W** at rated output; idle (50.4 W + ≈ 10 W) / 0.85 (Assumption: lower light-load efficiency) = **71 W**. The IEC 61000-3-2 harmonic limits apply above 75 W, so they apply at full power but not at idle.
+- Input RMS current I = P\_in / (V\_mains · PF), with PF ≈ 0.95 with PFC and ≈ 0.6 without (Assumptions: typical values):
+
+| Mains | With PFC | Without PFC |
+| --- | --- | --- |
+| 230 V | 0.89 A | 1.41 A |
+| 120 V | 1.71 A | 2.70 A |
+| 100 V (universal, low end) | 2.05 A | 3.24 A |
+
+- Inrush (bulk capacitor charged from the mains peak at +10 %): I\_peak = V\_peak / R\_limit, energy E = ½ · C · V\_peak².
+
+| Mains | Bulk capacitor (Assumption) | Peak, wiring only (≈ 0.5 Ω) | Peak with limiter | Energy in the limiter |
+| --- | --- | --- | --- | --- |
+| 230 V (V\_peak = 358 V) | 220 µF | ≈ 716 A | 10 Ω → 36 A | 14 J |
+| 120 V (V\_peak = 187 V) | 470 µF | ≈ 373 A | 5 Ω → 37 A | 8 J |
+
+- Inrush I²t with the limiter: I\_peak² · R · C / 2 = 36² × 10 Ω × 220 µF / 2 ≈ **1.4 A²s** (230 V); 37² × 5 Ω × 470 µF / 2 ≈ **1.6 A²s** (120 V).
+- X-capacitor discharge (1 µF total, Assumption) from 264 V × √2 to 60 V in 1 s: R = t / (C · ln(373 / 60)) ≈ **540 kΩ**, dissipating ≈ 0.13 W at 264 V. The limit (voltage and time) must be confirmed in IEC 62368-1.
+- Earth leakage of the Y capacitors: I = 2π · f · C · V = 2π × 60 Hz × 4.7 nF × 264 V ≈ **0.47 mA**, below the 3.5 mA Class I limit.
 
 ## 11. Graphic EQ gyrator cells (HW-EQ-010 … 013, Spec §4.4)
 

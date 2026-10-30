@@ -17,7 +17,7 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements and specifications Rev. 0.3.5, hardware calculations Rev. 0.2, firmware documents Rev. 0.1), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements and specifications Rev. 0.4, hardware calculations Rev. 0.2.1, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Conventions when editing the docs
 
@@ -34,14 +34,14 @@ File names carry no revision; the revision is the one in each document's interna
 **Key principle — the MCU is a control plane only** (STM32G071RBT6, proposed, Cortex-M0+):
 - Never touches audio samples (FW-SCOPE-002); I²S runs IS2083BM/CS8416 → SN74LVC157A mux → PCM5102A in hardware.
 - Never sets EQ parameters (physical pots; MCU only reads 19 "sense gangs" via 3× CD74HC4051 muxes + ADC to *draw* the curve).
-- Never controls the speaker-protection relay; all damage-preventing protection (µPC1237 DC/delay, 80 °C thermal switch, fuses, SMPS protections) is hardware-only (FW-SCOPE-004). Firmware muting is a comfort feature, and relay/pull-resistor defaults give a safe state (muted, RCA, bypass) if the MCU dies or pins float.
+- Implements no damage-preventing protection (FW-SCOPE-004): protection is hardware-only. The whole protection layer was removed in HW Rev. 0.4 / FW Rev. 0.2 (CR-22) and is being redesigned from zero (HW Requirements §4.13, DEC-26); only the 65 °C thermal cut-off of the power-amp rails (HW-THM-005) and protective earth remain. Mains-input and SMPS protections are designed in the power-supply stage. Firmware muting (K-MUTE, XSMT) is a comfort feature, kept but to be reconsidered in the redesign.
 
 **Firmware design** (single-threaded super-loop, no RTOS; 1 ms tick, cooperative tasks, no task >5 ms, IWDG 500 ms fed at end of loop):
 - Layers: `bsp` (only code touching registers) → drivers (`relays, selectors, adc_sense, display_st7789, cs8416, bt_is2083`) → app (`state_machine, input, eq_mode, monitor, ui, curve_model, config_store, diag`).
 - One 7-state machine: INIT, NORMAL (pos 1–3), NORMAL (pos 4), INPUT TRANS., EQ TRANS., FAULT, LATCHED.
 - Output for any state = source routing row (K-ANA, K-SRC, I2S_SEL, XSMT) + mode routing row (K-EQ1, K-EQ2) + mute sequence; both tables are constant data (FW Spec §4).
 - Every source or mode change follows the same sequence: mute → wait t_mute → switch relays/mux → wait t_settle → unmute (digital sources unmute only after BT streaming / CS8416 lock + PCM). A new change restarts it.
-- Boot forces safe outputs first, brings peripherals up one at a time, tolerates BT/CS8416/display failure (degrade, never block the analog path), and unmutes only when five conditions hold (FW-BOOT-011).
+- Boot forces safe outputs first, brings peripherals up one at a time, tolerates BT/CS8416/display failure (degrade, never block the analog path), and unmutes only when four conditions hold (FW-BOOT-011).
 - Display curve: 19 controls → calibration tables (ADC code→gain/f0/Q, generated from SPICE/bench into `data/`) → fixed-point peaking-filter sum at 64 log points; incremental redraw ≤10 Hz over SPI.
 - Persistent data only: backlight/display config + 32-entry fault log, two alternating flash pages with CRC-32. EQ and selector positions are never stored.
 
@@ -59,4 +59,4 @@ Check the linker map against FW-RES-001/002 (≤75 % flash, ≤60 % RAM) after e
 
 ## Open decisions to check before assuming behaviour
 
-DEC-06 (position-4 behaviour), DEC-09 (AVRCP volume / BT while unselected), DEC-10 (IS2083BM config & baud), DEC-12 (CS8416 software vs hardware mode), DEC-16 (display panel/backlight), DEC-20 (PSU control / ±V_PA sensing), DEC-22 (K-MUTE default), DEC-23 (service button), DEC-24 (jack front/rear). Full list in HW Requirements §6.1.
+DEC-06 (position-4 behaviour), DEC-09 (AVRCP volume / BT while unselected), DEC-10 (IS2083BM config & baud), DEC-12 (CS8416 software vs hardware mode), DEC-16 (display panel/backlight), DEC-20 (PSU control / ±V_PA sensing), DEC-22 (K-MUTE default), DEC-23 (service button), DEC-24 (jack front/rear), DEC-26 (protection layer, redesigned from zero). Full list in HW Requirements §6.1.

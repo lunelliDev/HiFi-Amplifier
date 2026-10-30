@@ -1,14 +1,16 @@
-# Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1
+# Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2
 
-Oct 29, 2026 · @Cristian Camilo Osorio Mesa
+Oct 30, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose
 
-This document specifies how the firmware meets the *Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1*: software architecture, startup sequence, state machine, routing tables, the signal-level hardware interface, and the programming and debugging procedure. Requirement IDs (FW-xxx), test IDs (UT/IT/ST/HIL/NT) and decision IDs (DEC-xx) refer to the Firmware Requirements and the two hardware documents. Nothing here has been implemented; values marked *(default)* are proposed constants to be replaced by bench measurements.
+This document specifies how the firmware meets the *Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2*: software architecture, startup sequence, state machine, routing tables, the signal-level hardware interface, and the programming and debugging procedure. Requirement IDs (FW-xxx), test IDs (UT/IT/ST/HIL/NT) and decision IDs (DEC-xx) refer to the Firmware Requirements and the two hardware documents. Nothing here has been implemented; values marked *(default)* are proposed constants to be replaced by bench measurements.
 
-Related documents: Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1
+Related documents: Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4 · Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.4
+
+**Changes in Rev. 0.2:** protection layer removed (Hardware Requirements CR-22): thermal and speaker-relay status inputs (ST\_THERM, ST\_SPKRLY), heatsink-NTC channels and their constants (TEMP\_WARN\_C, TEMP\_CLEAR\_C, SPKRLY\_TIMEOUT\_S) deleted; IF-07 and the monitor module updated.
 
 **Changes in Rev. 0.1** (since the combined firmware document, legacy Rev. 1.0): the source selector has four positions (RCA, Jack, Bluetooth, Optical) and the firmware drives a fifth relay, K-ANA; the IS2083BM is confirmed as the Bluetooth chip.
 
@@ -27,14 +29,14 @@ Double-headed arrows are bidirectional buses. The I²S audio lines run between t
 | App | state\_machine | States and transitions (§3) | FW-ERR-001 … 007 |
 | App | input | Source decode, transition sequence, unmute conditions | FW-INPUT-001 … 006 |
 | App | eq\_mode | Mode decode, relay map, position-4 notice | FW-EQ-001 … 006 |
-| App | monitor | Rails, temperature, protection status, peripheral health | FW-MON-001 … 007 |
+| App | monitor | Rails, peripheral health | FW-MON-001, 002, 006, 007 |
 | App | ui | Screen layout, status line, LEDs | FW-DISPLAY-001, 002, 006, 007 |
 | App | curve\_model | ADC code → band parameters → 64-point magnitude, fixed point | FW-DISPLAY-003 … 005 |
 | App | config\_store | Two-slot CRC-protected flash records, fault log | FW-CFG-001 … 004 |
 | App | diag | Banner, console commands, service mode | FW-DIAG-001 … 004 |
 | Driver | relays | Five relay outputs, K-MUTE, XSMT, mux select; enforces safe state | FW-BOOT-001 |
 | Driver | selectors | 10 ms sampling, debounce, one-hot validation (4 + 4 lines) | FW-INPUT-001, FW-EQ-001 |
-| Driver | adc\_sense | Mux addressing, settle, averaging, rail and NTC channels | IF-06 |
+| Driver | adc\_sense | Mux addressing, settle, averaging, rail channels | IF-06 |
 | Driver | display\_st7789 | Panel init, windowed writes, DMA, incremental curve redraw | IF-05, FW-RES-008 |
 | Driver | cs8416 | Register setup, status read, interrupt handling, bus recovery | IF-02, IF-03 |
 | Driver | bt\_is2083 | Host-mode command set over UART, event parser, reset | IF-01 |
@@ -63,8 +65,6 @@ Double-headed arrows are bidirectional buses. The I²S audio lines run between t
 | SENSE\_PERIOD\_MS / SENSE\_HYST\_CODES | 20 ms / 8 | FW-DISPLAY-003 |
 | REDRAW\_MIN\_MS | 100 ms | FW-DISPLAY-003 |
 | RAIL\_TOL\_PCT / RAIL\_RECOVER\_MS | 8 % / 1000 ms | FW-MON-001 |
-| TEMP\_WARN\_C / TEMP\_CLEAR\_C | 70 / 65 °C | FW-MON-004 |
-| SPKRLY\_TIMEOUT\_S | 5 s | FW-MON-005, FW-BOOT-011 |
 | UART\_TIMEOUT\_MS / I2C\_TIMEOUT\_MS | 500 / 10 ms | FW-MON-006/007 |
 | IWDG\_TIMEOUT\_MS | 500 ms | FW-ERR-006 |
 | CFG\_WRITE\_MIN\_S | 10 s | FW-CFG-004 |
@@ -72,7 +72,7 @@ Double-headed arrows are bidirectional buses. The I²S audio lines run between t
 
 ## 2. Startup sequence
 
-Startup implements FW-BOOT-001 … 011: outputs are forced safe first, rails are checked, peripherals are brought up one at a time without any single failure stopping the amplifier, and audio is unmuted only when every condition holds. Target: audio within 4 s of power-on *(default)*, overlapping the µPC1237's 3 s speaker delay.
+Startup implements FW-BOOT-001 … 011: outputs are forced safe first, rails are checked, peripherals are brought up one at a time without any single failure stopping the amplifier, and audio is unmuted only when every condition holds. Target: audio within 4 s of power-on *(default)*.
 
 &#91;embedded content: Startup flowchart · reset to NORMAL, with fault and degraded branches\]
 
@@ -137,8 +137,8 @@ Ten interfaces connect firmware to hardware. Pin assignments, bus addresses and 
 | IF-03 | CS8416 → MCU | SPDIF\_INT (in, EXTI) | Level/edge per register config | 3.3 V | Mute ≤ 10 ms after event *(default)* | Interrupt mask set in IF-02 init | Stuck active | IF-02 | IT-05, HIL-04 |
 | IF-04 | IS2083BM / CS8416 → SN74LVC157A → PCM5102A | I2S\_SEL (out), DAC\_XSMT (out) | GPIO; the I²S audio lines are not touched by the MCU | 3.3 V | XSMT ramp per PCM5102A datasheet (TBD) | I2S\_SEL = BT, XSMT low (pull-downs) | Not detectable by MCU | Hardware Spec §3.4 | IT-03, ST-03, ST-04 |
 | IF-05 | MCU → TFT (ST7789V class) | SCK, MOSI, CS\_N, DC, LCD\_RST\_N (out), BL\_PWM (out) | SPI, write-only | 3.3 V | SCK ≤ 10 MHz; PWM ≥ 25 kHz | Reset, panel init sequence (TBD), static frame | No read-back unless MISO wired (TBD) | Panel (DEC-16) | IT-06, NT-06 |
-| IF-06 | Sense gangs, rail dividers, NTCs → 3 × CD74HC4051 → ADC | MUX\_A0..A2 (out), ADC\_MUX0..2 (in), ADC\_RAILS (in) | Analog, ratiometric to 3.0 V reference | 0–3.0 V | Settle ≥ TBD µs after address change; 20 ms scan | ADC calibration; reference check channel | Out-of-range reading; reference missing | REF3030, RC values | UT-06, IT-07, IT-08 |
-| IF-07 | Selectors, relays, LEDs, status | SRC\_RCA, SRC\_JACK, SRC\_BT, SRC\_OPT (in, pull-up); MODE\_1..4 (in, pull-up); K\_ANA, K\_SRC, K\_EQ1, K\_EQ2, K\_MUTE (out → drivers); LED ×4 (out); ST\_SPKRLY, ST\_THERM, ST\_PG (in, opto) | GPIO | 3.3 V; relay coils 5 V via drivers | Debounce 50 ms; relay settle 50 ms *(defaults)* | Outputs to safe state before any other init | Invalid one-hot codes, stuck inputs | DEC-05, DEC-20, DEC-22 | UT-01 … 04, IT-01 … 03, IT-09 |
+| IF-06 | Sense gangs, rail dividers → 3 × CD74HC4051 → ADC | MUX\_A0..A2 (out), ADC\_MUX0..2 (in), ADC\_RAILS (in) | Analog, ratiometric to 3.0 V reference | 0–3.0 V | Settle ≥ TBD µs after address change; 20 ms scan | ADC calibration; reference check channel | Out-of-range reading; reference missing | REF3030, RC values | UT-06, IT-07, IT-08 |
+| IF-07 | Selectors, relays, LEDs, status | SRC\_RCA, SRC\_JACK, SRC\_BT, SRC\_OPT (in, pull-up); MODE\_1..4 (in, pull-up); K\_ANA, K\_SRC, K\_EQ1, K\_EQ2, K\_MUTE (out → drivers); LED ×4 (out); ST\_PG (in, opto, optional, DEC-20) | GPIO | 3.3 V; relay coils 5 V via drivers | Debounce 50 ms; relay settle 50 ms *(defaults)* | Outputs to safe state before any other init | Invalid one-hot codes, stuck inputs | DEC-20, DEC-22 | UT-01 … 04, IT-01 … 03 |
 | IF-08 | Debug probe ↔ MCU | SWDIO, SWCLK, NRST, GND, VTref | Arm SWD | 3.3 V | Probe-defined | Always enabled | Cannot connect → connect-under-reset | Header in Zone D | §6 |
 | IF-09 | MCU ↔ USB-UART adapter | DBG\_TX (out), DBG\_RX (in) | UART 115 200 8N1 *(default)* | 3.3 V | — | Banner at boot | — | Header in Zone D | ST-01 |
 | IF-10 | PC tool ↔ IS2083BM | Per Microchip programming method (TBD) | TBD | 3.3 V | — | Factory configuration | — | DEC-10 | Production step |
