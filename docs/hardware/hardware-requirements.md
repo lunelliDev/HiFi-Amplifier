@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2.5
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3
 
 Oct 29, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,12 +10,15 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2.5 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.2.5 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.3 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.3 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.1 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.3 (Oct 29, 2026):** CR-21 thermal design: operating ambient 0–35 °C; both channels' output MOSFETs, bias-sensing transistors and the thermal cut-off on one shared heatsink; heatsink ≤ 55 °C in normal use, natural convection (DEC-21 resolved); MOSFET junction ≤ 125 °C; 65 °C hardware cut-off that switches off the power-amp rails (replaces the Rev. 2.0 80 °C switch; F-07 resolved); idle-current drift ≤ ±10 % with a fail-safe bias trim. New HW-THM-001 … 006, DEC-25, RISK-12; HW-PA-003 modified. All derivations moved to the new Hardware Design Calculations document. Speaker-relay action and MCU status on a thermal trip are deferred to the protection review (DEC-05).
 
 **Rev. 0.2.5 (Oct 29, 2026):** CR-20 audio performance budget (DEC-18 resolved): SNR ≥ 100 dB(A) in bypass and with the EQ; residual noise ≤ 30 µV(A); front-end THD+N and SMPTE IMD ≤ 0.002 %; whole-system (input to speaker) THD+N, IMD, SNR and slew-rate limits. New REQ-12, HW-FE-001/002, HW-SYS-001 … 008, RISK-11.
 
@@ -68,6 +71,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-18 | Lower the rated output power to 10 W / 8 Ω and 20 W / 4 Ω while keeping the ±28 V rails as headroom, fix the Class A idle current at 450 mA, and specify THD+N and IMD | REQ-02, REQ-03, REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 |
 | CR-19 | Gain structure: Stage 4 at the 26 dB industry gain, 2 V RMS (2.83 V peak) sources without clipping at full EQ boost, front-end rails raised for headroom, pad before the volume control, local gain for the jack input | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 |
 | CR-20 | Audio performance budget: SNR, front-end distortion, and total THD, IMD, SNR and slew rate for the whole audio system | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 |
+| CR-21 | Thermal design: shared heatsink for both channels, temperature limits, 65 °C cut-off of the power-amp rails, thermally stable bias with a fail-safe trim | HW-THM-001 … 006, HW-PA-003 |
 
 ## 1. Product definition and intended use
 
@@ -86,7 +90,7 @@ No target market, price point, sales volume or certification region is stated in
 
 ### 1.2 Operating environment and interaction model
 
-- **Environment (CONF/OPEN):** indoor domestic use. Ambient temperature range, humidity, mains voltage/frequency and safety-certification region are not specified (DEC-01).
+- **Environment (CONF/OPEN):** indoor domestic use, ambient 0–35 °C (HW-THM-001). Humidity, mains voltage/frequency and safety-certification region are not specified (DEC-01).
 - **Interaction (NEW):** all user control is local and physical: a four-position source selector, a four-position EQ-mode selector, 10 graphic-EQ sliders, parametric-EQ knobs, a volume knob, a display and status LEDs. No remote control, app, network interface or field firmware update is required (none is justified by the product requirements).
 - **Loads (CONF):** passive loudspeakers, 4 Ω and 8 Ω. Headphone output and 2.1 subwoofer output remain discarded (Rev. 2.0 §1).
 
@@ -141,7 +145,7 @@ Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp
 | F-04 | REQ-05 claims flat response to 0 Hz, but the DC servo (1 MΩ, 1 µF) removes DC by design, creating a sub-hertz high-pass corner. The DC-coupled front end also passes any source DC offset to Stage 4. | Spec wording, servo range | Restate as "−3 dB ≤ TBD Hz"; confirm servo correction range covers worst-case front-end offset |
 | F-05 | 50 W into 4 Ω needs 20 V peak at 5 A. From ±28 V unregulated rails, the source-follower output stage loses gate drive headroom (V\_GS at 5 A), 1.65 V across the 0.33 Ω source resistor and driver drops, plus rail sag under load. | REQ-03 may not be met | Resolved by CR-18: rated 20 W into 4 Ω needs only 12.6 V peak at 3.2 A, well inside ±28 V; the remaining swing is headroom for transients, not a rated figure (Hardware Specifications §9.6) |
 | F-06 | Rev. 2.0 §1 says Class A to 9 W at 750 mA with a "base adjustment of 100 mA". At ±28 V, 750 mA idle is ≈ 42 W per channel (84 W total) of continuous dissipation, which the 120–160 VA transformer cannot sustain alongside 2 × 50 W. | Heatsink, PSU sizing | Resolved: DEC-04 sets 450 mA per channel, ≈ 25 W per channel (≈ 50 W total) at ±28 V |
-| F-07 | The 80 °C bimetallic switch has no stated action (what it interrupts). The µPC1237 has no stated interface to any controller. | Protection behaviour | HW-PA-002/003; DEC-05 |
+| F-07 | The 80 °C bimetallic switch has no stated action (what it interrupts). The µPC1237 has no stated interface to any controller. | Protection behaviour | Thermal part resolved by CR-21: a 65 °C cut-off switches off the power-amp rails (HW-THM-005). µPC1237 interface and speaker-relay behaviour remain with DEC-05 |
 | F-08 | Rev. 2.0 allows TL072 as an alternative in Stage 1. Its input noise is ≈ 2× OPA2134's. | Noise floor | Drop TL072 from the audio path (HW-OPA-001) |
 | F-09 | No mains voltage, mains frequency or safety region is stated. | SMPS input stage, certification | DEC-01 |
 
@@ -287,7 +291,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-OPA-003 | Put L and R of a stage in one dual package | NEW | I |
 | HW-PA-001 | Supply Stage 4 from the SMPS, keeping the Rev. 2.0 front-end RC filter | MOD | I |
 | HW-PA-002 | Keep the µPC1237 as sole speaker protection, with read-only status to the MCU | NEW (DEC-05) | T |
-| HW-PA-003 | Act on over-temperature in hardware, with status to the MCU | NEW (DEC-05) | T |
+| HW-PA-003 | Act on over-temperature in hardware by switching off the power-amp rails (HW-THM-005); status to the MCU deferred to the protection review (DEC-05) | MOD (CR-21) | T |
 | HW-PA-004 | Drive Stage 4's 3.3 kΩ input from the output buffer | CONF | M |
 | HW-PSU-001 | Rate the SMPS ≥ 1.25 × total load at rated power and deliver 10 A peaks per rail (2 × 5 A at full ±28 V swing into 4 Ω) with ≤ 1 V droop | PROP (CR-18) | M |
 | HW-PSU-010 | Keep ±V\_PA ripple ≤ 50 mV p-p | PROP | M |
@@ -352,6 +356,19 @@ The power stage has its own limits (§4.9). These add limits for the front end (
 | HW-SYS-007 | Keep whole-system CCIF IMD (19 kHz + 20 kHz, 1:1) ≤ 0.007 %, 1 kHz difference product, at the 10 W / 8 Ω peak level (HW-DIST-005 + 0.002 % front-end allowance) | NEW (CR-20) | M |
 | HW-SYS-008 | Give a whole-system slew rate ≥ 25 V/µs at the speaker terminals, 8 Ω, for a 20 V peak-to-peak square-wave output, volume at maximum (2× the 12.6 V/µs needed for a 20 V peak swing at 100 kHz) | NEW (CR-20) | M |
 
+### 4.12 Thermal design (Spec §8.1; Hardware Design Calculations §8–§9)
+
+Idle is the hottest steady condition into 8 Ω (25.2 W per channel), so the heatsink is sized for idle plus music. A continuous full-power sine into 4 Ω at 35 °C ambient exceeds the normal limit and can trip the 65 °C cut-off by design; REQ-03 and HW-DIST-003 are therefore measured at a lab ambient of 25 °C ± 3 °C.
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-THM-001 | Operate in an indoor ambient of 0–35 °C | NEW (CR-21) | A, M |
+| HW-THM-002 | Mount the output MOSFETs of both channels, each channel's bias-sensing transistor and the thermal cut-off on one shared heatsink, so both channels see the same thermal conditions | NEW (CR-21) | I |
+| HW-THM-003 | Keep the heatsink ≤ 55 °C at its hottest point at idle, at 10 W / 8 Ω continuous and with music into 4 Ω or 8 Ω, at 35 °C ambient, with natural convection (no fan) | NEW (CR-21, DEC-21 resolved) | A, M |
+| HW-THM-004 | Keep every output-MOSFET junction ≤ 125 °C in all conditions up to the thermal cut-off | NEW (CR-21) | A |
+| HW-THM-005 | Switch off the power-amp rails (±V\_PA) of both channels in hardware when the heatsink reaches 65 °C ± 3 °C, and restart automatically through the normal soft start once it has cooled | NEW (CR-21) | T, M |
+| HW-THM-006 | Keep the idle current at 450 mA ± 10 % per channel from a cold start to thermal equilibrium, with a fail-safe bias trim (a lost trimmer contact lowers the bias) | NEW (CR-21) | M |
+
 ## 5. Hardware/firmware traceability matrix
 
 Each change request traces to the hardware requirements, the firmware requirements that depend on them, the interfaces involved (IF-xx, Firmware Specifications §5) and the tests that verify them (Firmware Requirements §6). Hardware-only requirements are closed by measurement and have no firmware link.
@@ -378,20 +395,21 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-18 | REQ-02 … REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 | — | — | Bench: output power, THD+N, IMD, idle temperature (M) |
 | CR-19 | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 | FW-BOOT-005, FW-MON-001 (rail monitoring; the firmware documents, Rev. 0.1, still state ±15 V until their next revision) | IF-06 | IT-08, NT-07; gain-staging SPICE and bench levels (A, M) |
 | CR-20 | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 | — | — | SPICE noise analysis (A); bench: SNR, THD+N, IMD, slew rate (M) |
+| CR-21 | HW-THM-001 … 006, HW-PA-003 | FW-MON-003 (the firmware documents, Rev. 0.1, still describe an 80 °C switch that cuts the speakers; to be updated in their next revision) | IF-07 (status line, deferred with DEC-05) | Thermal calculation (A); heat run, cut-off trip and restart, idle-current drift (M, T) |
 
 ## 6. Decisions, risks and first experiments
 
-Five decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11) and the noise and distortion targets (DEC-18). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Six decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18) and cooling without a fan (DEC-21). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
 | ID | Decision | Status / recommended option | Blocks |
 | --- | --- | --- | --- |
-| DEC-01 | Mains range, target region, safety standard, ambient range | Open — define before SMPS design | PSU, compliance |
+| DEC-01 | Mains range, target region, safety standard (ambient range set by HW-THM-001) | Open — define before SMPS design | PSU, compliance |
 | DEC-02 | Analog input connectors | **Resolved:** RCA pair kept + 3.5 mm stereo jack added | — |
 | DEC-03 | Nominal/max input levels and front-end gain | **Resolved (CR-19):** 2 V RMS maximum (RCA, DAC full scale), jack 1 V RMS with +6 dB local gain; Stage 1 and Stage 2 ×1; front-end rails ±17 V | — |
 | DEC-04 | Class A idle current | **Resolved:** 450 mA per channel (Class A to ≈ 3.2 W / 8 Ω, CR-18) | — |
-| DEC-05 | Wiring of thermal switch and µPC1237 status to the MCU | Open — opto-isolated read-only status | Protection wiring |
+| DEC-05 | Thermal cut-off and µPC1237 status to the MCU; speaker-relay action on a thermal trip | Open — deferred to the protection review | Protection wiring |
 | DEC-06 | Position-4 behaviour | Open — bypass + explicit "not implemented" notice | FW-EQ-004 |
 | DEC-07 | Antenna placement | Open — rear-panel non-metallic window | Mechanical |
 | DEC-08 | Crosstalk and separation targets | Open — 70 dB L↔R, 80 dB input-to-input at 10 kHz | Layout |
@@ -407,10 +425,11 @@ Five decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03
 | DEC-18 | System noise and THD targets for the front end | **Resolved (CR-20):** HW-FE-001/002, HW-SYS-001 … 008 | — |
 | DEC-19 | PFC required? | Open — depends on DEC-01 and final power | PSU |
 | DEC-20 | MCU monitoring/control of PSU and ±V\_PA | Open — monitoring only | PSU, firmware |
-| DEC-21 | Fan | Open — none unless thermal test fails | Mechanical |
+| DEC-21 | Fan | **Resolved (CR-21):** none; natural convection (HW-THM-003) | — |
 | DEC-22 | K-MUTE default = muted | Open — yes | Firmware, Zone A |
 | DEC-23 | Service button | Open — none; console only | Panel |
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
+| DEC-25 | Temperature-flat part of the bias network: select-on-test resistor (needs a VAS current source drifting ≤ 0.05 %/°C) or a TL431 shunt reference | Open — decide from the Rev. 2.0 VAS current-source circuit (Spec §8.1) | Stage 4 bias network |
 
 ### 6.2 Technical risks (prioritized)
 
@@ -427,12 +446,13 @@ Five decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03
 | RISK-09 | Fine-pitch BGA (IS2083BM, 82-ball VFBGA) assembly and rework | Prototype yield; PCB technology (via-in-pad/microvias) | Professional assembly, X-ray inspection |
 | RISK-10 | Display SPI or backlight PWM noise audible | Fidelity | Low SPI clock, quiet when idle, PWM ≥ 25 kHz |
 | RISK-11 | SNR ≥ 100 dB(A) with the EQ is tight: it leaves ≤ 17 µV(A) of noise at the EQ output for the whole front end and 20–40 op-amp sections (Spec §4.8) | HW-SYS-002 | SPICE noise analysis before EQ layout; low-impedance EQ networks; low-noise op-amps where the source impedance allows |
+| RISK-12 | Thermal margin of 7 °C between the 55 °C normal heatsink limit and the earliest trip of the 65 °C ± 3 °C cut-off; the worst instantaneous junction reaches ≈ 119 °C at the latest trip (Calculations §8.5); the MOSFET temperature coefficients used for the bias network are read from typical datasheet curves | Nuisance trips; idle-current drift outside ±10 % | Thermostat with ≤ ±3 °C tolerance; heatsink chosen with margin on its datasheet curve; heat run on the first prototype (experiment 3) |
 
 ### 6.3 Recommended first experiments
 
 1. **Gain-staging SPICE** of jack gain → Stage 1 → Stage 2 → GEQ/PEQ → pad → volume → buffer on ±17 V rails, for 2 V RMS (RCA) and 1 V RMS (jack) at +12 dB boost, including adjacent graphic bands boosted together (confirms the HW-GAIN-001 margin), plus a noise analysis of the same chain against the HW-SYS-001/002 budget (RISK-11).
 2. **Sourcing check** of 3-gang sliders and 5-gang rotary pots (closes RISK-05 or triggers the fallback).
-3. **Stage 4 simulation, then bench test**, at ±28 V and 450 mA idle: 4 Ω maximum swing and headroom, THD+N and IMD (§4.9), idle-current thermal stability, servo low-frequency corner (F-04).
+3. **Stage 4 simulation, then bench test**, at ±28 V and 450 mA idle: 4 Ω maximum swing and headroom, THD+N and IMD (§4.9), servo low-frequency corner (F-04), then a heat run on the shared heatsink: heatsink temperature (HW-THM-003), idle-current drift with the two-part bias network (HW-THM-006), cut-off trip and restart (HW-THM-005).
 4. **Single-band gyrator prototype** (1 kHz) with the proposed op-amps: f0, Q, THD, noise.
 5. **Input-relay board:** RCA + jack + K-ANA + K-SRC; measure input-to-input crosstalk and switching transients.
 6. **Digital-input bring-up:** CS8416 + PCM5102A first, then the IS2083BM on a test PCB built to the vendor reference layout; measure DAC level and noise (confirms the 0 dBFS = 2.0 V RMS pad, HW-DAC-003).
