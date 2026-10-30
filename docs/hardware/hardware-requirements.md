@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2.5
 
 Oct 29, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,12 +10,14 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.2 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2.5 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.2.5 | How the hardware does it |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.2.5 (Oct 29, 2026):** CR-20 audio performance budget (DEC-18 resolved): SNR ≥ 100 dB(A) in bypass and with the EQ; residual noise ≤ 30 µV(A); front-end THD+N and SMPTE IMD ≤ 0.002 %; whole-system (input to speaker) THD+N, IMD, SNR and slew-rate limits. New REQ-12, HW-FE-001/002, HW-SYS-001 … 008, RISK-11.
 
 **Rev. 0.2 (Oct 29, 2026):** CR-19 gain structure: Stage 4 gain raised to 26 dB (×20); maximum input 2 V RMS (2.83 V peak) with Stage 1 and Stage 2 at unity gain (DEC-03 resolved, F-03 closed); front-end rails raised from ±15 V to ±17 V for headroom; −12 dB pad between the EQ and the volume control; master volume position confirmed; jack input given +6 dB local gain (1 V RMS maximum); DAC full scale set to 2.0 V RMS. New HW-GAIN-002 … 005, HW-IN-014, HW-PSU-013; HW-GAIN-001, HW-IN-003, HW-DAC-003, HW-PSU-011 modified. REQ-06 margin note corrected to the full ±28 V swing.
 
@@ -65,6 +67,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-17 | Bluetooth as a chip on the PCB, not a module | HW-BT-006, HW-CMP-001 |
 | CR-18 | Lower the rated output power to 10 W / 8 Ω and 20 W / 4 Ω while keeping the ±28 V rails as headroom, fix the Class A idle current at 450 mA, and specify THD+N and IMD | REQ-02, REQ-03, REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 |
 | CR-19 | Gain structure: Stage 4 at the 26 dB industry gain, 2 V RMS (2.83 V peak) sources without clipping at full EQ boost, front-end rails raised for headroom, pad before the volume control, local gain for the jack input | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 |
+| CR-20 | Audio performance budget: SNR, front-end distortion, and total THD, IMD, SNR and slew rate for the whole audio system | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 |
 
 ## 1. Product definition and intended use
 
@@ -119,11 +122,12 @@ Four of the ten Rev. 2.0 requirements remain valid as written; REQ-05 needs rewo
 | REQ-04 | Class A to ≈ 3.2 W / 8 Ω (≈ 1.6 W / 4 Ω), Iidle 450 mA per channel | MOD (CR-18) | DEC-04 resolved; closes F-06. Push-pull Class A limit P = 2·Iq²·R\_L |
 | REQ-05 | −3 dB from 0 Hz to > 100 kHz | MOD → OPEN | DC servo makes the low corner non-zero (F-04) |
 | REQ-06 | Slew rate ≥ 40 V/µs | CONF | Margin ≈ 3.2× over the 12.6 V/µs need at the full ±28 V swing, 20 V peak at 100 kHz (Hardware Specifications §7.1) |
-| REQ-07 | THD+N ≤ 0.005 % at 1 kHz, 10 W, 8 Ω | MOD (CR-18) | Test conditions added (§4.9); companion limits HW-DIST-001 … 005. Applies to the power stage; system THD with EQ is OPEN (DEC-18) |
+| REQ-07 | THD+N ≤ 0.005 % at 1 kHz, 10 W, 8 Ω | MOD (CR-18) | Test conditions added (§4.9); companion limits HW-DIST-001 … 005. Applies to the power stage; whole-system limits in REQ-12 |
 | REQ-08 | Output DC offset ≤ ±5 mV | CONF | — |
 | REQ-09 | Input impedance ≥ 100 kΩ | CONF | Both analog inputs (RCA and jack); DAC path is internal |
 | REQ-10 | EQ ±12 dB, 5 ISO bands | MOD | Now 10 bands (HW-EQ-010); ±12 dB kept |
-| REQ-11 | IMD ≤ 0.01 % SMPTE (60 Hz + 7 kHz, 4:1) and ≤ 0.005 % CCIF (19 + 20 kHz, 1:1), at the 10 W / 8 Ω peak level | NEW (CR-18) | Applies to the power stage; detailed limits and conditions HW-DIST-004/005 (§4.9). System IMD with EQ is OPEN (DEC-18) |
+| REQ-11 | IMD ≤ 0.01 % SMPTE (60 Hz + 7 kHz, 4:1) and ≤ 0.005 % CCIF (19 + 20 kHz, 1:1), at the 10 W / 8 Ω peak level | NEW (CR-18) | Applies to the power stage; detailed limits and conditions HW-DIST-004/005 (§4.9). Whole-system limits in REQ-12 |
+| REQ-12 | Whole audio system, input to speaker terminals: SNR ≥ 100 dB(A) in every EQ mode, THD+N ≤ 0.007 %, IMD ≤ 0.012 % SMPTE / ≤ 0.007 % CCIF, slew rate ≥ 25 V/µs | NEW (CR-20) | Detailed limits and conditions HW-SYS-001 … 008 (§4.11); front-end limits HW-FE-001/002 |
 
 Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp CONF (op-amp choice and Stage 2 gain MOD); Stage 3 5-band EQ SUPERSEDED by the 10-band graphic and parametric EQs; volume and output buffer CONF; Stage 4 CONF except its idle current (CR-18) and closed-loop gain (CR-19); Stage 5 linear supply SUPERSEDED by the SMPS; star-ground scheme CONF and extended. Their designs are in the Hardware Specifications.
 
@@ -303,7 +307,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 
 ### 4.9 Audio performance — power amplifier (Spec §8)
 
-Common test conditions for REQ-02, REQ-03, REQ-07, REQ-11 and HW-DIST: measured at the speaker terminals with Stage 4 driven at its input; both channels driven; resistive load; after 30 min at idle; THD+N measurement bandwidth 22 kHz (AES17 low-pass) unless stated; measurement-system residual at least 10 dB below each limit. Distortion of the full chain with EQ is not covered here (DEC-18).
+Common test conditions for REQ-02, REQ-03, REQ-07, REQ-11 and HW-DIST: measured at the speaker terminals with Stage 4 driven at its input; both channels driven; resistive load; after 30 min at idle; THD+N measurement bandwidth 22 kHz (AES17 low-pass) unless stated; measurement-system residual at least 10 dB below each limit. Front-end and whole-system limits are in §4.11.
 
 | ID | The hardware shall… | Status | Verify |
 | --- | --- | --- | --- |
@@ -324,6 +328,29 @@ Signal levels are set once for the whole chain: sources at up to 2 V RMS, unity 
 | HW-GAIN-003 | Give Stage 4 a closed-loop gain of 26 dB (×20): rated 10 W / 8 Ω at ≈ 0.45 V RMS input | MOD (CR-19; Rev. 2.0 was 24 dB) | M |
 | HW-GAIN-004 | Attenuate by 12 dB ± 0.5 dB between the EQ merge (K-EQ1 common) and the volume control, so a 2 V RMS source at flat EQ and maximum volume drives Stage 4 to ≈ 12.6 W / 8 Ω, just above rated power and ≈ 3 dB below its clipping point | NEW (CR-19) | A, M |
 | HW-GAIN-005 | Place the master volume after the EQ section, followed only by the unity-gain output buffer, K-MUTE and Stage 4 | CONF (Rev. 2.0 position, confirmed by CR-19) | I |
+
+### 4.11 Audio performance — front end and whole system (Spec §4.8)
+
+The power stage has its own limits (§4.9). These add limits for the front end (input to output buffer) and for the whole audio system (input to speaker terminals), so no part of the chain is left without a target.
+
+**Front-end conditions (HW-FE):** measured at the output buffer, driven from the RCA input; 1 kHz, 2 V RMS at the output buffer; in mode 1 (bypass) and in modes 2 and 3 with all controls flat; 22 kHz (AES17) bandwidth.
+
+**Whole-system conditions (HW-SYS):** RCA input driven from a low-impedance generator; measured at the speaker terminals; both channels driven; resistive load; after 30 min at idle; volume at maximum for noise and set for the stated power for distortion; every limit applies in mode 1 (bypass) and in modes 2 and 3 with all controls flat; THD+N in a 22 kHz (AES17) bandwidth unless stated; SNR A-weighted, referred to 10 W / 8 Ω (8.94 V RMS); measurement-system residual at least 10 dB below each limit.
+
+**Allocation rule:** each whole-system distortion limit is the power-stage limit plus the front-end limit (worst-case sum, as if both distortions added in phase). Digital sources add the DAC's own noise and distortion; they are not covered by these limits, which are verified on the RCA input.
+
+| ID | The hardware shall… | Status | Verify |
+| --- | --- | --- | --- |
+| HW-FE-001 | Keep front-end THD+N ≤ 0.002 % | NEW (CR-20, DEC-18 resolved) | M |
+| HW-FE-002 | Keep front-end SMPTE IMD (60 Hz + 7 kHz, 4:1) ≤ 0.002 % at a 2 V RMS-equivalent peak level | NEW (CR-20) | M |
+| HW-SYS-001 | Give a whole-system SNR ≥ 100 dB(A) in mode 1 (bypass), RCA input shorted, volume at maximum (≤ 89 µV(A) at the speaker) | NEW (CR-20) | A, M |
+| HW-SYS-002 | Give a whole-system SNR ≥ 100 dB(A) in modes 2 and 3 with all controls flat, same conditions | NEW (CR-20) | A, M |
+| HW-SYS-003 | Keep the residual output noise ≤ 30 µV(A) with the volume at minimum (output buffer and Stage 4 only) | NEW (CR-20) | M |
+| HW-SYS-004 | Keep whole-system THD+N ≤ 0.007 % at 1 kHz, 10 W into 8 Ω (REQ-07 + HW-FE-001) | NEW (CR-20) | M |
+| HW-SYS-005 | Keep whole-system THD+N ≤ 0.012 % from 20 Hz to 20 kHz at 10 W into 8 Ω, in an 80 kHz bandwidth (HW-DIST-002 + HW-FE-001) | NEW (CR-20) | M |
+| HW-SYS-006 | Keep whole-system SMPTE IMD (60 Hz + 7 kHz, 4:1) ≤ 0.012 % at the 10 W / 8 Ω peak level (HW-DIST-004 + HW-FE-002) | NEW (CR-20) | M |
+| HW-SYS-007 | Keep whole-system CCIF IMD (19 kHz + 20 kHz, 1:1) ≤ 0.007 %, 1 kHz difference product, at the 10 W / 8 Ω peak level (HW-DIST-005 + 0.002 % front-end allowance) | NEW (CR-20) | M |
+| HW-SYS-008 | Give a whole-system slew rate ≥ 25 V/µs at the speaker terminals, 8 Ω, for a 20 V peak-to-peak square-wave output, volume at maximum (2× the 12.6 V/µs needed for a 20 V peak swing at 100 kHz) | NEW (CR-20) | M |
 
 ## 5. Hardware/firmware traceability matrix
 
@@ -350,10 +377,11 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-15 | Hardware Specifications §12 | — | — | Stage completion criteria |
 | CR-18 | REQ-02 … REQ-04, REQ-07, REQ-11, HW-DIST-001 … 005, HW-PSU-001 | — | — | Bench: output power, THD+N, IMD, idle temperature (M) |
 | CR-19 | HW-GAIN-001 … 005, HW-IN-003, HW-IN-014, HW-DAC-003, HW-PSU-011, HW-PSU-013 | FW-BOOT-005, FW-MON-001 (rail monitoring; the firmware documents, Rev. 0.1, still state ±15 V until their next revision) | IF-06 | IT-08, NT-07; gain-staging SPICE and bench levels (A, M) |
+| CR-20 | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 | — | — | SPICE noise analysis (A); bench: SNR, THD+N, IMD, slew rate (M) |
 
 ## 6. Decisions, risks and first experiments
 
-Four decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04) and the IS2083BM chip on the PCB (DEC-11). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Five decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11) and the noise and distortion targets (DEC-18). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
@@ -376,7 +404,7 @@ Four decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03
 | DEC-15 | E12 vs E24 EQ capacitors | Open — E24 | GEQ |
 | DEC-16 | Display panel and backlight scheme | Open — 2.8 in IPS, fixed or ≥ 25 kHz PWM | Zone D |
 | DEC-17 | Display accuracy target | Open — ±1 dB vs SPICE at band centres | Firmware model |
-| DEC-18 | System noise and THD targets for the front end | Open — e.g. THD+N < 0.005 % at 2 V RMS | Op-amp choice |
+| DEC-18 | System noise and THD targets for the front end | **Resolved (CR-20):** HW-FE-001/002, HW-SYS-001 … 008 | — |
 | DEC-19 | PFC required? | Open — depends on DEC-01 and final power | PSU |
 | DEC-20 | MCU monitoring/control of PSU and ±V\_PA | Open — monitoring only | PSU, firmware |
 | DEC-21 | Fan | Open — none unless thermal test fails | Mechanical |
@@ -398,10 +426,11 @@ Four decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03
 | RISK-08 | Component longevity (µPC1237, CS8416, MCU) | Maintainability | Lifecycle check; discrete fallback |
 | RISK-09 | Fine-pitch BGA (IS2083BM, 82-ball VFBGA) assembly and rework | Prototype yield; PCB technology (via-in-pad/microvias) | Professional assembly, X-ray inspection |
 | RISK-10 | Display SPI or backlight PWM noise audible | Fidelity | Low SPI clock, quiet when idle, PWM ≥ 25 kHz |
+| RISK-11 | SNR ≥ 100 dB(A) with the EQ is tight: it leaves ≤ 17 µV(A) of noise at the EQ output for the whole front end and 20–40 op-amp sections (Spec §4.8) | HW-SYS-002 | SPICE noise analysis before EQ layout; low-impedance EQ networks; low-noise op-amps where the source impedance allows |
 
 ### 6.3 Recommended first experiments
 
-1. **Gain-staging SPICE** of jack gain → Stage 1 → Stage 2 → GEQ/PEQ → pad → volume → buffer on ±17 V rails, for 2 V RMS (RCA) and 1 V RMS (jack) at +12 dB boost, including adjacent graphic bands boosted together (confirms the HW-GAIN-001 margin).
+1. **Gain-staging SPICE** of jack gain → Stage 1 → Stage 2 → GEQ/PEQ → pad → volume → buffer on ±17 V rails, for 2 V RMS (RCA) and 1 V RMS (jack) at +12 dB boost, including adjacent graphic bands boosted together (confirms the HW-GAIN-001 margin), plus a noise analysis of the same chain against the HW-SYS-001/002 budget (RISK-11).
 2. **Sourcing check** of 3-gang sliders and 5-gang rotary pots (closes RISK-05 or triggers the fallback).
 3. **Stage 4 simulation, then bench test**, at ±28 V and 450 mA idle: 4 Ω maximum swing and headroom, THD+N and IMD (§4.9), idle-current thermal stability, servo low-frequency corner (F-04).
 4. **Single-band gyrator prototype** (1 kHz) with the proposed op-amps: f0, Q, THD, noise.

@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.2
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.2.5
 
 Oct 29, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,9 +6,9 @@ Oct 29, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2.5*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.2.5 · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.1 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.1
 
 Nothing here has been built, simulated or measured. Every value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,11 @@ Nothing here has been built, simulated or measured. Every value is a design prop
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.2.5** (CR-20, audio performance budget):
+
+- New §4.8: noise, distortion and slew-rate budget behind the front-end (HW-FE) and whole-system (HW-SYS) limits.
+- §7.4 open items for the EQ noise budget and front-end THD/IMD now point to those limits; §8 distortion row extended.
 
 **Changes in Rev. 0.2** (CR-19, gain structure):
 
@@ -260,6 +265,33 @@ The signal stays at line level (2 V RMS) through the front end and the EQ, where
 
 The volume control cannot protect the EQ from clipping, because the EQ comes first; that is handled by the level plan above. Adjacent graphic bands boosted together can exceed +12 dB and use up the 2.8 dB margin; this is checked in the gain-staging SPICE (Hardware Requirements §6.3, experiment 1).
 
+### 4.8 Noise, distortion and slew-rate budget (HW-FE, HW-SYS, CR-20)
+
+The whole-system limits are split between the parts of the chain so each stage can be designed and tested on its own. All figures are allocations, not predictions; the SPICE noise analysis (experiment 1) and the bench confirm them.
+
+**Noise (A-weighted, at the speaker terminals, volume at maximum, RCA input shorted).** 100 dB(A) below 8.94 V RMS allows 89 µV(A) in total. With the volume at maximum, the gain from the EQ output to the speaker is −12 dB (pad) + 26 dB (Stage 4) = +14 dB, ×5.
+
+| Contribution | Allowance at the speaker | Referred to its own output | Requirement |
+| --- | --- | --- | --- |
+| Output buffer + Stage 4 (residual) | ≤ 30 µV(A) | — | HW-SYS-003 |
+| Front end + EQ + pad (Stage 1 to the volume pot) | ≤ 84 µV(A) | ≤ 17 µV(A) at the EQ output | HW-SYS-001/002 |
+| **Total** (RMS sum) | **≤ 89 µV(A)**, SNR ≥ 100 dB(A) | — | HW-SYS-001/002 |
+
+The EQ's 17 µV(A) is the tightest figure in the budget (RISK-11): it covers Stage 1, Stage 2, the active EQ (up to 22 op-amp sections for the graphic EQ) and the pad's thermal noise. It favours low resistor values in the EQ networks and the OPA1612 wherever the source impedance is low (§7.3).
+
+**Distortion (worst-case sum, power stage + front end).**
+
+| Measure | Power stage (§8) | Front end | Whole system |
+| --- | --- | --- | --- |
+| THD+N, 1 kHz, 10 W / 8 Ω | ≤ 0.005 % (REQ-07) | ≤ 0.002 % (HW-FE-001) | ≤ 0.007 % (HW-SYS-004) |
+| THD+N, 20 Hz–20 kHz, 10 W / 8 Ω, 80 kHz BW | ≤ 0.01 % (HW-DIST-002) | ≤ 0.002 % | ≤ 0.012 % (HW-SYS-005) |
+| SMPTE IMD | ≤ 0.01 % (HW-DIST-004) | ≤ 0.002 % (HW-FE-002) | ≤ 0.012 % (HW-SYS-006) |
+| CCIF IMD | ≤ 0.005 % (HW-DIST-005) | 0.002 % allowance | ≤ 0.007 % (HW-SYS-007) |
+
+**Slew rate.** Stage 4 alone ≥ 40 V/µs (REQ-06); every front-end op-amp ≥ 10 V/µs (HW-OPA-001, 9.7 V/µs needed at 15.5 V peak, 100 kHz); whole system ≥ 25 V/µs at the speaker (HW-SYS-008). In the whole chain the limit is Stage 4 and the overall bandwidth, not the front end: the front end runs at ≤ 2.8 V peak for rated power, and the input RF filter (723 kHz) and the pad/volume network (≤ 0.74 kΩ source) are far faster than the need.
+
+**Digital sources.** The PCM5102A adds its own noise and distortion on the Bluetooth and optical paths; these are not inside the HW-SYS limits, which are verified on the RCA input. The DAC's datasheet figures are to be checked and recorded at the digital-input bring-up (experiment 6).
+
 ## 5. Frequency-response display
 
 A 320 × 240 SPI colour TFT shows a Bode-style magnitude plot (dB versus log frequency) that the MCU **calculates** from the sensed positions of the EQ controls; it is never a measurement, and it says so on screen. Redraws happen only when a control moves, at most 10 times per second, so the display bus is quiet almost all the time.
@@ -382,8 +414,8 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | Output swing and current into each load (incl. volume pot at minimum) | Verify by simulation |
 | Common-mode range and JFET phase-reversal margin near the negative rail | OPEN |
 | Stability of gyrators and SVFs with layout parasitics | OPEN — SPICE + bench |
-| System noise budget for 40 EQ sections | OPEN (DEC-18) |
-| Front-end THD/IMD target | OPEN (DEC-18) |
+| System noise budget for 40 EQ sections | Target set: ≤ 17 µV(A) at the EQ output (§4.8, HW-SYS-002); verify by SPICE noise analysis |
+| Front-end THD/IMD target | Target set: ≤ 0.002 % (HW-FE-001/002) |
 | Channel matching | Dual packages per stage (HW-OPA-003); pot tracking dominates |
 
 ## 8. Power amplifier (Stage 4)
@@ -398,7 +430,7 @@ Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DM
 | Input | Stage 4 input impedance 3.3 kΩ loads the output buffer | HW-PA-004 |
 | Gain | 26 dB (×20); rated 10 W / 8 Ω at ≈ 0.45 V RMS input, swing limit at ≈ 0.71 V RMS | HW-GAIN-003 |
 | Operating point | ±V\_PA = ±28 V (Rev. 2.0, kept); rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); maximum swing ≈ 20 V peak, ≈ 4 dB of headroom above rated power; Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel | REQ-02 … REQ-04, DEC-04 |
-| Distortion | THD+N and IMD limits and test conditions of Hardware Requirements §4.9, measured at the speaker terminals | REQ-07, REQ-11, HW-DIST-001 … 005 |
+| Distortion | THD+N and IMD limits and test conditions of Hardware Requirements §4.9, measured at the speaker terminals; Stage 4's share of the whole-system budget (§4.8) | REQ-07, REQ-11, HW-DIST-001 … 005, HW-SYS-003 |
 
 Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04. The µPC1237's continued availability must be checked (RISK-08); a discrete protection circuit is the fallback.
 
