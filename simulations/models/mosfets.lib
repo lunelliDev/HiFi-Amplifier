@@ -1,0 +1,5 @@
+* Power MOSFETs (ngspice VDMOS). Source: Vishay IRFP240 / IRFP9240 models (same values as the Qucs-S schematic).
+* vtotc added so the gate-voltage drift at 450 mA matches the datasheet Fig. 3 readings (docs/datasheets):
+* IRFP240 -5.0 mV/K, IRFP9240 |Vgs| -3.0 mV/K. The stock models drift +0.8 / +0.5 mV/K (wrong sign).
+.model IRFP240 VDMOS(Rg=3 Vto=4 Rd=72m Rs=18m Rb=36m Kp=4.9 lambda=.03 Cgdmax=1.34n Cgdmin=.1n Cgs=1.25n Cjo=1.25n Is=67p ksubthres=.1 vtotc=-5.8m)
+.model IRFP9240 VDMOS(pchan Rg=3 Vto=-4 Rd=200m Rs=50m Rb=100m Kp=8.2 lambda=.1 Cgdmax=1.8n Cgdmin=.07n Cgs=.77n Cjo=.77n Is=76p ksubthres=.1 vtotc=3.5m)

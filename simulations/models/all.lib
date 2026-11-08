@@ -1,0 +1,6 @@
+* Model index: include this file from any simulation.
+* Paths are relative to this file's directory; netlists include it with an absolute path.
+.include transistors.lib
+.include diodes.lib
+.include mosfets.lib
+.include behavioural.lib

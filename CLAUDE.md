@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-Git repo (branch `main`). Four Markdown design documents for a Hi-Fi stereo amplifier live in `docs/`; `firmware/` holds only the empty planned folder skeleton (`.gitkeep` placeholders) — no source code or build system yet. Nothing in them has been built, simulated, measured or tested. Do not claim any behaviour is "implemented" or "verified".
+Git repo (branch `main`). Markdown design documents for a Hi-Fi stereo amplifier live in `docs/`; `firmware/` holds only the empty planned folder skeleton (`.gitkeep` placeholders) — no source code or build system yet. `simulations/` holds the ngspice simulations (see below). Nothing has been built or measured; simulation results are design evidence, not verification. Do not claim any behaviour is "implemented" or "verified".
 
 The documents form a requirements → specification chain for hardware and for firmware. Other documents refer to each other by title ("Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.1"), not file name:
 
@@ -14,10 +14,20 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/hardware/hardware-specifications.md` | *How* the hardware does it: zones/PCB, signal paths, EQ, display, PSU, MCU pin/GPIO budget (§10), parts list (§11), undesigned stages (§12). |
 | `docs/hardware/hardware-calculations.md` | Every derivation (formula, inputs tagged REQ/DS/Assumption, result) behind the hardware numbers. When a value changes in the requirements or specs, recompute and update it here too. |
 | `docs/datasheets/` | Component datasheets (PDF) used as sources: IRFP240, IRFP9240, BD139, TL431. Local only — ignored by git (`.gitignore`). |
+| `docs/simulation-reports/` | Simulation reports in Markdown (e.g. `stage4-round1.md`), figures in `img/<report>/`. Every number comes from the run's `out/summary.json`. |
+| `docs/hardware/Amplifier.md` | Legacy Rev. 2.0 original specification (Spanish). **Read-only reference — never modify.** Local only — ignored by git. |
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
 File names carry no revision; the revision is the one in each document's internal heading (hardware requirements and specifications Rev. 0.4, hardware calculations Rev. 0.2.1, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+
+## Simulations (`simulations/`)
+
+- `simulations/models/`: every device model; netlists include `models/all.lib`. New vendor models go in their own file, included from `all.lib`. The IRFP240/IRFP9240 models carry a `vtotc` correction (the stock VDMOS gate-voltage drift has the wrong sign).
+- `simulations/stage4/`: `stage4.py` builds parametrised netlists (every option is a `cfg(...)` key), `run_studies.py` runs the studies and writes `out/summary.json`, `make_plots.py` adds figures to `plots/`. `simulations/qucs/` holds the user's Qucs-S prototype schematics (reference only).
+- Run with the user's Python venv: `source ~/PythonEnvs/Numpy/bin/activate`, then `cd simulations/stage4 && python run_studies.py [loop closed slew thd noise thermal servo]`. Requires `ngspice` (v47).
+- ngspice pitfalls met so far: node names must not collide with existing ones (servo nodes vs MOSFET sources `sp`/`sn`); in subcircuits use `B` sources with `min`/`max` (an `E … value={limit(...)}` output silently stayed at 0 V); check THD runs for oscillation before trusting them.
+- Reports are written by hand in `docs/simulation-reports/` as Markdown only (no HTML report).
 
 ## Conventions when editing the docs
 

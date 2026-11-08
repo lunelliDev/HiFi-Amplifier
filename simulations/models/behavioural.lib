@@ -1,0 +1,27 @@
+* Behavioural models (to be replaced by vendor models in round 2).
+
+* TL431: behavioural shunt reference (Vref 2.50 V, Iref 1.5 uA, Zka ~0.15 ohm at 7.8 V; DS: SLKOR TL431).
+.subckt TL431 K A R
+* smooth sigmoid: sinks up to 100 mA, regulates where V(R,A) = 2.50 V; ~0.3 ohm dynamic impedance at 6 mA, ratio 3.13
+Gref K A value={0.1/(1+exp(-(V(R,A)-2.50)/0.5m))}
+Iref R A DC 1.5u
+Cint K A 10p
+Rleak K A 10Meg
+.ends TL431
+
+* Op-amp for the servo (TL071/OPA134 class): 100 dB, GBW 3 MHz, output +/-13.5 V, input offset Vos.
+.subckt OPAMP inp inn out PARAMS: vos=0
+Vos inp inp2 DC {vos}
+Ein mid 0 inp2 inn 1
+Rin inp2 inn 1e12
+Gamp 0 n1 mid 0 1e-3
+Dhi n1 clh Dclamp
+Vhi clh 0 14
+Dlo cll n1 Dclamp
+Vlo cll 0 -14
+.model Dclamp D(Is=1e-12 N=0.1)
+R1 n1 0 1e8
+C1 n1 0 5.3e-12
+Bout outi 0 V=min(max(V(n1),-13.5),13.5)
+Rout outi out 50
+.ends OPAMP
