@@ -1,22 +1,25 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.5
 
-Oct 30, 2026 · @Cristian Camilo Osorio Mesa
+Nov 8, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4* (what) and *Hardware Specifications Rev. 0.4* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been simulated or measured; the results are design estimates to be confirmed by SPICE and on the bench.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.5* (what) and *Hardware Specifications Rev. 0.5.5* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TL431: SLKOR, SOT-23) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1) |
+| **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.5** (CR-23, CR-24; numbered with the Hardware Requirements and Specifications): §5.2 recomputed for the Stage 4 gain of 20.12 and the 0.40 dB divider at its 1 kΩ input. §9 reworked for the bias network as designed: BD139 on the MOSFET body with multiplication ≈ 5.4 (hand estimate ≈ 6; set by simulation), TLA431 data in place of the SLKOR TL431, Rb list 3.3–10 kΩ, R10 2.2 kΩ, warm trim; drivers TTC004B / TTA004B only. New §12: Stage 4 circuit values (input stage, crossover, two-pole compensation, slew rate, input network and feedback, input filter, supply filter, DC servo, drivers and R10, Thiele network, mirror headroom). §3 gives the simulated slew rates.
 
 **Changes in Rev. 0.2.1:** new §10.1 with the mains-input figures (input power and current, inrush, X-capacitor discharge, earth leakage) kept as input data for the power-supply stage, after the protection layer was removed for redesign (CR-22). No other value changed.
 
@@ -77,6 +80,8 @@ SR\_min = 2π · f · V\_peak
 | Stage 4, full ±28 V swing | 20 V | 2.51 V/µs | 12.57 V/µs | REQ-06: 40 V/µs, 3.2× margin |
 | Whole system | 20 V | — | 12.57 V/µs | HW-SYS-008: ≥ 25 V/µs (2× the need) |
 
+Simulated Stage 4 (SIM: Round 3 §10.4): +43 / −59 V/µs with the input filter bypassed (REQ-06 as restated), +36 / −39 V/µs with it; the filter (§12.6) is what limits the edge, by design.
+
 ## 4. Input RF filter (HW-IN-001)
 
 f\_c = 1 / (2π · R · C) = 1 / (2π · 1 kΩ · 220 pF) = **723 kHz** (Rev. 2.0 values), far above the audio band and the 100 kHz bandwidth target.
@@ -94,8 +99,12 @@ For comparison, the earlier ±15 V rails (13.5 V peak) gave 1.6 dB, and the Rev.
 ### 5.2 Stage 4 gain (HW-GAIN-003)
 
 - 26 dB → G = 10^(26/20) = **19.95 ≈ 20** (Rev. 2.0: 16, 24.08 dB). In a non-inverting feedback stage G = 1 + R\_f / R\_g, so R\_f / R\_g changes from 15 to 19.
-- Input for rated power: 8.94 V / 19.95 = **0.448 V RMS**.
-- Input at the swing limit (20 V peak = 14.14 V RMS): 14.14 / 19.95 = **0.709 V RMS**.
+- As designed (CR-24): R\_f = 1 kΩ, R\_g = R\_i = 52.3 Ω (E96) → G = 1 + 1000 / 52.3 = **20.12** (26.07 dB).
+- Input divider: the output buffer drives Stage 4 through 47 Ω into R\_in = 1 kΩ, so Stage 4 receives 1000 / 1047 = **0.955** of the buffer's output (−0.40 dB). Gain from the buffer: 20.12 × 0.955 = **19.22** (25.67 dB; SIM: 25.72 dB).
+- Buffer output for rated power: 8.94 V / 19.22 = **0.465 V RMS** (0.445 V RMS at the Stage 4 input).
+- Buffer output at the swing limit (20 V peak = 14.14 V RMS): 14.14 / 19.22 = **0.736 V RMS**.
+- Level plan (Spec §4.7): with the volume at maximum and the EQ flat the buffer gives 0.50 V RMS → 0.50 × 19.22 = 9.61 V RMS (13.6 V peak, 11.5 W / 8 Ω), 20 · log(20 / 13.6) = **3.4 dB** below the 20 V peak limit; rated 10 W at 20 · log(0.465 / 0.50) = **−0.6 dB** of volume.
+- If an overall 26.0 dB from the buffer is wanted: R\_i = 49.9 Ω gives 1 + 1000 / 49.9 = 21.04 inside Stage 4 and 21.04 × 0.955 = 20.10 (26.06 dB) overall.
 
 ### 5.3 Pad before the volume control (HW-GAIN-004)
 
@@ -235,8 +244,8 @@ V\_bias = V\_GS,N + |V\_GS,P| + 2 · I\_q · R\_S + 2 · V\_BE,driver
 | V\_GS,N at 0.45 A (IRFP240) | ≈ 4.7 V | DS-curve (Fig. 3, 25 °C) |
 | \|V\_GS,P\| at 0.45 A (IRFP9240) | ≈ 4.3 V | DS-curve (Fig. 3, near the bottom of the graph) |
 | 2 · I\_q · R\_S | 2 × 0.45 × 0.33 = 0.30 V | Rev. 2.0 / REQ |
-| 2 · V\_BE,driver (TTC004B / TTA004B or MJE15032 / MJE15033 as emitter followers) | 2 × 0.65 = 1.3 V | Assumption (Rev. 2.0 topology) |
-| **V\_bias, typical** | **10.6 V** | — |
+| 2 · V\_BE,driver (TTC004B / TTA004B as emitter followers) | 2 × 0.65 = 1.3 V | Assumption (Rev. 2.0 topology) |
+| **V\_bias, typical** | **10.6 V** (SIM: 10.0 V with the manufacturer models) | — |
 
 Spread: V\_GS(th) is 2.0 … 4.0 V for both parts (DS), so each V\_GS can sit ≈ ±1 V from typical, and V\_bias must be adjustable over ≈ **8.6 … 12.6 V**.
 
@@ -249,7 +258,7 @@ Spread: V\_GS(th) is 2.0 … 4.0 V for both parts (DS), so each V\_GS can sit �
 | MOSFET pair, total | **≈ −8 mV/°C** | Sum |
 | BD139 V\_BE at 10 mA | (0.41 − 0.65) V / 125 °C = **−1.9 ≈ −2.0 mV/°C** | DS-curve (Fig. 4: 0.65 V at 25 °C, 0.41 V at 150 °C) |
 
-The drivers sit on the PCB, not on the heatsink (confirmed for both driver pairs), so their V\_BE drift follows the slower air temperature inside the chassis and their own heating, and is not compensated; it is checked in the heat run.
+The drivers (TTC004B / TTA004B) sit on the PCB, not on the heatsink, so their V\_BE drift follows the air temperature inside the chassis and their own heating (≈ 8 °C at 0.094 W with R10 = 2.2 kΩ, §12.9); it is included in the multiplication chosen in §9.4 and checked in the heat run.
 
 ### 9.3 Plain multiplier (why the first prototype misbehaved)
 
@@ -262,59 +271,65 @@ A single multiplier making the whole V\_bias: n = V\_bias / V\_BE = 10.6 / 0.65 
 
 ### 9.4 Two-part network
 
-V\_bias = V\_T + V\_flat, with V\_T made by the BD139 multiplier on the heatsink and V\_flat by a temperature-flat element in series, carrying the whole VAS current I\_VAS = **6.5 mA** (Rev. 2.0, first prototype).
+V\_bias = V\_T + V\_flat, with V\_T made by the BD139 multiplier and V\_flat by a temperature-flat TLA431 in series, carrying the whole VAS current I\_VAS = **6.5 mA** (Rev. 2.0, first prototype).
 
-**Thermal part.** Multiplication needed to match the MOSFETs: n\_T = 8 / 2.0 = **4**, so V\_T = 4 × 0.65 = **2.6 V**.
+**Thermal part: what the multiplier must track.** At idle every self-heating offset is constant (junction above heatsink, body above heatsink, drivers above chassis air), so between the warm trim and any other room temperature every part moves by the same ΔT. V\_bias must then follow everything in the bias loop (§9.1):
 
-- Divider current I\_d ≈ 10 % of I\_VAS = 0.65 mA (Assumption, keeps the BD139 current well defined).
-- R2 (base–emitter) = V\_BE / I\_d = 0.65 / 0.65 mA = 1.0 kΩ; R1 (base–collector) = (n − 1) · R2 = 3.0 kΩ.
+n · (−2.0 mV/°C) = (−8 mV/°C, MOSFET pair) + 2 · (−2.0 mV/°C, drivers) → **n ≈ 6** (hand estimate)
+
+| Placement (round history) | Result | Source |
+| --- | --- | --- |
+| BD139 on the heatsink, n = 4 (Rev. 0.3, this document Rev. 0.2) | Misses the junction's rise above the heatsink and the drivers' warm-up: 600–770 mA hot | SIM: Rounds 1–2 §6 / §8 |
+| BD139 on the MOSFET body, n ≈ 6, R10 2.2 kΩ, trimmed warm | 496 / 469 / 450 / 431 mA at 0 / 15 / 25 / 35 °C room; cold start 454 mA | SIM: Round 3 §10.7 |
+| **BD139 on the MOSFET body, n ≈ 5.4, R10 2.2 kΩ, trimmed warm** | **468 / 458 / 450 / 442 mA; cold start 425 mA** | SIM: Round 3 §10.7 |
+
+The simulation includes what the hand estimate leaves out (the VAS current-source and reference drift, each model's own coefficients) and places the optimum at n ≈ 5.4, which is used; the bench heat run confirms or corrects it.
+
+- Divider current I\_d ≈ 10 % of I\_VAS = 0.65 mA (Assumption): R2 (base–emitter) ≈ V\_BE / I\_d ≈ 1.0 kΩ, so R1 (base–collector) = (n − 1) · R2 ≈ 4.4 kΩ → **4.3 kΩ** (E24).
 - Trim: R2 = 910 Ω fixed + 200 Ω rheostat, range 910 … 1110 Ω.
 
-| R2 | n = 1 + R1/R2 | V\_T | Drift |
+| R2 | n = 1 + R1/R2 | V\_T (V\_BE ≈ 0.65 V) | Drift |
 | --- | --- | --- | --- |
-| 910 Ω (trimmer at 0) | 4.30 | 2.79 V | −8.6 mV/°C |
-| 1000 Ω (mid) | 4.00 | 2.60 V | −8.0 mV/°C |
-| 1110 Ω (trimmer at max) | 3.70 | 2.41 V | −7.4 mV/°C |
+| 910 Ω (trimmer at 0) | 5.73 | 3.72 V | −11.5 mV/°C |
+| 986 Ω (simulated trim, Rb 6.2 kΩ) | 5.36 | 3.48 V | −10.7 mV/°C |
+| 1110 Ω (trimmer at max) | 4.87 | 3.17 V | −9.7 mV/°C |
 
-- Trim span: 2.79 − 2.41 = 0.39 V → ≈ 0.19 A total (≈ ±97 mA) at k = 0.5 A/V → ≈ **8 mA per turn** on a 25-turn trimmer.
+- Trim span: 3.72 − 3.17 = 0.56 V → ≈ 0.28 A total (≈ ±140 mA) at k = 0.5 A/V → ≈ **11 mA per turn** on a 25-turn trimmer.
 - Fail-safe: with the wiper tied to one end, a lost wiper contact makes R2 = 1110 Ω (maximum), so n and V\_bias go to their minimum.
 
-**Flat part (TL431, DEC-25).** A TL431 shunt reference in series under the multiplier holds
+**Flat part (TLA431, DEC-25).** A TLA431 shunt reference in series under the multiplier holds
 
 V\_flat = [V\_ref + (ΔV\_ref/ΔV\_KA) · (V\_flat − V\_ref)] · (1 + R\_a / R\_b) + I\_ref · R\_a
 
-TL431 data (DS: SLKOR TL431, SOT-23, Ta = 25 °C):
+TLA431 data (DS: TI TLA431, SNVSCR4D, T\_A = 25 °C):
 
 | Parameter | Typ | Limits | Effect here |
 | --- | --- | --- | --- |
-| V\_ref | 2.50 V | 2.45 … 2.55 V (2 % rank; 1 % and 0.5 % ranks exist) | ±2 % on V\_flat (±0.16 V at 7.8 V), absorbed by the select-on-test R\_b |
-| ΔV\_ref / ΔV\_KA (V\_KA = V\_ref … 10 V) | −1.0 mV/V | −2.7 mV/V max | Static: −17 mV typ (−45 mV max) at 7.8 V, absorbed by R\_b |
-| I\_ref | 1.5 µA | 4 µA max | Static: +15 mV typ (+40 mV max) through R\_a = 10 kΩ |
-| Minimum cathode current | 0.45 mA | 1.0 mA max | Met: ≈ 6 mA flows |
-| Dynamic impedance Z\_KA (1 … 100 mA, f ≤ 1 kHz) | 0.15 Ω | 0.5 Ω max | A 1 mA change moves V\_flat by 0.15 … 0.5 mV |
-| ΔV\_ref over 0 … 70 °C | 4.5 mV | 17 mV max | See §9.5 |
-| Cathode voltage | — | 37 V absolute maximum | V\_KA ≈ 7.8 V |
-| Power dissipation | — | 350 mW | ≈ 7.8 V × 6 mA = 47 mW |
-| Operating temperature | — | **0 … 70 °C** | Too narrow for this location: see below |
+| V\_ref | 2.495 V | 2.470 … 2.520 V (A grade, 1 %); 2.483 … 2.507 V (B grade) | ±1 % on V\_flat, absorbed by the select-on-test R\_b |
+| ΔV\_ref / ΔV\_KA (ΔV\_KA = 10 V − V\_ref) | −1.4 mV/V | −2.7 mV/V max | Static: ≈ −15 mV at 6.5 V, absorbed by R\_b |
+| I\_ref | 2 µA | 4 µA max | Static: +20 mV typ (+40 mV max) through R\_a = 10 kΩ |
+| Minimum cathode current | 0.15 mA | 0.2 mA max | Met: ≈ 6 mA flows |
+| Dynamic impedance Z\_KA (1 … 100 mA) | 0.2 Ω | 0.5 Ω max | A 1 mA change moves V\_flat by 0.2 … 0.5 mV |
+| V\_ref deviation over −40 … 85 °C (I grade) | 8 mV | 17 mV max | See §9.5 |
+| Cathode voltage | — | 36 V maximum | V\_KA ≈ 6.5 V |
+| Stability | Stable with any capacitive load | — | A capacitor across the bias network would be allowed; none is fitted |
 
-With R\_a = 10 kΩ fixed and R\_b select-on-test (E24), typical values:
+With R\_a = 10 kΩ fixed and R\_b select-on-test (E24), V\_flat ≈ 2.495 V × (1 + R\_a/R\_b), and V\_bias with V\_T = 3.5 V:
 
-| R\_b | 7.5 k | 6.2 k | 5.6 k | 5.1 k | **4.7 k** | 4.3 k | 3.9 k | 3.6 k | 3.3 k |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| V\_flat (typ) | 5.84 V | 6.54 V | 6.97 V | 7.40 V | **7.82 V** | 8.31 V | 8.90 V | 9.43 V | 10.06 V |
-| V\_bias with V\_T = 2.6 V | 8.44 V | 9.14 V | 9.57 V | 10.00 V | **10.42 V** | 10.91 V | 11.50 V | 12.03 V | 12.66 V |
-| V\_flat spread (V\_ref ±2 %, worst line regulation) | 5.71 … 5.96 | 6.39 … 6.68 | 6.81 … 7.12 | 7.23 … 7.56 | 7.63 … 7.99 | 8.11 … 8.50 | 8.69 … 9.10 | 9.20 … 9.65 | 9.81 … 10.29 |
-| R\_a/R\_b divider current | 0.33 mA | 0.40 mA | 0.45 mA | 0.49 mA | 0.53 mA | 0.58 mA | 0.64 mA | 0.69 mA | 0.76 mA |
+| R\_b | 10 k | 9.1 k | 8.2 k | 7.5 k | 6.8 k | **6.2 k** | 5.6 k | 5.1 k | 4.7 k | 4.3 k | 3.9 k | 3.6 k | 3.3 k |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| V\_flat (typ) | 4.99 V | 5.24 V | 5.54 V | 5.82 V | 6.16 V | **6.52 V** | 6.95 V | 7.39 V | 7.80 V | 8.30 V | 8.89 V | 9.43 V | 10.06 V |
+| V\_bias | 8.49 V | 8.74 V | 9.04 V | 9.32 V | 9.66 V | **10.02 V** | 10.45 V | 10.89 V | 11.30 V | 11.80 V | 12.39 V | 12.93 V | 13.56 V |
+| R\_a/R\_b divider current | 0.25 mA | 0.27 mA | 0.30 mA | 0.33 mA | 0.37 mA | 0.40 mA | 0.45 mA | 0.49 mA | 0.53 mA | 0.58 mA | 0.64 mA | 0.69 mA | 0.76 mA |
 
-- The set covers the 8.6 … 12.6 V spread; 4.7 kΩ suits a typical pair. R\_b is chosen once per MOSFET pair, on the assembled board, so the TL431's own tolerance is absorbed together with the MOSFETs'.
-- Cathode current: the whole 6.5 mA flows through the network in series, so I\_K = 6.5 mA − divider current ≈ **5.7 … 6.2 mA**, above the 1.0 mA maximum of the minimum-current specification.
-- Fail-safe: an open R\_b leaves REF pulled to the cathode through R\_a, so the TL431 regulates at ≈ 2.5 V and the bias falls. An open R\_a or TL431 raises the bias, as an open element in any bias network does.
-- **Temperature grade:** the datasheet part is rated 0 … 70 °C. The TL431 sits on the PCB near the drivers, in chassis air of up to ≈ 55 °C (35 °C ambient + ≈ 20 °C internal rise, Assumption), and self-heats by ≈ 47 mW × ≈ 300 °C/W ≈ +14 °C in SOT-23 (Assumption: typical SOT-23 thermal resistance; not given in this datasheet). That reaches ≈ 69 °C, at the edge of the rating, so an **industrial-grade (−40 … +85 °C) TL431** is required.
-- **Stability:** this datasheet has no stability-versus-load-capacitance chart, so the design fits **no capacitor across the bias network**. A capacitor may be added only after checking it against a maker's datasheet that includes that chart.
+- The set covers the 8.6 … 12.6 V spread of §9.1 with margin at both ends; 6.2 kΩ suits a typical pair (SIM: V\_bias 10.0 V, R\_b 6.2 kΩ chosen with the trimmer near mid-travel). R\_b is chosen once per MOSFET pair, on the assembled board.
+- Cathode current: the whole 6.5 mA reaches the TLA431 node, so I\_K = 6.5 mA − divider current ≈ **5.7 … 6.3 mA**, far above the 0.2 mA minimum; dissipation ≈ 6.5 V × 6.1 mA ≈ 40 mW.
+- Fail-safe: an open R\_b leaves REF pulled to the cathode through R\_a, so the TLA431 regulates at ≈ 2.5 V and the bias falls. An open R\_a or TLA431 raises the bias, as an open element in any bias network does.
+- **Temperature grade:** the TLA431 I grade covers −40 … +85 °C, enough for chassis air of up to ≈ 55 °C plus its own small self-heating (Assumption, §8).
 
 ### 9.5 Why not a resistor: VAS current-source drift (DEC-25)
 
-A resistor in place of the TL431 would make V\_flat = I\_VAS · R\_flat, so any drift of I\_VAS with the air temperature inside the chassis would move the bias:
+A resistor in place of the TLA431 would make V\_flat = I\_VAS · R\_flat, so any drift of I\_VAS with the air temperature inside the chassis would move the bias:
 
 ΔV\_flat = V\_flat · α · ΔT\_air  ΔI\_q ≈ k · ΔV\_flat
 
@@ -324,14 +339,15 @@ V\_RE = 2 · V\_D − V\_BE ≈ 0.65 V  dV\_RE/dT = 2 · (−2 mV/°C) − (−2
 
 α = −2 mV/°C / 650 mV = **−0.31 %/°C** (the cascode improves the output impedance, not the drift)
 
-- With a resistor (V\_flat = 7.8 V, ΔT\_air = 20 °C, Assumption): ΔV\_flat = 7.8 × (−0.0031) × 20 = −0.48 V → ΔI\_q ≈ −0.24 A, half the idle current. Not acceptable.
-- A resistor would need α ≤ 0.05 %/°C (ΔI\_q ≈ 39 mA, 8.7 %), which only an LED- or Zener-referenced source approaches.
-- With the TL431, V\_flat does not depend on I\_VAS: its dynamic impedance is 0.15 Ω typ, 0.5 Ω max (DS), so a 1 mA change moves V\_flat by 0.15 … 0.5 mV instead of 1.2 V through a 1.2 kΩ resistor.
-- The TL431's own drift (DS: ΔV\_ref = 4.5 mV typ, 17 mV max over 0 … 70 °C), scaled by 1 + R\_a/R\_b = 3.13 at 7.8 V: 0.20 mV/°C typ, 0.76 mV/°C max. Over the 20 °C chassis rise: 4 … 15 mV → ΔI\_q ≈ **2 … 8 mA**, well inside ±45 mA. The I\_ref drift adds at most 1.2 µA × 10 kΩ = 12 mV over the same range.
+- With a resistor (V\_flat = 6.5 V, ΔT\_air = 20 °C, Assumption): ΔV\_flat = 6.5 × (−0.0031) × 20 = −0.40 V → ΔI\_q ≈ −0.20 A. Not acceptable.
+- With the TLA431, V\_flat does not depend on I\_VAS: its dynamic impedance is 0.2 Ω typ, 0.5 Ω max (DS), so a 1 mA change moves V\_flat by 0.2 … 0.5 mV.
+- The TLA431's own drift (DS: 8 mV typ, 17 mV max over −40 … 85 °C, I grade), scaled by 1 + R\_a/R\_b = 2.61 at 6.5 V: 0.17 mV/°C typ, 0.36 mV/°C max. Over the 20 °C chassis rise: 3 … 7 mV → ΔI\_q ≈ **2 … 4 mA**, well inside ±45 mA. The I\_ref drift adds at most a few mV over the same range.
 
 ### 9.6 Set-up value
 
 Idle current read across one source resistor: V = I\_q · R\_S = 0.45 × 0.33 = **149 mV** (±10 %: 134 … 163 mV).
+
+Trim warm: after 30 min at idle in a room near 25 °C (the requirements' measurement condition). Trimmed cold (every part at 25 °C), the same network settles 22 mA high at equilibrium in a 25 °C room and 42 mA high in a 0 °C room (SIM: Round 3 §10.7: 492 mA, 3 mA inside the limit, against 468 mA trimmed warm).
 
 ## 10. Power-supply budget (HW-PSU-001, Spec §9.1)
 
@@ -379,3 +395,115 @@ with R1 = 1 kΩ and R2 = 47 kΩ (Spec §4.4). Worked example, 1 kHz band (C\_s =
 - Q\_cell = √(0.320 / 82 × 10⁻⁹) / 1 kΩ = **1.97**
 
 The same formulas give the other nine rows of the Spec §4.4 table. The slider and summing resistances shift the effective Q, so the table values are starting points for SPICE.
+
+## 12. Stage 4 circuit values (CR-23, CR-24, Spec §8)
+
+Hand estimates for the values in Hardware Specifications §8, each beside its simulated value (SIM: Stage 4 Simulation Report, Round 3, unless stated). V\_T = kT/q ≈ 26 mV at 25 °C; 4kT = 1.65 × 10⁻²⁰ J at 25 °C.
+
+### 12.1 Input stage
+
+- Tail current: I\_tail = (2 · V\_D − V\_BE) / 330 Ω ≈ 0.65 V / 330 Ω ≈ **2.0 mA**, 1 mA per side (Rev. 2.0).
+- Emitter resistance per side r\_e = V\_T / 1 mA = 26 Ω; transconductance of the degenerated pair g\_m = 1 / (r\_e + R\_E):
+
+| R\_E | g\_m | Note |
+| --- | --- | --- |
+| 0 Ω (prototype) | 38 mS | Loop crosses 0 dB too high: 15° of phase margin, oscillates (SIM: Round 1 §2) |
+| **100 Ω** | **7.9 mS** | Chosen (DEC-27): half the distortion and 2.2 µV(A) less noise than 220 Ω (SIM: §3, §7) |
+| 220 Ω | 4.1 mS | 6 dB more gain margin, but twice the 20 kHz distortion and more noise |
+
+### 12.2 Loop crossover
+
+With a single integrating capacitor C, the loop gain crosses 0 dB near f\_u ≈ g\_m / (2π · C) × β, with the feedback fraction β = R\_i / (R\_f + R\_i) = 52.3 / 1052.3 = 1 / 20.12:
+
+| Case | Estimate | SIM |
+| --- | --- | --- |
+| Miller 47 pF, R\_E 220 Ω | 4.1 mS / (2π · 47 pF) / 20.12 = 0.68 MHz | 0.62 MHz |
+| Miller 47 pF, R\_E 100 Ω | 7.9 mS / (2π · 47 pF) / 20.12 = 1.34 MHz | 1.19 MHz |
+| **Two-pole (50 pF at high frequency), R\_E 100 Ω** | 7.9 mS / (2π · 50 pF) / 20.12 = **1.26 MHz** | **1.15 MHz** |
+
+The estimates run ≈ 10 % high because the output stage's gain is slightly below 1 and adds phase near crossover.
+
+### 12.3 Two-pole compensation
+
+Two capacitors C1 = C2 = 100 pF in series between the VAS input and output, with R\_TP from their junction to ground:
+
+- At high frequency R\_TP is bypassed and the network is C1 · C2 / (C1 + C2) = **50 pF**, close to the 47 pF Miller capacitor, so the crossover and the margins near it barely move (§12.2).
+- Below f\_TPC ≈ 1 / (2π · R\_TP · (C1 + C2)) = 1 / (2π · 2.2 kΩ · 200 pF) ≈ **362 kHz**, R\_TP shunts part of the feedback current to ground and the loop gain rises at 40 dB per decade instead of 20 dB.
+- Extra loop gain at 20 kHz ≈ 20 · log(362 kHz / 20 kHz) ≈ **25 dB** (SIM: 59.7 dB against 35.8 dB with Miller, R\_E 100 Ω: +24 dB). The 20 kHz distortion falls by about the same factor (SIM: 0.0173 % → 0.0032 %).
+- In that region the phase approaches −180° (SIM: −166° at ≈ 47 kHz) while the loop gain is still ≈ 45 dB; it never reaches −180°, so the loop is not conditionally stable (Round 3 §2).
+- Smaller R\_TP raises f\_TPC (more distortion reduction, less phase margin); larger R\_TP the reverse (SIM: R\_TP 1.5 / 2.2 / 3.3 kΩ give 53° / 59° / 65°).
+
+### 12.4 Slew rate
+
+- Falling edge, Miller: I\_tail / C\_c = 2 mA / 47 pF ≈ 43 V/µs (SIM: −50 V/µs, filter bypassed).
+- Rising edge: the VAS current source (6.5 mA) charges the driver and MOSFET-gate capacitances; the TTC004B's 12 pF against the MJE15032's ≈ 90 pF is why the TTC pair is faster (SIM: +32 against +21 V/µs, Round 2 §5).
+- Two-pole, R\_E 100 Ω, input filter bypassed: SIM +43 / −59 V/µs (REQ-06: 40 V/µs); with the filter, the edge is the filter's (§12.6).
+
+### 12.5 Input network and feedback (HW-PA-004, HW-GAIN-003)
+
+- Gain: 1 + R\_f / R\_i = 1 + 1 kΩ / 52.3 Ω = **20.12** (26.07 dB); with the 47 Ω / 1 kΩ input divider, 25.67 dB from the buffer (§5.2).
+- **Equal and low** (designer's criteria). R\_in = R\_f = 1 kΩ.
+  - With Stage 4's input open or driven from a high impedance, both input bases then see the same DC resistance, so the base currents (≈ 1 mA / hFE ≈ 8 µA, MMDT5401 model hFE ≈ 126) cause no offset.
+  - With the buffer connected, the non-inverting base sees 220 Ω + (47 Ω ∥ 1 kΩ) = 265 Ω and the inverting base sees R\_f ∥ R\_i = 49.7 Ω. The difference gives ≈ 8 µA × 215 Ω ≈ **1.7 mV** of input offset, which the servo removes (§12.8; SIM: output offset 1.0 mV in every case).
+- Thermal noise of the feedback network: R\_f ∥ R\_i appears in series with the inverting input, e\_n = √(4kT · R\_f ∥ R\_i), amplified by the gain:
+
+| R\_f / R\_i | R\_f ∥ R\_i | e\_n | At the output (× gain) | SIM total, buffer + Stage 4 |
+| --- | --- | --- | --- | --- |
+| **1 kΩ / 52.3 Ω** | **49.7 Ω** | **0.90 nV/√Hz** | **18 nV/√Hz** | **7.9 µV(A)** |
+| 2.2 kΩ / 115 Ω | 109 Ω | 1.34 nV/√Hz | 27 nV/√Hz | 8.3 µV(A) |
+| 3.3 kΩ / 174 Ω | 165 Ω | 1.65 nV/√Hz | 33 nV/√Hz | 8.5 µV(A) |
+| 22 kΩ / 1.15 kΩ | 1.09 kΩ | 4.24 nV/√Hz | 85 nV/√Hz | 13.0 µV(A) |
+
+- R\_in is shunted by the buffer's 47 Ω, so its own noise barely reaches the input (SIM: R\_in 3.3 kΩ and 22 kΩ give the same noise).
+- Clead: R\_f · Clead = 1 kΩ × 3.3 pF = 3.3 ns (zero at ≈ 48 MHz), as in Rev. 2.0's 2.2 kΩ × 1.5 pF (SIM: 0 to 2.2 pF moves the phase margin by −1.3 / −0.5°).
+- Feedback resistor dissipation, current through R\_f + R\_i ≈ V\_out / 1052 Ω: at 10 W / 8 Ω (8.94 V RMS) R\_f takes **72 mW**; near clipping (21.3 V peak, 15.1 V RMS) **0.20 W** → a ≥ 0.6 W metal-film part. R\_i takes 4 … 11 mW.
+- Output-buffer load: 2.83 V peak (2 V RMS, the front end's maximum) / (47 Ω + 1 kΩ) = **2.7 mA** peak (0.84 mA with 3.3 kΩ), against the OPA1612's ±55 mA short-circuit current (DS).
+- The divider loss depends on R\_in: −0.12 dB at 3.3 kΩ, −0.18 dB at 2.2 kΩ, **−0.40 dB at 1 kΩ**.
+
+### 12.6 Input filter
+
+- With the buffer connected the filter sees 220 Ω + (47 Ω ∥ 1 kΩ) = 265 Ω: corner 1 / (2π · 265 Ω · 2.7 nF) ≈ **222 kHz** (268 kHz for the 220 Ω alone).
+- The steepest edge it lets through on a 28 V step is 28 V × 2π × 222 kHz ≈ **39 V/µs**, below the amplifier's slew rate (+43 / −59 V/µs), so the amplifier never slews (SIM with the filter: +36 / −39 V/µs, no overshoot; without it, 19 % overshoot).
+- Noise: the 220 Ω resistor's √(4kT · 220 Ω) = 1.9 nV/√Hz × 20 ≈ 38 nV/√Hz at the output (SIM: +1.3 µV(A) with the filter).
+
+### 12.7 Supply RC filter (HW-PA-001)
+
+- Corner: 1 / (2π · 22 Ω · 100 µF) ≈ **72 Hz**; attenuation at 20 kHz ≈ 20 · log(20 kHz / 72 Hz) ≈ **49 dB** (SIM: −V\_PA rejection at 20 kHz from −29 dB to −76 dB, +47 dB).
+- Load: VAS 6.5 mA + tail 2 mA + diode strings ≈ 2.5 mA ≈ 11 mA → 0.24 V across 22 Ω (SIM: 0.24 V).
+
+### 12.8 DC servo (REQ-08, HW-PA-005)
+
+- Integrator time constant 2.2 MΩ × 100 nF = 0.22 s; low corner of the amplifier SIM: 0.0725 Hz (REQ-05).
+- Injection resistor 10 × R\_f = **10 kΩ**.
+- Output offset ≈ V\_os(op-amp) + I\_b · 2.2 MΩ: OPA141 3.5 mV max (DS) + 20 pA × 2.2 MΩ = 0.04 mV → **≤ 3.5 mV** (REQ-08: ±5 mV).
+- Correction range: the servo output reaches the feedback node through 10 kΩ, working against R\_f ∥ R\_i = 49.7 Ω, so it cancels an input DC of up to V\_servo,max × 49.7 / 10 000. With the simulation's ±13.5 V that is **±67 mV** (SIM: ≈ 65 mV); the OPA141's own swing to within ≈ 0.4 V of its ±17 V rails gives ≈ ±82 mV. HW-PA-005 keeps the front end within ±50 mV.
+
+### 12.9 Drivers and R10
+
+- The voltage across R10 is about the two gate-to-source voltages plus the two source-resistor drops: **8.79 V** (SIM), whatever R10.
+- Standing current I = 8.79 V / R10.
+- Dissipation per driver ≈ (28 V − ≈ 4.5 V at the emitter) · I.
+- Self-heating = dissipation × ≈ 83 °C/W (DS: 1.5 W at 25 °C free air → (150 − 25) / 1.5).
+
+| R10 | Standing current | Dissipation | Self-heating | Cold-start idle current (SIM, warm trim) |
+| --- | --- | --- | --- | --- |
+| 470 Ω (Rev. 2.0) | 18.7 mA | 0.44 W | 36 °C | 344 mA |
+| 680 Ω | 12.9 mA | 0.30 W | 25 °C | 376 mA |
+| 1 kΩ | 8.8 mA | 0.21 W | 17 °C | 399 mA |
+| 1.5 kΩ | 5.9 mA | 0.14 W | 11 °C | 416 mA |
+| **2.2 kΩ** | **4.0 mA** | **0.094 W** | **8 °C** | **425 mA** |
+| 3.3 kΩ | 2.7 mA | 0.063 W | 5 °C | 432 mA |
+
+- **Why the cold start depends on R10.** The drivers' V\_BE is in the bias loop (§9.1) but the drivers are on the PCB, so the multiplier cannot follow their self-heating. After a warm trim, a cold start finds their V\_BE higher by ≈ 2 mV/°C × (self-heating + air warm-up), and the idle current falls. Only R10 ≥ 1.5 kΩ keeps that inside 405 mA.
+- **Gate drive.** The MOSFET gates take only charging current (SIM: +0.4 mA at 20 kHz into 4 Ω), so 4.0 mA standing is ten times what they need.
+
+### 12.10 Thiele network with a capacitive load
+
+- Resonance of the 1.5 µH coil with a load capacitance C: f = 1 / (2π · √(L · C)) = 1 / (2π · √(1.5 µH · 2.2 µF)) ≈ **88 kHz**.
+- Damping by the parallel resistor R (open load): Q = R · √(C / L) = R × 1.21 for 2.2 µF: **Q ≈ 12 with 10 Ω**, **≈ 5.7 with 4.7 Ω** (SIM: ringing 100–150 µs after a step ±425 mV → ±28 mV).
+- Coil reactance at 20 kHz: 2π · 20 kHz · 1.5 µH ≈ 0.19 Ω, so the resistor value does not affect the audio band (SIM: 20 kHz THD unchanged).
+
+### 12.11 Mirror headroom
+
+- VAS input (mirror output): V\_EE + V\_BE + I\_VAS · 68 Ω ≈ 0.65 + 0.44 ≈ **1.1 V** above the negative rail.
+- Mirror base: V\_EE + 1 mA · R\_M + V\_BE: 0.47 + 0.65 ≈ **1.12 V** at R\_M = 470 Ω, so the output transistor works at V\_CB ≈ 0; with R\_M ≈ 1 kΩ its base rises to ≈ 1.65 V and it saturates (SIM, round 2: 0.12 V across it). **R\_M ≤ ≈ 500 Ω** with this VAS.

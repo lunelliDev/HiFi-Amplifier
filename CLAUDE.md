@@ -19,7 +19,7 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements and specifications Rev. 0.5, hardware calculations Rev. 0.2.1, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements, specifications and calculations Rev. 0.5.5, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Simulations (`simulations/`)
 
@@ -69,4 +69,4 @@ Check the linker map against FW-RES-001/002 (≤75 % flash, ≤60 % RAM) after e
 
 ## Open decisions to check before assuming behaviour
 
-DEC-06 (position-4 behaviour), DEC-09 (AVRCP volume / BT while unselected), DEC-10 (IS2083BM config & baud), DEC-12 (CS8416 software vs hardware mode), DEC-16 (display panel/backlight), DEC-20 (PSU control / ±V_PA sensing), DEC-22 (K-MUTE default), DEC-23 (service button), DEC-24 (jack front/rear), DEC-26 (protection layer, redesigned from zero), DEC-27 (Stage 4 input-pair degeneration 100/220 Ω and compensation, after simulation round 3). Full list in HW Requirements §6.1.
+DEC-06 (position-4 behaviour), DEC-09 (AVRCP volume / BT while unselected), DEC-10 (IS2083BM config & baud), DEC-12 (CS8416 software vs hardware mode), DEC-16 (display panel/backlight), DEC-20 (PSU control / ±V_PA sensing), DEC-22 (K-MUTE default), DEC-23 (service button), DEC-24 (jack front/rear), DEC-26 (protection layer, redesigned from zero). Stage 4 is designed in simulation (rounds 1–3, CR-23/CR-24: two-pole compensation, R_E 100 Ω, Rin = Rf = 1 kΩ, input filter, R10 2.2 kΩ, TLA431 bias network on the MOSFET body with a warm trim); only bench verification remains. Full list in HW Requirements §6.1.

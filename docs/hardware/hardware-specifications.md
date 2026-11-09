@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.5
 
 Nov 8, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,11 +6,11 @@ Nov 8, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.5*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.1 and Round 2 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.5 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.5 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
-Nothing here has been built or measured. Stage 4 (§8) has been simulated in ngspice (rounds 1 and 2); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
+Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
 | Tag | Meaning |
 | --- | --- |
@@ -20,6 +20,14 @@ Nothing here has been built or measured. Stage 4 (§8) has been simulated in ngs
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.5** (CR-24, Stage 4 design completed from simulation round 3; the round's recommendations taken as decisions):
+
+- Compensation: two-pole (100 pF + 100 pF, RTP 2.2 kΩ, Rz 330 Ω) replaces the 47 pF Miller capacitor; input-pair degeneration R\_E = 100 Ω (DEC-27 resolved).
+- Input and feedback: Rin = Rf = 1 kΩ (equal, and low for thermal noise), Ri 52.3 Ω, Clead 3.3 pF, servo injection 10 kΩ; Stage 4 input impedance 1 kΩ (HW-PA-004); input filter 220 Ω + 2.7 nF kept.
+- Drivers: R10 = 2.2 kΩ. Bias network (§8.1): BD139 on the MOSFET body, R1 4.3 kΩ (×5.4), TLA431 in place of the generic TL431, Rb list 3.3–10 kΩ, final trim after 30 min at idle.
+- Thiele resistor 4.7 Ω (was 10 Ω); servo op-amp OPA2141; VAS part assignment and supply-filter scope stated (§8).
+- §8 rewritten as a complete block table with the simulated performance; §7.3, §8.1, §9.6, §11 and §12 updated. Hardware Requirements and Calculations go to Rev. 0.5.5 with this issue; the firmware documents are unchanged (their references to Hardware Requirements Rev. 0.4 are a pending follow-up).
 
 **Changes in Rev. 0.5** (CR-23, Stage 4 input stage, drivers and DC handling from the round-1 and round-2 simulations):
 
@@ -279,7 +287,7 @@ The signal stays at line level (2 V RMS) through the front end and the EQ, where
 - **Sources:** RCA 2 V RMS (2.83 V peak); jack 1 V RMS × 2 (+6 dB, §3.1) = 2 V RMS; DAC 0 dBFS through its pad = 2.0 V RMS. All three arrive at Stage 1 at the same 2 V RMS maximum.
 - **Stage 1 and Stage 2:** ×1 (HW-GAIN-002); Stage 2 becomes a follower (Rf = 0 Ω, or the gain network removed).
 - **Pad (HW-GAIN-004):** −12 dB divider at the K-EQ1 common, before the volume pot: 3.0 kΩ series, 1.0 kΩ shunt (in parallel with the volume pot, taken as 50 kΩ from the 12.5 kΩ worst-case source impedance in §7.3): ratio 0.246, −12.2 dB, 0.74 kΩ output impedance, 4.0 kΩ load on the EQ outputs and Stage 2 (2.8 mA peak at full boost). Starting values; final values in SPICE.
-- **Stage 4:** ×20, 26 dB (HW-GAIN-003): rated 10 W / 8 Ω at ≈ 0.45 V RMS input; ±28 V swing limit (≈ 20 V peak, ≈ 25 W / 8 Ω) at ≈ 0.71 V RMS.
+- **Stage 4:** ×20.12, 26.1 dB (HW-GAIN-003; Rf 1 kΩ / Ri 52.3 Ω). The output buffer's 47 Ω and Stage 4's 1 kΩ input divide by 0.955 (−0.40 dB), so from the buffer the gain is ×19.2 (25.7 dB): rated 10 W / 8 Ω at ≈ 0.47 V RMS from the buffer; ±28 V swing limit (≈ 20 V peak, ≈ 25 W / 8 Ω) at ≈ 0.74 V RMS (Calculations §5.2).
 
 | Point | Flat EQ | +12 dB EQ boost | Limit / note |
 | --- | --- | --- | --- |
@@ -288,7 +296,7 @@ The signal stays at line level (2 V RMS) through the front end and the EQ, where
 | After EQ | 2.0 V RMS (2.83 V peak) | 7.96 V RMS (11.3 V peak) | 15.5 V peak: margin ≈ 2.8 dB at full boost (HW-GAIN-001) |
 | After −12 dB pad | 0.50 V RMS | 2.0 V RMS | — |
 | Volume at maximum → output buffer (×1) | 0.50 V RMS | 2.0 V RMS | — |
-| Stage 4 output (×20) | ≈ 10.0 V RMS ≈ 14.2 V peak: ≈ 12.6 W / 8 Ω, ≈ 3 dB below clipping | Overdriven: turn the volume down ≈ 9 dB | Rated 10 W at volume ≈ −1 dB |
+| Stage 4 output (×19.2 from the buffer) | ≈ 9.6 V RMS ≈ 13.6 V peak: ≈ 11.5 W / 8 Ω, ≈ 3.4 dB below clipping | Overdriven: turn the volume down ≈ 9 dB | Rated 10 W at volume ≈ −0.6 dB |
 
 The volume control cannot protect the EQ from clipping, because the EQ comes first; that is handled by the level plan above. Adjacent graphic bands boosted together can exceed +12 dB and use up the 2.8 dB margin; this is checked in the gain-staging SPICE (Hardware Requirements §6.3, experiment 1).
 
@@ -431,8 +439,8 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | GEQ gyrators (20) | Up to 47 kΩ | OPA1642 | Bipolar bias current would cause offsets and noisy pots |
 | GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain |
 | PEQ SVFs (18) | 1–100 kΩ | OPA1642 | Low bias current across the tuning range |
-| Output buffer | ≤ 12.5 kΩ (volume pot) | OPA1612 | Drives Stage 4's 3.3 kΩ and cable via 47 Ω |
-| DC servo (Stage 4, §8) | 2.2 MΩ | OPA134 / TL071 (CONF) | Outside the forward path; the output offset equals the op-amp's own Vos (simulation round 2: OPA134, TL071H and OPA141 all within REQ-08) |
+| Output buffer | ≤ 12.5 kΩ (volume pot) | OPA1612 | Drives Stage 4's 1 kΩ input and cable via 47 Ω (2.7 mA peak at full level; the OPA1612 is characterised down to 600 Ω) |
+| DC servo (Stage 4, §8) | 2.2 MΩ | OPA2141 (MOD, CR-24; was OPA134 / TL071) | Outside the forward path; the output offset equals the op-amp's own Vos: ≤ 3.5 mV at the OPA141's datasheet maximum (REQ-08); one dual for both channels |
 
 ### 7.4 Open evaluation items
 
@@ -447,26 +455,33 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 
 ## 8. Power amplifier (Stage 4)
 
-Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, drivers (TTC004B/TTA004B on the PCB, MOD: DEC-28), IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF; OPEN, DEC-27), DC servo (MOD: ESP non-inverting, DEC-29), closed-loop gain 16 (24.08 dB) in Rev. 2.0, Zobel and Thiele networks and 0.33 Ω/5 W source resistors. The Rev. 2.0 protection parts (gate Zeners, speaker-protection IC and relay, 80 °C switch, rail fuses) were removed in Rev. 0.4 (CR-22); Stage 4's protections are redesigned from zero (Hardware Requirements §4.13), apart from the 65 °C cut-off of §8.1. The topology, parts and ±28 V rails are kept; CR-18 lowers the rated power and sets the idle current to 450 mA per channel, and CR-19 raises the closed-loop gain to 26 dB (×20; feedback ratio Rf/Rg from 15 to 19). Simulation rounds 1 and 2 (`docs/simulation-reports/`) re-checked the circuit at the new idle current and gain and set the input stage, the drivers and the DC handling below (CR-23). Still open before schematic capture: the compensation and the choice between the two R\_E options (DEC-27; with the Rev. 2.0 Miller values no tested setting meets HW-DIST-002 at 20 kHz, two-pole compensation does), and the bias network (§8.1; round 1 found the ×4 heatsink-sensor design settles at 600–770 mA when hot).
+Stage 4 keeps the topology of Rev. 2.0 §4 (CONF): Lin topology with a differential input pair, current-mirror active load, cascoded VAS, emitter-follower drivers on the PCB and IRFP240/IRFP9240 source followers, ±28 V rails, Zobel and Thiele networks and 0.33 Ω / 5 W source resistors. CR-18 lowers the rated power and sets the idle current to 450 mA per channel; CR-19 raises the closed-loop gain to 26 dB (×20). The Rev. 2.0 protection parts (gate Zeners, speaker-protection IC and relay, 80 °C switch, rail fuses) were removed in Rev. 0.4 (CR-22); Stage 4's protections are redesigned from zero (Hardware Requirements §4.13), apart from the 65 °C cut-off of §8.1.
 
-| Change | Specification | Req. |
+**Status.** The circuit values below are complete. They were set and checked in three ngspice simulation rounds with manufacturer models (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`; CR-23, CR-24): every Stage 4 limit of Hardware Requirements §4.9 is met in simulation with margin. Simulation is design evidence, not verification; the bench tests of Hardware Requirements §6.3 (experiment 3) remain.
+
+| Block | Specification | Req. |
 | --- | --- | --- |
-| Supply | Rails from the SMPS (§9); Rev. 2.0's 22 Ω + 100 µF front-end RC filter kept | HW-PA-001 |
+| Supply | ±V\_PA = ±28 V from the SMPS (§9). The small-signal stages (input pair and tail, mirror, VAS and its current source, both diode strings) run from the rails through a 22 Ω + 100 µF RC filter per rail (Rev. 2.0, kept; ≈ 12 mA, 0.24 V drop); drivers and MOSFETs run from the main rails. With the filter, rail-to-speaker rejection at 20 kHz is −94 dB (+V\_PA) and −76 dB (−V\_PA); without it −V\_PA gives only −30 dB | HW-PA-001 |
+| Input (MOD, CR-24) | **Rin = 1 kΩ** to ground (the output buffer's load; was 3.3 kΩ, HW-PA-004), then the **input filter: 220 Ω + 2.7 nF C0G** into the input-pair base (≈ 222 kHz with the buffer's 47 Ω and Rin). The filter is outside the feedback loop and does not change it; it keeps every input step slower than the amplifier can follow (no square-wave overshoot, against 19 % without it), limits the bandwidth to 219 kHz (≈ 900 kHz without) and stops RF at the input transistor, for 1.3 µV(A) of extra noise. The buffer's 47 Ω and Rin divide the level by 0.955 (−0.40 dB). DC-coupled; the DC servo removes offsets (below) | HW-PA-004, HW-PA-005, REQ-06 |
+| Input pair and tail (MOD, CR-23/24) | DMMT5401 matched dual; **R\_E = 100 Ω per side** (DEC-27 resolved); 2 mA tail from a simple 2N5401 current source (330 Ω emitter resistor, base two diodes below the filtered rail on the upper 1N4148W string, shared with the VAS current source); no cascode on the tail (no measurable benefit in simulation) | REQ-07, HW-DIST-001 … 005, HW-SYS-003, DEC-27 |
+| Active load (MOD, CR-23) | DMMT5551 matched-dual current mirror, **470 Ω emitter resistors**: lowest noise of the values that fit; ≈ 1 kΩ would saturate the mirror with this VAS (keep ≤ ≈ 500 Ω) | HW-SYS-003 |
+| VAS (MOD, CR-24: part assignment) | 2N5551 with 68 Ω emitter resistor and a 2N5551 cascode (base on the lower three-diode string, 1N4148W); load: 2N5401 current source (100 Ω, 6.5 mA) with a 2N5401 cascode (Rev. 2.0 values; TO-92 parts carry the ≈ 0.18 W of the cascodes) | — |
+| Compensation (MOD, CR-24) | **Two-pole compensation**: VAS input – 100 pF – junction – 100 pF – Rz 330 Ω – VAS output, with **RTP = 2.2 kΩ** from the junction to ground; C0G capacitors, ±5 %. Replaces the Rev. 2.0 single Miller capacitor (47 pF), with which no tested setting met HW-DIST-002 at 20 kHz. Simulated: phase margin 59.7°, gain margin 27.0 dB, crossover 1.15 MHz; 58.4–60.6° and 24.4–28.1 dB over ±5 % parts, Clead 0–2.2 pF, a 35 °C room, 4 Ω and open loads, mismatched duals and the input filter off; not conditionally stable (phase ≥ −166° below crossover, where the loop gain is still ≥ 45 dB) | REQ-06, HW-DIST-002 … 005, DEC-27 |
+| Feedback and gain (MOD, CR-24) | **Rf = 1 kΩ** (metal film, ≥ 0.6 W: ≈ 0.2 W near clipping) ∥ **Clead = 3.3 pF** (C0G), **Ri = 52.3 Ω** (E96, 1 %): gain 20.12 (26.07 dB). Rf equals Rin, so both input bases see the same DC resistance, and both are low for thermal noise (7.9 µV(A) against 8.5 µV(A) at 3.3 kΩ and 13 µV(A) at 22 kΩ). With the 0.40 dB of the input divider, 10 W / 8 Ω needs ≈ 0.47 V RMS at the output buffer (25.72 dB from the buffer input) | HW-GAIN-003 |
+| DC handling (MOD, CR-23/24) | **ESP non-inverting DC servo**: output → 2.2 MΩ / 100 nF low-pass → integrator (2.2 MΩ to ground, 100 nF feedback) → **10 kΩ** (10 × Rf) into the feedback node. **Servo op-amp: OPA2141** (one dual for both channels, HW-OPA-003). Output offset = the op-amp's Vos: ≤ 3.5 mV at its datasheet maximum. The servo nulls up to ≈ 65 mV of DC arriving from the front end, which keeps it within ±50 mV (HW-PA-005). Coupling capacitors rejected (7–163 mV of offset in simulation); the Rev. 2.0 servo (inverting integrator into the inverting input) has a polarity error and is not used | REQ-08, REQ-05, HW-PA-005, DEC-29 |
+| Bias | Two-part bias network: BD139 multiplier on the MOSFET body (×5.4, thermal tracking) in series with a TLA431 shunt reference (temperature-flat, select-on-test); fail-safe trimmer, set after 30 min at idle (§8.1) | HW-THM-006, DEC-25 |
+| Drivers (MOD, CR-23/24) | **TTC004B / TTA004B** on the PCB (not on the heatsink); **R10 = 2.2 kΩ** between their emitters (Rev. 2.0: 470 Ω): ≈ 4.0 mA standing current, 0.094 W each (6 % of the 1.5 W free-air rating, ≈ 8 °C self-heating), ≤ 4.4 mA even at 20 kHz into 4 Ω, ten times the MOSFET gate current needed. Stability, slew rate and distortion do not depend on R10 between 470 Ω and 3.3 kΩ; what changes is the drivers' heat, which the bias network cannot follow from a cold start: the idle current after a cold start is 425 mA at 2.2 kΩ, 416 mA at 1.5 kΩ and below the 405 mA limit under 1.5 kΩ (344 mA at 470 Ω) | HW-THM-006, REQ-06, DEC-28 |
+| Output stage | IRFP240 / IRFP9240 (Rev. 2.0), 220 Ω gate stoppers, 0.33 Ω / 5 W non-inductive source resistors | REQ-02 … REQ-04 |
+| Output networks (MOD, CR-24) | Zobel 10 Ω / 2 W + 100 nF / 100 V film to ground (Rev. 2.0). Thiele: 1.5 µH ∥ **4.7 Ω / 5 W** (Rev. 2.0: 10 Ω): with 10 Ω a capacitive load (open ∥ 2.2 µF) still rings ±425 mV 100–150 µs after a step; 4.7 Ω cuts that to ±28 mV, keeps ≥ 59° of phase margin into every load and does not change distortion | REQ-07 |
 | Thermal | Shared heatsink for both channels; 65 °C normally-closed thermostat in the main converter's enable line switches off ±V\_PA (§8.1). MCU status and speaker behaviour on a trip are part of the protection redesign (DEC-26) | HW-PA-003, HW-THM-001 … 006, DEC-26 |
-| Bias | Two-part bias network: BD139 multiplier on the heatsink (×4, thermal tracking) in series with a TL431 shunt reference (temperature-flat, select-on-test); fail-safe trimmer (§8.1) | HW-THM-006, DEC-25 |
-| Input stage (MOD, CR-23) | Input pair (DMMT5401) with emitter degeneration R\_E per side: **two options, 100 Ω or 220 Ω**, chosen with the compensation after simulation round 3 (DEC-27). Without degeneration (the prototype) the loop has 15° of phase margin and oscillates. Active-load current mirror (DMMT5551) with **470 Ω emitter resistors**: lowest noise of the values that fit (10.3 µV(A) against 16.9 µV(A) without them), no stability or distortion cost; larger values are not usable with this VAS (≈ 1 kΩ saturates the mirror). Tail current source: **simple**, one transistor without a cascode; a cascode gave no measurable gain in supply rejection, noise, stability or distortion. | REQ-07, HW-DIST-001 … 003, HW-SYS-003, DEC-27 |
-| Drivers (MOD, CR-23) | **TTC004B / TTA004B**, mounted on the PCB (not on the heatsink). MJE15032 / MJE15033 dropped: their ≈ 90 pF base–collector capacitance slows the rising edge (21 against 32 V/µs) with 18 % square-wave overshoot, and gives the smallest margins with R\_E 100 Ω | HW-THM-006, REQ-06, DEC-28 |
-| Input | Stage 4 input impedance 3.3 kΩ loads the output buffer | HW-PA-004 |
-| DC handling (MOD, CR-23) | **ESP non-inverting DC servo** (Elliott, sound-au.com DC-servo article): output → 2.2 MΩ / 100 nF low-pass → op-amp integrator (2.2 MΩ, 100 nF) → injection resistor (10 × Rf) into the feedback node. Output offset = the servo op-amp's own Vos (OPA134 0.5 mV, TL071H ≤ 4.0 mV at its datasheet maximum); −3 dB at 0.075 Hz. Coupling capacitors rejected: 7–163 mV of output offset in every simulated variant, outside REQ-08 even with the input resistor equal to Rf. The Rev. 2.0 servo (inverting integrator into the inverting input) is positive feedback at DC and latches; not used | REQ-08, REQ-05 (F-04), DEC-29 |
-| Gain | 26 dB (×20); rated 10 W / 8 Ω at ≈ 0.45 V RMS input, swing limit at ≈ 0.71 V RMS | HW-GAIN-003 |
-| Operating point | ±V\_PA = ±28 V (Rev. 2.0, kept); rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); maximum swing ≈ 20 V peak, ≈ 4 dB of headroom above rated power; Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel | REQ-02 … REQ-04, DEC-04 |
-| Distortion | THD+N and IMD limits and test conditions of Hardware Requirements §4.9, measured at the speaker terminals; Stage 4's share of the whole-system budget (§4.8) | REQ-07, REQ-11, HW-DIST-001 … 005, HW-SYS-003 |
+| Operating point | Rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel. Simulated clipping (ideal ±28 V rails): 1 % THD at 21.3 V peak / 28.4 W into 8 Ω, 4.5 dB above 10 W; into 4 Ω 0.91 % THD at 20.0 V peak / 50.2 W, ≈ 4.0 dB above 20 W (RISK-06) | REQ-02 … REQ-04, DEC-04 |
+| Performance (simulated, Stage 4 Simulation Report, Round 3, §10) | THD 0.00005 % (1 kHz) and 0.0032 % (20 kHz) at 10 W / 8 Ω; 0.00007 % at 20 W / 4 Ω; SMPTE IMD 0.0004 %; CCIF 0.00001 %; noise of the output buffer + Stage 4 7.9 µV(A); slew rate +43 / −59 V/µs with the input filter bypassed, +36 / −39 V/µs with it; −3 dB at 0.0725 Hz and 219 kHz (8 Ω), 182 kHz (4 Ω), no peaking. Measured at the speaker terminals per Hardware Requirements §4.9 | REQ-05 … REQ-07, REQ-11, HW-DIST-001 … 005, HW-SYS-003 |
 
-Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05; the ESP servo gives −3 dB at 0.075 Hz in simulation round 2); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04.
+Findings carried from the requirements review: F-04 is closed by the restated REQ-05 (servo low corner 0.0725 Hz); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04, and the 4 Ω headroom is confirmed in simulation (RISK-06).
 
 ### 8.1 Thermal design and bias network (HW-THM, CR-21)
 
-All derivations, inputs and assumptions are in Hardware Design Calculations §8 (thermal) and §9 (bias network). Datasheets used: IRFP240 and IRFP9240 (Vishay), BD139 (onsemi), in `docs/datasheets/`.
+All derivations, inputs and assumptions are in Hardware Design Calculations §8 (thermal) and §9 (bias network); the bias values were set by simulation (Stage 4 Simulation Reports, Rounds 1–3). Datasheets used: IRFP240 and IRFP9240 (Vishay), BD139 (onsemi), TLA431 (TI), TTC004B / TTA004B (Toshiba), in `docs/datasheets/`.
 
 **Heat sources.** With 450 mA idle on ±28 V, idle is the hottest steady condition into 8 Ω:
 
@@ -477,7 +492,7 @@ All derivations, inputs and assumptions are in Hardware Design Calculations §8 
 | 20 W into 4 Ω, continuous sine | 38.7 W | 19.3 W |
 | Worst case: 4 Ω sine at ≈ 38 W output (inside the headroom) | 41.4 W | 20.7 W |
 
-**Heatsink.** One finned extrusion carries both channels' MOSFETs, each channel's BD139 sensing transistor (next to its own MOSFET pair) and the cut-off thermostat (HW-THM-002). Design point: idle, both channels, 50.4 W, at 35 °C ambient and ≤ 55 °C heatsink (HW-THM-003):
+**Heatsink.** One finned extrusion carries both channels' MOSFETs, each channel's BD139 sensing transistor (clamped to the body of one of its own MOSFETs, §8.1 bias network) and the cut-off thermostat (HW-THM-002). Design point: idle, both channels, 50.4 W, at 35 °C ambient and ≤ 55 °C heatsink (HW-THM-003):
 
 - Required heatsink-to-ambient thermal resistance: **≤ 0.40 °C/W**, natural convection, fins vertical; chosen with margin on the manufacturer's curve (RISK-12).
 - Mounting: TO-247 tabs are the drains (at ±V\_PA), so each MOSFET and each BD139 sits on an insulating pad; ≈ 0.5 °C/W case-to-heatsink is assumed (the datasheet's 0.24 °C/W applies only to a bare, greased tab).
@@ -496,46 +511,48 @@ Continuous full-power sine into 4 Ω is a test-bench condition, not music; the p
 
 **Thermal cut-off (HW-THM-005).** A normally-closed bimetal thermostat, 65 °C ± 3 °C, screwed to the heatsink between the two channels, in series with the enable/brown-in input of the main (LLC) converter controller. Above 65 °C it opens, the controller stops, and ±V\_PA falls for both channels: the MOSFETs lose their supply, so the 50 W idle heat stops too. When the heatsink has cooled by the thermostat's reset differential (typically 10–15 °C, part-dependent), the contact closes and the rails restart through the normal soft start. Only the logic-level enable line passes through the thermostat, so a small part suffices. The auxiliary converter keeps running, so the MCU and front end stay powered. Speaker behaviour and any status signal to the MCU on a trip are part of the protection redesign (DEC-26).
 
-**Bias network (HW-THM-006).** The bias voltage between the two gates is split in two parts with separate jobs:
+**Bias network (HW-THM-006, MOD CR-24).** The bias voltage between the two driver bases is split in two parts with separate jobs:
 
 ```
  VAS current source (6.5 mA, top driver base)
         │
-        ├── R1 = 3.0 kΩ ──┐                      BD139 on the heatsink: thermal tracking, fine trim
+        ├── R1 = 4.3 kΩ ──┐                      BD139 on a MOSFET body: thermal tracking, fine trim
      BD139 C           BD139 B
         │                 │
      BD139 E ── R2 = 910 Ω + 200 Ω trimmer (rheostat, wiper tied to one end)
         │
-        ├────────┬─────── TL431 cathode
-        │     Ra = 10 kΩ                         TL431 on the PCB: temperature-flat, coarse setting
+        ├────────┬─────── TLA431 cathode
+        │     Ra = 10 kΩ                         TLA431 on the PCB: temperature-flat, coarse setting
         │       REF
-        │     Rb = select-on-test (3.3 … 7.5 kΩ)
+        │     Rb = select-on-test (3.3 … 10 kΩ, E24)
         │        │
-        └────────┴─────── TL431 anode
+        └────────┴─────── TLA431 anode
         │
  VAS output (bottom driver base)
 ```
 
-V\_bias ≈ 10.6 V (typical) = V\_T (BD139 multiplier, ≈ 2.6 V, ≈ −8 mV/°C: tracks the MOSFETs) + V\_flat (TL431, ≈ 7.8 V, temperature-flat, set once per MOSFET pair).
+V\_bias ≈ 10 V (simulated, typical parts) = V\_T (BD139 multiplier, ≈ 3.5 V, ≈ −10.7 mV/°C: tracks the MOSFETs and the drivers) + V\_flat (TLA431, ≈ 6.5 V, temperature-flat, set once per MOSFET pair).
 
 | Part | Values (VAS current 6.5 mA) | Function |
 | --- | --- | --- |
-| BD139 multiplier, on the heatsink next to its channel's MOSFETs | R1 (base–collector) = 3.0 kΩ; R2 (base–emitter) = 910 Ω fixed + 200 Ω 25-turn trimmer wired as a rheostat; divider current ≈ 0.65 mA | Multiplication ×3.70 … ×4.30, V\_T = 2.41 … 2.80 V, −7.4 … −8.6 mV/°C: matches the MOSFET pair's ≈ −8 mV/°C |
-| TL431 shunt reference, industrial grade (−40 … +85 °C), on the PCB, in series under the multiplier | Ra (cathode–REF) = 10 kΩ; Rb (REF–anode) select-on-test, E24: 7.5, 6.2, 5.6, 5.1, 4.7, 4.3, 3.9, 3.6, 3.3 kΩ (V\_flat = 5.84 … 10.06 V typ); ≈ 6 mA cathode current, ≈ 47 mW | Covers the MOSFETs' gate-threshold spread (bias 8.6 … 12.6 V needed) and the TL431's own ±2 % tolerance; 4.7 kΩ (7.82 V) is the typical value |
-| Capacitor across the bias network | **None.** The TL431 datasheet in `docs/datasheets/` gives no stability chart; a capacitor may be added only after checking it against a datasheet that does | — |
+| BD139 multiplier, clamped to the plastic body of its channel's IRFP240 (Rev. 2.0 position) | R1 (base–collector) = **4.3 kΩ**; R2 (base–emitter) = 910 Ω fixed + 200 Ω 25-turn trimmer wired as a rheostat; divider current ≈ 0.65 mA | Multiplication ×4.87 … ×5.73 (×5.4 typical after trim), V\_T = 3.2 … 3.7 V, −9.7 … −11.5 mV/°C |
+| TLA431 shunt reference, I temperature grade (−40 … +85 °C), on the PCB, in series under the multiplier | Ra (cathode–REF) = 10 kΩ; Rb (REF–anode) select-on-test, E24: 10, 9.1, 8.2, 7.5, 6.8, 6.2, 5.6, 5.1, 4.7, 4.3, 3.9, 3.6, 3.3 kΩ (V\_flat = 4.99 … 10.06 V typ); ≈ 6.1 mA cathode current, ≈ 40 mW | Covers the MOSFETs' gate-threshold spread and the TLA431's ±1 % tolerance; 6.2 kΩ (6.52 V) is the typical value |
+| R10 between the driver emitters | 2.2 kΩ (was 470 Ω) | Sets the drivers' standing current (≈ 4.0 mA) and cuts their self-heating to ≈ 8 °C |
+| Capacitor across the bias network | **None fitted.** The TLA431 is stable with any capacitive load (datasheet), so one could be added later; the simulations need none | — |
 
-- **Why a TL431, not a resistor (DEC-25 resolved):** the VAS current source (BJT with cascode, base referenced to two diodes) sets I = (2·V\_D − V\_BE) / R\_E, which drifts ≈ −0.31 %/°C. Through a 1.2 kΩ resistor that would remove ≈ 240 mA of idle current over a 20 °C rise inside the chassis. The TL431 holds V\_flat ≈ 2.50 V × (1 + Ra/Rb) independently of the current through it (0.15 Ω typ dynamic impedance), so neither the source's drift nor signal-related current changes reach the bias; its own drift moves the idle current by only 2 … 8 mA over a 20 °C chassis rise (Calculations §9.5).
-- **Trim:** the trimmer only fine-tunes: ≈ 0.39 V over its whole travel, ≈ ±95 mA of idle current, ≈ 8 mA per turn. The coarse setting is the choice of Rb.
-- **Fail-safe:** the trimmer sits in R2 as a rheostat with its wiper tied to one end; if the wiper loses contact, R2 goes to its maximum and the bias goes **down**. Rb is the select-on-test part because an open Rb also lowers the bias (the TL431 falls to 2.5 V). An open Ra or TL431 raises the bias, as an open element in any bias network does; these are fixed parts.
-- **Thermal compensation stays fixed:** anywhere in the trimmer's range the tracking stays between −7.4 and −8.6 mV/°C; a plain multiplier making the whole 10.6 V would drift about −33 mV/°C, four times too much, and lose most of the idle current as the heatsink warms.
-- **Drivers on the PCB:** their V\_BE is not tracked by the heatsink. Their own heating from the standing current between their emitters lowers their V\_BE slightly and raises the idle current a little; this is checked in the heat run, not compensated.
+- **Sensor on the MOSFET body, n ≈ 5.4 (MOD from the Rev. 0.3 ×4 heatsink sensor).** The Rev. 0.3 network tracked the heatsink but not the junction's rise above it or the drivers' warm-up, and settled at 600–770 mA when hot (simulation rounds 1 and 2). With the BD139 on the MOSFET body, R10 = 2.2 kΩ and R1 = 4.3 kΩ, the simulated idle current stays at 442 … 468 mA from a 0 °C to a 35 °C room, and 425 mA at a cold start (Stage 4 Simulation Report, Round 3, §10.7). Higher multiplications (R1 4.7–5.6 kΩ) reach 496–525 mA in a 0 °C room. A hand estimate (every part following the room temperature) gives n ≈ 6 (Calculations §9.4); the simulation, which includes the VAS current-source and reference drift and each model's own coefficients, places the optimum at ≈ 5.4, which the bench heat run confirms or corrects.
+- **Why a TL431-class reference, not a resistor (DEC-25):** the VAS current source drifts ≈ −0.31 %/°C; through a resistor that would remove ≈ 240 mA over a 20 °C chassis rise. The TLA431 holds V\_flat ≈ 2.495 V × (1 + Ra/Rb) independently of the current through it (0.2 Ω typ dynamic impedance). The TLA431 replaces the generic TL431 of Rev. 0.3.5: same pinout and function, an industrial grade, 0.2 mA minimum current, and stability with any capacitive load.
+- **Trim:** ≈ 0.56 V over the trimmer's whole travel, ≈ ±140 mA of idle current, ≈ 11 mA per turn. The coarse setting is the choice of Rb.
+- **Fail-safe:** the trimmer sits in R2 as a rheostat with its wiper tied to one end; if the wiper loses contact, R2 goes to its maximum and the bias goes **down**. Rb is the select-on-test part because an open Rb also lowers the bias (the TLA431 falls to 2.5 V). An open Ra or TLA431 raises the bias, as an open element in any bias network does; these are fixed parts.
+- **Drivers on the PCB:** their V\_BE follows the chassis air and their own 0.094 W, and is tracked only through the multiplication chosen above; it is part of the heat run. R10 sets how far they warm up: below 1.5 kΩ the cold-start idle current falls under 405 mA (Round 3, §9).
 
-**Bias set-up procedure (first power-up of each channel).**
+**Bias set-up procedure (first power-up of each channel).** The final trim is made warm, because the requirements' measurements are made after 30 min at idle (Hardware Requirements §4.9). A cold trim (every part at 25 °C) leaves the idle current 22 mA high at equilibrium in a 25 °C room and 42 mA high (492 mA, 3 mA inside the limit) in a 0 °C room; the warm trim centres the operating range on 450 mA (simulation, Round 3, §10.7).
 
 1. Trimmer at maximum resistance (minimum bias); power-amp rails from a current-limited bench supply or through series resistors.
-2. Measure V\_GS of the MOSFET pair at 450 mA (or the bias voltage needed) and fit Rb from the E24 set.
-3. Set 450 mA with the trimmer: 149 mV across one 0.33 Ω source resistor.
-4. Heat run to equilibrium on the shared heatsink with both channels idling; re-measure: 405–495 mA (HW-THM-006).
+2. Measure the bias voltage needed for ≈ 450 mA and fit Rb from the E24 set so the trimmer sits near mid-travel.
+3. Set ≈ 450 mA with the trimmer: 149 mV across one 0.33 Ω source resistor.
+4. Close the case, idle both channels for 30 min in a room near 25 °C, then re-trim to 450 mA (149 mV).
+5. Check: 405–495 mA after a cold start and at equilibrium (HW-THM-006).
 
 ## 9. Power supply — low-noise switching proposal
 
@@ -600,7 +617,7 @@ Regulating the power-amp rails is feasible and almost free, because an LLC conve
 | Efficiency / dissipation | Predictable | Rectifier and transformer losses | Lowest |
 | Complexity | Low | Low | High |
 
-Recommendation: fixed regulated ±V\_PA at the Rev. 2.0 value of ±28 V, which gives ≈ 20 V peak swing, ≈ 4 dB of headroom above the rated 10 W / 20 W. Confirm the 4 Ω swing by Stage 4 simulation and bench (RISK-06); raise the rail slightly only if that headroom is not reached, after re-checking device voltage ratings, SOA and Class A dissipation. Regulating the rails keeps supply voltage constant; it does not limit or compress the audio output (the dynamic limiter remains postponed).
+Recommendation: fixed regulated ±V\_PA at the Rev. 2.0 value of ±28 V, which gives ≈ 20 V peak swing, ≈ 4 dB of headroom above the rated 10 W / 20 W. Stage 4 simulation round 3 confirms the swing with ideal ±28 V rails: 1 % THD at 21.3 V peak into 8 Ω (4.5 dB above 10 W), and 0.91 % THD at 20.0 V peak into 4 Ω (≈ 4.0 dB above 20 W) (RISK-06); the bench confirms it on the real rails. Raise the rail slightly only if that headroom is not reached, after re-checking device voltage ratings, SOA and Class A dissipation. Regulating the rails keeps supply voltage constant; it does not limit or compress the audio output (the dynamic limiter remains postponed).
 
 ## 10. Control platform and hardware interfaces
 
@@ -733,7 +750,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | DAC | PCM5102A (TI) | No MCLK needed, 2.1 V RMS ground-centred out, hardware mode, XSMT | [Product page](https://www.ti.com/product/PCM5102A), to verify | PCM5122 (I²C control) |
 | Op-amp, high-Z | OPA1642 (TI) | JFET, 20 V/µs, 5.1 nV/√Hz, 20 pA max, ±18 V | [Checked](https://www.ti.com/product/de-de/OPA1642) | OPA2134 (CONF) |
 | Op-amp, low-Z | OPA1612 (TI) | Bipolar, 27 V/µs, 1.1 nV/√Hz, ±18 V | [Checked](https://www.ti.com/product/OPA1612-Q1) | LME49720 / LM4562 (to verify) |
-| DC servo op-amp | OPA134 / TL071 | Low bias current, CONF | CONF from Rev. 2.0 | — |
+| DC servo op-amp | OPA2141 (TI), one dual for both channels (MOD, CR-24) | JFET input, Ib ±20 pA max, Vos ±3.5 mV max, ±2.25 … ±18 V | Checked (`docs/datasheets/` opa141) | OPA2134 / TL072H (OPA134 maximum offset to verify) |
 | Analog mux (sense) | CD74HC4051 (TI) ×3 | 8:1, 3.3 V | To verify | 74HC4067 (16:1) |
 | ADC reference 3.0 V | REF3030 (TI) | Low drift | To verify | — |
 | ±17 V post-regulators | TPS7A4701 / TPS7A3301 (TI) | Ultra-low-noise LDOs | To verify | LT3045 / LT3094 (ADI) |
@@ -747,13 +764,15 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Parametric controls | 5-gang (f), 3-gang (Q, gain) rotary pots | Tracking, gang count | To verify; sourcing risk (RISK-05) | §4.5 alternatives |
 | EQ capacitors | Polypropylene film (WIMA FKP/MKP class) or C0G ±2 % | Low dielectric absorption | To verify | — |
 | Output MOSFETs | IRFP240 / IRFP9240 (Vishay), CONF from Rev. 2.0 | R\_thJC ≤ 0.83 °C/W, T\_J ≤ 150 °C, 150 W at T\_C = 25 °C | Checked (`docs/datasheets/`) | — |
-| Bias sensing transistor | BD139 (onsemi), CONF from Rev. 2.0, now on the heatsink | V\_BE ≈ 0.65 V at 10 mA, ≈ −2.0 mV/°C (datasheet Fig. 4) | Checked (`docs/datasheets/`) | — |
+| Bias sensing transistor | BD139 (onsemi), CONF from Rev. 2.0, clamped to the body of its channel's IRFP240 (MOD, CR-24) | V\_BE ≈ 0.65 V at 10 mA, ≈ −2.0 mV/°C (datasheet Fig. 4) | Checked (`docs/datasheets/`) | — |
 | Heatsink | One finned extrusion for both channels, ≤ 0.40 °C/W natural convection | Thermal resistance from the maker's curve, with margin; mounting for 4 TO-247 + 2 TO-225 + thermostat | To select | — |
 | Thermal cut-off | Normally-closed bimetal thermostat, 65 °C ± 3 °C, auto-reset, screw-mount (KSD-301 class) | Tolerance ≤ ±3 °C, reset differential, logic-level contact rating | To verify | — |
 | Insulating pads | Silicone or polyimide pads for TO-247 and TO-225 | ≈ 0.5 °C/W case-to-heatsink with mounting torque per datasheet | To verify | Mica + thermal grease |
 | Bias trimmer | 200 Ω, 25-turn cermet, wired as a rheostat | Fail-safe wiring (§8.1) | To verify | — |
-| Bias flat reference | TL431, **industrial grade (−40 … +85 °C)**, one per channel, with Ra = 10 kΩ and select-on-test Rb | V\_ref 2.50 V ± 2 % (or better rank), Z\_KA 0.15 Ω typ, I\_KA(min) ≤ 1 mA, 37 V max | Checked against SLKOR TL431 SOT-23 (`docs/datasheets/`); that part is rated only 0 … 70 °C, so choose an industrial-grade equivalent | Any maker's industrial-grade TL431 |
+| Bias flat reference | TLA431 (TI), I temperature grade (−40 … +85 °C), A (1 %) or B (0.5 %) grade, one per channel, with Ra = 10 kΩ and select-on-test Rb (MOD, CR-24) | V\_ref 2.495 V, Z\_KA 0.2 Ω typ, I\_KA(min) ≤ 0.2 mA, stable with any capacitive load, 36 V | Checked (`docs/datasheets/` tla431) | Industrial-grade TL431 (no capacitor across it) |
 | Drivers | TTC004B / TTA004B (Toshiba), on the PCB (DEC-28) | hFE 140–280 at 0.1 A, Cob 12 pF (TTC) / 17 pF (TTA) typ, fT 100 MHz typ | Checked (`docs/datasheets/`); SOA at the standing current to verify | MJE15032 / MJE15033 dropped (slower rising edge, overshoot; Stage 4 round-2 report §5) |
+| Stage 4 small-signal parts (CR-24) | DMMT5401 (input pair) and DMMT5551 (mirror), matched duals; 2N5551 / 2N5401 (VAS, cascodes, current sources); 1N4148W (bias strings); C0G capacitors for the two-pole network (2 × 100 pF), Clead (3.3 pF) and input filter (2.7 nF); feedback resistor Rf 1 kΩ metal film ≥ 0.6 W | DMMT matching (hFE, V\_BE) | DMMT datasheet to add (simulated with MMDT models and an assumed 2 mV / 10 % mismatch) | — |
+| Thiele resistor | 4.7 Ω / 5 W non-inductive, across the 1.5 µH coil (MOD, CR-24; was 10 Ω) | Pulse rating for capacitive loads | To verify | — |
 
 Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B, IRFP240, IRFP9240. The MJE15032 / MJE15033 alternative driver pair (Rev. 0.3.5) is dropped (DEC-28). Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
 
@@ -778,7 +797,7 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | I²S mux + DAC + pad | Undesigned | New | SN74LVC157A, PCM5102A | — | I²S → K-SRC | — | 0 dBFS = 2.0 V RMS ± 0.5 dB at K-SRC | Initial |
 | Control (MCU) | Undesigned | New | STM32G071, drivers, headers | All interfaces | §10.4 | DEC-20, DEC-22, DEC-23 | Firmware test plan passed | Initial |
 | Display | Undesigned | New | TFT, backlight driver | DEC-16 | SPI | DEC-16, DEC-17 | Curve within ±1 dB of SPICE at band centres | Initial |
-| Stage 4 power amp | Partial (simulated, rounds 1–2; no measurement) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network (BD139 + TL431) and shared heatsink (CR-21), interfaces; input-pair degeneration (two options), 470 Ω mirror resistors, simple tail source, TTC004B/TTA004B drivers, ESP DC servo (CR-23) | Bias network parts (TL431, trimmer, select-on-test Rb), insulating pads, degeneration and mirror resistors, servo network | SMPS, DEC-26 | Buffer → speakers | F-04; compensation and R\_E (DEC-27); bias network (§8.1) | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
+| Stage 4 power amp | Designed (simulated, rounds 1–3; no measurement) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network and shared heatsink (CR-21), interfaces; input stage, drivers, DC servo (CR-23); two-pole compensation, R\_E 100 Ω, Rin = Rf = 1 kΩ, input filter, R10 2.2 kΩ, bias network on the MOSFET body with TLA431 and warm trim, Thiele 4.7 Ω, every value stated (CR-24) | Full Stage 4 parts list (§8, §11) | SMPS, DEC-26 | Buffer → speakers | Bench verification (Hardware Requirements §6.3, experiment 3); front-end DC at the Stage 4 input (HW-PA-005) | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
 | Stage 5 power supply | Linear superseded; SMPS proposal | Full design | LLC, flyback, filters, LDOs | DEC-01, DEC-19 | All rails | DEC-01, DEC-19, DEC-20 | §9.3 targets met; EMI pre-scan; safety review | Initial |
 | Mechanical / thermal | Proposal (thermal budget §8.1) | New | Shared heatsink ≤ 0.40 °C/W, 65 °C thermostat, chassis, antenna window | DEC-07, DEC-24 | Heatsink → main converter enable | Heatsink part, jack position | Heatsink ≤ 55 °C at idle, 35 °C ambient; cut-off trips at 65 °C ± 3 °C and restarts (HW-THM-003/005) | Initial |
 | Protection layer (speaker protection, over-current, DC, ESD) | Undesigned (removed in Rev. 0.4, CR-22) | Design from zero | — | DEC-26 | Stage 4 output, Zone D, PSU | All | Protection requirements written and verified | Initial |
