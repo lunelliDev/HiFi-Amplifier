@@ -40,6 +40,7 @@ cd simulations/stage4
 python run_studies.py                 # all studies; or name some: loop closed slew thd noise thermal servo
 python make_plots.py                  # extra figures from out/summary.json
 python run_round2.py                  # round 2 (vendor models): out/round2/summary.json, plots/round2/
+python run_round3.py loop thd ...      # round 3 (compensation, input filter, sweeps, final checks): out/round3/, plots/round3/
 ```
 
 Every option studied is a parameter of `cfg(...)` in `stage4/stage4.py` (`re`, `rm`, `rf`, `ri`, `bias`, `rde`, `coupling`, temperatures, ...).

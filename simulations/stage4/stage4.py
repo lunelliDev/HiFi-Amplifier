@@ -42,6 +42,12 @@ BASE = dict(
     tpc_c=100e-12, tpc_r=2200.0,   # two-pole: each of the two series capacitors, junction-to-ground resistor
     mis_vbe=0.0,         # dual-transistor mismatch: V_BE offset of the second half (via emitter area), V
     mis_hfe=0.0,         # dual-transistor mismatch: relative hFE excess of the second half (BF x (1 + mis_hfe))
+    rcfilt=False,        # Rev. 2.0 RC filter (22 ohm + 100 uF) feeding the input stage and VAS (HW-PA-001)
+    cload=0.0,           # capacitor across the speaker terminals (capacitive-load stability)
+    rth=10.0,            # Thiele network resistor across the 1.5 uH coil
+    drvprobe=False,      # 0 V sources in the driver collectors (driver current and dissipation)
+    buffer=None,         # source driving Stage 4: None = ideal source; "opa1612" = OPA1612 follower (output buffer)
+    vfe=17.0,            # front-end rails for the buffer model
 )
 
 # Servo op-amps for the behavioural OPAMP, measured from the TI models by simulations/model_check/check_models.py:
@@ -54,6 +60,15 @@ SERVO_OPS = {
     "OPA141":  dict(vos=0.996e-3, ib=2e-12, aol=10 ** (125.9 / 20), gbw=9.89e6, en=6.46e-9, vos_max=3.5e-3),
 }
 KT4 = 4 * 1.380649e-23 * 298.15
+
+# Output buffer of the front end (Hardware Specifications sec. 7.3: OPA1612 follower driving Stage 4 through 47 ohm).
+# "opa1612": TI's OPA1612 model on +/-vfe rails (includes its open-loop output impedance, so it shows how the buffer
+# reacts to the input filter capacitance); "opa1612_behav": behavioural OPAMP with the model's measured data.
+BUFFERS = {
+    "opa1612": lambda c: [f"VBP vbp 0 {c['vfe']}", f"VBN vbn 0 {-c['vfe']}", "XBUF bufin vin vbp vbn vin OPA161x"],
+    "opa1612_behav": lambda c: [f"XBUF bufin vin vin OPAMP PARAMS: vos=0.098m aol={10 ** (113.0 / 20):.6g} "
+                                f"gbw=57.65e6 ib=60n rn={(1.25e-9) ** 2 / KT4:.6g}"],
+}
 
 
 def model_variant(name, new, bf_scale):
@@ -102,11 +117,16 @@ def netlist(c, source, analysis):
     ac = {"vcc": "", "vee": ""}
     if c["rail_ac"]:
         ac[c["rail_ac"]] = " AC 1"
+    buf = []
+    if c["buffer"]:
+        # the front end's output buffer: the source drives the follower's input (node bufin); its output is vin
+        source = re.sub(r"^(\S+) vin ", r"\1 bufin ", source, count=1, flags=re.M)
+        buf = BUFFERS[c["buffer"]](c)
     lines = [f"* Stage 4 study", f".include {MODELS}/all.lib",
              f".options temp={tg:g} tnom=25 reltol=1e-5 abstol=1e-12 vntol=1e-7 itl1=500 itl4=200",
              f"VCC vcc 0 {c['vcc']}{ac['vcc']}", f"VEE vee 0 {-c['vcc']}{ac['vee']}",
              # input: buffer (47 ohm) -> optional coupling capacitor -> Rin -> stopper/low-pass -> LTP base
-             source,
+             source, *buf,
              f"Rsrc vin src {c['rsrc']}"]
     if c["coupling"] == "caps":
         lines += [f"Cin src ina {c['cin']}", f"Rin ina 0 {c['rin']}"]
@@ -117,6 +137,15 @@ def netlist(c, source, analysis):
     else:
         lines += ["Rst ina bin 1m"]
     T = c
+    # small-signal stages (input stage, mirror, VAS, current sources, diode strings) on the main rails or on the
+    # Rev. 2.0 RC-filtered rails (22 ohm + 100 uF per rail, HW-PA-001); drivers and MOSFETs always on the main rails
+    P, N = ("vccf", "veef") if c["rcfilt"] else ("vcc", "vee")
+    if c["rcfilt"]:
+        lines += ["RFP vcc vccf 22", "CFP vccf cfpx 100u", "RCFP cfpx 0 50m",
+                  "RFN veef vee 22", "CFN cfnx veef 100u", "RCFN cfnx 0 50m"]
+    DCP, DCN = ("dcp", "dcn") if c["drvprobe"] else ("vcc", "vee")
+    if c["drvprobe"]:
+        lines += ["VIDN vcc dcp 0", "VIDP dcn vee 0"]
     q3m, x3 = dual(c, D["ltp"], T["tair"])      # second half of the input-pair dual
     qm2m, xm2 = dual(c, D["mir"], T["tair"])    # second half of the mirror dual
     lines += x3 + xm2
@@ -127,26 +156,26 @@ def netlist(c, source, analysis):
                 f"R17 cz ovas {max(c['rz'], 1e-3):g}"]
     lines += [
         # upper diode string: VCC - D1 - D2 - alb - D3 - albc - R3 - 0
-        f"D1 vcc d1 {D['diode']} temp={T['tair']}", f"D2 d1 alb {D['diode']} temp={T['tair']}",
+        f"D1 {P} d1 {D['diode']} temp={T['tair']}", f"D2 d1 alb {D['diode']} temp={T['tair']}",
         f"D3 alb albc {D['diode']} temp={T['tair']}", "R3 albc 0 10k",
         # tail current source (R2 = 330 ohm) and input pair
-        "R2 vcc et 330",
+        f"R2 {P} et 330",
         *([f"QT tc alb et {D['tail']} temp={T['tair']}", f"QTC tail albc tc {D['ccsc']} temp={T['tair']}"]
           if c["tail_cascode"] else [f"QT tail alb et {D['tail']} temp={T['tair']}"]),
         f"VOS bin bin2 {c['vos_ltp']}",
         f"Q2 vas bin2 e2 {D['ltp']} temp={T['tair']}", f"RE2 e2 tail {re_}",
         f"Q3 mir fb e3 {q3m} temp={T['tair']}", f"RE3 e3 tail {re_}",
         # current mirror
-        *([f"QM1 vas mir em1 {D['mir']} temp={T['tair']}", f"RM1 em1 vee {rm}"] if not c["vos_mir"] else
-          [f"QM1 vas mir em1 {D['mir']} temp={T['tair']}", f"VMM em1 em1x {c['vos_mir']}", f"RM1 em1x vee {rm}"]),
-        f"QM2 mir mir em2 {qm2m} temp={T['tair']}", f"RM2 em2 vee {rm}",
+        *([f"QM1 vas mir em1 {D['mir']} temp={T['tair']}", f"RM1 em1 {N} {rm}"] if not c["vos_mir"] else
+          [f"QM1 vas mir em1 {D['mir']} temp={T['tair']}", f"VMM em1 em1x {c['vos_mir']}", f"RM1 em1x {N} {rm}"]),
+        f"QM2 mir mir em2 {qm2m} temp={T['tair']}", f"RM2 em2 {N} {rm}",
         # lower diode string for the VAS cascode base
         "R7 0 cb 10k", f"D6 cb d5 {D['diode']} temp={T['tair']}", f"D5 d5 d4 {D['diode']} temp={T['tair']}",
-        f"D4 d4 vee {D['diode']} temp={T['tair']}",
+        f"D4 d4 {N} {D['diode']} temp={T['tair']}",
         # VAS + cascode, current source + cascode
-        f"QV vc vas ev {D['vas']} temp={T['tair']}", "R4 ev vee 68",
+        f"QV vc vas ev {D['vas']} temp={T['tair']}", f"R4 ev {N} 68",
         f"QVC ovas cb vc {D['vasc']} temp={T['tair']}",
-        "R5 vcc eu 100", f"QU cu alb eu {D['ccs']} temp={T['tair']}",
+        f"R5 {P} eu 100", f"QU cu alb eu {D['ccs']} temp={T['tair']}",
         f"QUC top albc cu {D['ccsc']} temp={T['tair']}",
         # compensation (Miller C6 + R17, or two-pole)
         *comp,
@@ -159,8 +188,8 @@ def netlist(c, source, analysis):
         lines += [f"QB top bb ovas BD139 temp={T['tsense']}", f"R1B top bb {c['r1p']}", f"R2B bb ovas {c['r2p']}"]
     lines += [
         # drivers (MJE15032/33), R10, gate stoppers, MOSFETs, source resistors
-        f"QDN vcc top en {DN} temp={T['tdrv']}", f"RDE en ep {c['rde']}",
-        f"QDP vee ovas ep {DP} temp={T['tdrv']}",
+        f"QDN {DCP} top en {DN} temp={T['tdrv']}", f"RDE en ep {c['rde']}",
+        f"QDP {DCN} ovas ep {DP} temp={T['tdrv']}",
         "R11 en gn 220", "R12 ep gp 220",
         "VDN vcc dn 0", f"MN dn gn sn sn IRFP240 temp={T['tj']}", "R13 sn outs 0.33",
         "VDP vee dp 0", f"MP dp gp sp sp IRFP9240 temp={T['tj']}", "R14 sp outs 0.33",
@@ -168,10 +197,10 @@ def netlist(c, source, analysis):
         "R15 outs zb 10", "C2 zb 0 100n",
     ]
     if c["thiele"]:
-        lines += ["RTH outs spk 10", "LTH outs spk 1.5u"]
+        lines += [f"RTH outs spk {c['rth']:g}", "LTH outs spk 1.5u"]
     else:
         lines += ["VTH outs spk 0"]
-    lines += [f"RL spk 0 {c['rl']}"]
+    lines += [f"RL spk 0 {c['rl']}"] + ([f"CLOAD spk 0 {c['cload']}"] if c["cload"] else [])
     # feedback network (optionally broken by a series voltage source for loop-gain measurement)
     if c["loopinj"]:
         lines += ["VINJ fbtop outs DC 0 AC 1"]
@@ -193,13 +222,15 @@ def netlist(c, source, analysis):
         # full vendor model (pins IN+ IN- VCC VEE OUT); does not converge inside the amplifier (kept for later work)
         return [f"VSVP svvp 0 {c['vservo']}", f"VSVN svvn 0 {-c['vservo']}", f"VSVOS {inp} svip {c['vos_servo']}",
                 f"XSV svip {inn} svvp svvn sv {c['servo_op']}"]
+    # The servo senses the output at fbtop, after the loop-break source VINJ (0 V in normal runs), so a loop-gain
+    # measurement opens the servo's loop together with the main feedback loop (round 3 onward; same results otherwise).
     if c["coupling"] == "servo_esp":
         # ESP non-inverting integrator, injected at the feedback node
-        lines += ["RS5 outs svp 2.2Meg", "CS3 svp 0 100n", "RS6 svn 0 2.2Meg", "CS2 sv svn 100n",
+        lines += ["RS5 fbtop svp 2.2Meg", "CS3 svp 0 100n", "RS6 svn 0 2.2Meg", "CS2 sv svn 100n",
                   *servo_amp("svp", "svn"), f"RINJ sv fb {c['rinj']}"]
     elif c["coupling"] == "servo_rev2":
         # Rev. 2.0 text: inverting integrator (1 Meg, 1 uF) injected at the inverting input
-        lines += ["RS outs svn 1Meg", "CS sv svn 1u",
+        lines += ["RS fbtop svn 1Meg", "CS sv svn 1u",
                   *servo_amp("0", "svn"), f"RINJ sv fb {c['rinj']}"]
     lines += [analysis, ".end"]
     return "\n".join(lines)
