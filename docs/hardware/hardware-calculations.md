@@ -1,12 +1,12 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.5
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.51
 
-Nov 8, 2026 · @Cristian Camilo Osorio Mesa
+Nov 9, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.5* (what) and *Hardware Specifications Rev. 0.5.5* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51* (what) and *Hardware Specifications Rev. 0.5.51* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.51** (CR-25): new §13 with the Stage 4 speaker-protection figures: DC-detector filter, music margin and trip times, load on the amplifier, rail-threshold tolerances, switching timing and supply power.
 
 **Changes in Rev. 0.5.5** (CR-23, CR-24; numbered with the Hardware Requirements and Specifications): §5.2 recomputed for the Stage 4 gain of 20.12 and the 0.40 dB divider at its 1 kΩ input. §9 reworked for the bias network as designed: BD139 on the MOSFET body with multiplication ≈ 5.4 (hand estimate ≈ 6; set by simulation), TLA431 data in place of the SLKOR TL431, Rb list 3.3–10 kΩ, R10 2.2 kΩ, warm trim; drivers TTC004B / TTA004B only. New §12: Stage 4 circuit values (input stage, crossover, two-pole compensation, slew rate, input network and feedback, input filter, supply filter, DC servo, drivers and R10, Thiele network, mirror headroom). §3 gives the simulated slew rates.
 
@@ -507,3 +509,60 @@ Two capacitors C1 = C2 = 100 pF in series between the VAS input and output, with
 
 - VAS input (mirror output): V\_EE + V\_BE + I\_VAS · 68 Ω ≈ 0.65 + 0.44 ≈ **1.1 V** above the negative rail.
 - Mirror base: V\_EE + 1 mA · R\_M + V\_BE: 0.47 + 0.65 ≈ **1.12 V** at R\_M = 470 Ω, so the output transistor works at V\_CB ≈ 0; with R\_M ≈ 1 kΩ its base rises to ≈ 1.65 V and it saturates (SIM, round 2: 0.12 V across it). **R\_M ≤ ≈ 500 Ω** with this VAS.
+
+## 13. Stage 4 speaker protection (CR-25, Spec §8.2)
+
+### 13.1 DC detector (HW-PROT-002)
+
+A single-pole low-pass on each output, R = 100 kΩ, C = 2.2 µF (film), then a window comparator at ±V\_th = ±1.5 V.
+
+- τ = R · C = 0.22 s; corner f\_c = 1 / (2π · τ) = **0.72 Hz**.
+- **Music must not trip it.** A tone at frequency f reaches the comparator reduced by |H| = 1 / √(1 + (f / f\_c)²). The worst rated case is full swing at the lowest frequency, 21 V peak at 20 Hz:
+
+| Tone (21 V peak) | \|H\| | At the comparator | Margin to 1.5 V |
+| --- | --- | --- | --- |
+| 20 Hz | 0.0361 | **0.76 V** | **49 %** |
+| 30 Hz | 0.0241 | 0.51 V | 66 % |
+| 50 Hz | 0.0145 | 0.30 V | 80 % |
+
+- **A fault must trip it fast.** For an output stuck at V\_f, the filter output rises as V\_f · (1 − e^(−t/τ)), so the trip time is t = −τ · ln(1 − V\_th / V\_f):
+
+| DC fault V\_f | 28 V | 20 V | 10 V | 5 V | 3 V | 2 V |
+| --- | --- | --- | --- | --- | --- | --- |
+| Trip time | **12 ms** | 17 ms | 36 ms | 79 ms | 0.15 s | 0.31 s |
+| Power in 8 Ω meanwhile | 98 W | 50 W | 12.5 W | 3.1 W | 1.1 W | 0.5 W |
+
+HW-PROT-002 asks ≤ 20 ms at ±28 V: met. DC that never trips it (≤ 1.5 V) puts at most 1.5² / 8 = **0.28 W** into 8 Ω (0.56 W into 4 Ω), harmless to any driver.
+- **Load on the amplifier:** the resistor comes first, so the filter draws at most 21 V / 100 kΩ = **0.21 mA**, about 1 / 8 000 of the 1.6 A speaker current at 10 W / 8 Ω; the Zobel network already draws up to ≈ 2 A at high frequencies.
+- The filter is tapped on the amplifier side of the switch, so it watches the output during the power-on delay and after a trip.
+
+### 13.2 Rail thresholds (HW-PROT-001, HW-PROT-003, HW-PSU-021)
+
+Each rail is divided down to a 2.5 V reference (divider ratio k = 2.5 / 27 = 0.093) and compared.
+
+- **Tolerance of the 27 V connect threshold:** the divider's ratio error is ≈ (1 − k) × (sum of the two resistors' tolerances); the reference adds its own.
+
+| Divider resistors | Reference | Threshold, worst case | Statistical (RSS) |
+| --- | --- | --- | --- |
+| 1 % | 0.5 % | 27 V ± 0.63 V | ± 0.37 V |
+| **0.1 %** | **0.5 %** | **27 V ± 0.18 V** | **± 0.14 V** |
+
+- The rails sit at 28 V ± 0.5 V (HW-PSU-021), so their low end is 27.5 V. With 1 % resistors the threshold could reach 27.63 V and the amplifier might never connect; **0.1 % resistors** keep it at ≤ 27.18 V.
+- **24 V disconnect:** the lowest legitimate rail is 27.5 V − 1 V of droop at current peaks (HW-PSU-001) = 26.5 V, so 2.5 V above the disconnect level; tolerance there is not critical.
+
+### 13.3 Switching timing (HW-PROT-001, HW-PROT-005)
+
+- **Connect:** the relay closes 3 s after both rails reach 27 V. Relay bounce typically settles within 10 ms, so the MOSFET switch turns on 50 ms later and the relay contacts never carry current while they move.
+- **Disconnect:** the MOSFET switch turns off in < 1 ms (active gate discharge) and breaks the current. The relay opens 30 ms later, with no current through it.
+- **Detection plus switching on a ±28 V fault:** ≈ 12 ms + < 1 ms ≈ 13 ms, during which the voice coil receives ≈ 98 W × 13 ms ≈ 1.3 J, far below what a voice coil absorbs in its thermal time constant (seconds).
+
+### 13.4 Supply (HW-PROT-006, HW-PSU-014)
+
+| Consumer (12 V auxiliary line) | Current | Power |
+| --- | --- | --- |
+| Relay coils, 2 × ≈ 0.45 W | 2 × 37.5 mA | 0.90 W |
+| Photovoltaic-driver LEDs, 2 × ≈ 10 mA | 20 mA | 0.24 W |
+| Detector (comparators, reference, dividers, latch) | ≈ 5 mA | 0.06 W |
+| **Total while connected** | **≈ 100 mA** | **≈ 1.2 W** |
+
+Nothing is drawn while the speakers are disconnected or the product is off. For scale, the Class A idle dissipation is ≈ 50 W for both channels (§8.2).

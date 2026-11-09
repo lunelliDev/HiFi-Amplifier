@@ -1,14 +1,14 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.5
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.51
 
-Nov 8, 2026 · @Cristian Camilo Osorio Mesa
+Nov 9, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.5*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.5 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.5 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.51 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,11 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.51** (CR-25, Stage 4 speaker protection):
+
+- New §8.2: discrete detector and hybrid switch (DPDT relay with contacts in series + MOSFET switch) per channel, with relay-only and MOSFET-only build options; 3 s power-on delay from both rails ≥ 27 V (0.1 % dividers); DC detection at ±1.5 V (100 kΩ + 2.2 µF, τ = 0.22 s), latched; disconnection below 24 V with automatic reconnection; MOSFET off < 1 ms then relay 30 ms later; both channels together; auxiliary 12 V supply, normally open; status lines SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R.
+- §8 table, §9.1 (+12 V auxiliary line), §10.1, §10.2 and §10.6 (GPIO 46 → 49), §11 and §12 updated. The remaining Stage 4 protection items are listed in §8.2 for the next issues. Firmware documents unchanged (the three status inputs are a pending follow-up).
 
 **Changes in Rev. 0.5.5** (CR-24, Stage 4 design completed from simulation round 3; the round's recommendations taken as decisions):
 
@@ -474,6 +479,7 @@ Stage 4 keeps the topology of Rev. 2.0 §4 (CONF): Lin topology with a different
 | Output stage | IRFP240 / IRFP9240 (Rev. 2.0), 220 Ω gate stoppers, 0.33 Ω / 5 W non-inductive source resistors | REQ-02 … REQ-04 |
 | Output networks (MOD, CR-24) | Zobel 10 Ω / 2 W + 100 nF / 100 V film to ground (Rev. 2.0). Thiele: 1.5 µH ∥ **4.7 Ω / 5 W** (Rev. 2.0: 10 Ω): with 10 Ω a capacitive load (open ∥ 2.2 µF) still rings ±425 mV 100–150 µs after a step; 4.7 Ω cuts that to ±28 mV, keeps ≥ 59° of phase margin into every load and does not change distortion | REQ-07 |
 | Thermal | Shared heatsink for both channels; 65 °C normally-closed thermostat in the main converter's enable line switches off ±V\_PA (§8.1). MCU status and speaker behaviour on a trip are part of the protection redesign (DEC-26) | HW-PA-003, HW-THM-001 … 006, DEC-26 |
+| Speaker protection (NEW, CR-25) | Discrete detector and hybrid relay + MOSFET switch per channel: 3 s power-on delay from both rails ≥ 27 V, DC detection at ±1.5 V (latched), disconnection below 24 V, status to the MCU (§8.2) | HW-PROT-001 … 007 |
 | Operating point | Rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel. Simulated clipping (ideal ±28 V rails): 1 % THD at 21.3 V peak / 28.4 W into 8 Ω, 4.5 dB above 10 W; into 4 Ω 0.91 % THD at 20.0 V peak / 50.2 W, ≈ 4.0 dB above 20 W (RISK-06) | REQ-02 … REQ-04, DEC-04 |
 | Performance (simulated, Stage 4 Simulation Report, Round 3, §10) | THD 0.00005 % (1 kHz) and 0.0032 % (20 kHz) at 10 W / 8 Ω; 0.00007 % at 20 W / 4 Ω; SMPTE IMD 0.0004 %; CCIF 0.00001 %; noise of the output buffer + Stage 4 7.9 µV(A); slew rate +43 / −59 V/µs with the input filter bypassed, +36 / −39 V/µs with it; −3 dB at 0.0725 Hz and 219 kHz (8 Ω), 182 kHz (4 Ω), no peaking. Measured at the speaker terminals per Hardware Requirements §4.9 | REQ-05 … REQ-07, REQ-11, HW-DIST-001 … 005, HW-SYS-003 |
 
@@ -554,6 +560,45 @@ V\_bias ≈ 10 V (simulated, typical parts) = V\_T (BD139 multiplier, ≈ 3.5 V,
 4. Close the case, idle both channels for 30 min in a room near 25 °C, then re-trim to 450 mA (149 mV).
 5. Check: 405–495 mA after a cold start and at equilibrium (HW-THM-006).
 
+### 8.2 Stage 4 speaker protection (CR-25)
+
+Every Stage 4 output reaches its speaker terminal through a protection switch commanded by a discrete detector (HW-PROT-001 … 007). The protection is hardware-only (FW-SCOPE-004); the MCU only reads its status. Derivations in Hardware Design Calculations §13.
+
+```
+ Stage 4 output ─ Zobel / Thiele ─┬─[ MOSFET switch ]─[ relay, 2 contacts in series ]─── speaker terminal (+)
+                                  │      (EN_SW)             (EN_RLY)
+                                  │
+                                  └─ 100 kΩ ─┬─ window comparator ±1.5 V ─┐
+                                            2.2 µF film                    ├─ detector logic ─ EN_SW, EN_RLY
+ +V_PA, −V_PA ─ dividers ─ comparators 27 V (connect) / 24 V (disconnect) ─┘        │
+                                                                           SPK_ON, SPK_FAULT_L, SPK_FAULT_R → MCU
+```
+
+**Switch (per channel).** A hybrid: a DPDT relay with both contacts in series (double gap) and a MOSFET switch (two N-MOSFETs source to source, photovoltaic gate driver, active gate discharge) in series with it, between the Thiele network and the speaker terminal. The relay gives galvanic isolation when off (HW-PROT-005); the MOSFET switch makes and breaks the current, so the relay always switches with no current and a DC fault is interrupted without arcing. Ordinary silver-alloy relay contacts suffice.
+
+**Build options.** The layout lets the switch be built three ways without redesign:
+
+| Build | Fitted | Bypass link fitted | Detector outputs used |
+| --- | --- | --- | --- |
+| **Hybrid (specified)** | Relay + MOSFET switch | None | EN\_RLY, EN\_SW |
+| Relay only (two contacts in series) | Relay | Across the MOSFET-switch footprint | EN\_RLY |
+| MOSFET only (no galvanic isolation) | MOSFET switch | Across the relay footprint | EN\_SW |
+
+**Detector and timing.**
+
+| Function | Specification | Req. |
+| --- | --- | --- |
+| Power-on delay | Starts when both ±V\_PA are ≥ 27 V (magnitude); after **3 s** the relay closes, the MOSFET switch turns on **50 ms** later | HW-PROT-001 |
+| DC detection | Per channel: single-pole low-pass on the amplifier side of the switch, **100 kΩ + 2.2 µF film** (τ = 0.22 s, corner 0.72 Hz), then a window comparator at **±1.5 V**. Full-power 20 Hz leaves 0.76 V peak (no trip, 49 % margin); a ±28 V fault trips in ≈ 12 ms, a 3 V fault in ≈ 0.15 s. Load on the amplifier ≤ 0.21 mA | HW-PROT-002 |
+| Rail monitoring | Per rail: connect only at ≥ **27 V**, disconnect below **24 V** (hysteresis); **0.1 % divider resistors** and a 0.5 % reference (≤ ±0.18 V at 27 V worst case; with 1 % resistors the threshold could reach 27.6 V, above the 27.5 V low end of the rails). Covers mains loss, the 65 °C cut-off, a converter fault and the loss of one rail | HW-PROT-003, HW-PSU-021 |
+| Disconnection order | MOSFET switch off in **< 1 ms**, relay open **30 ms** later | HW-PROT-005 |
+| After a trip | **DC fault:** latched, both channels disconnected, until a full power cycle (the detector's supply goes away); hardware reset only. **Under-voltage:** automatic reconnection through the 3 s delay | HW-PROT-004 |
+| Channels | Detection per channel; any trip disconnects **both** channels | HW-PROT-002 |
+| Supply | Auxiliary supply (stays on while ±V\_PA is off); relay coils on a **12 V** line; normally-open switching, so an unpowered detector leaves the speakers disconnected; ≈ 1.0–1.2 W while connected (two ≈ 0.45 W coils, photovoltaic-driver LEDs, detector) | HW-PROT-006, HW-PSU-014 |
+| Status to the MCU | Open-drain, pulled up to 3.3 V on the MCU side: **SPK\_ON** (high = connected), **SPK\_FAULT\_L**, **SPK\_FAULT\_R** (low = DC fault latched on that channel; a broken line reads as a fault). Read-only | HW-PROT-007 |
+
+**Stage 4 protection items still under review** (CR-25 list): output over-current and short circuit, MOSFET gate–source clamp, rail fuses, confirmation of the 65 °C cut-off, the bias fail-safe and the output body diodes, an idle-current measurement point, servo input over-voltage, and ESD/RF protection of the speaker terminals.
+
 ## 9. Power supply — low-noise switching proposal
 
 The linear toroidal supply is replaced by two isolated converters: a **resonant LLC half-bridge** for the power-amplifier rails and a small **auxiliary flyback** for the analog and digital rails, followed by LC filtering and ultra-low-noise linear post-regulators. This is a proposal only: nothing has been built, simulated or validated, and an offline SMPS needs qualified mains-safety review (DEC-01).
@@ -565,6 +610,7 @@ The linear toroidal supply is replaced by two isolated converters: a **resonant 
 | ±V\_PA | Stage 4, both channels | ±28 V nominal (see §9.6) | 2.0 A average per rail at rated 20 W into 4 Ω, both channels; 10 A peak per rail at full swing | ≈ 113 W + idle |
 | — idle | Class A bias | — | 0.45 A per channel (DEC-04) | ≈ 50 W |
 | ±20 V → ±17 V | Front-end op-amps, servos, jack gain stage | LDO | ≤ 150 mA per rail | ≈ 6 W |
+| +12 V (auxiliary) | Speaker-protection relays and detector (§8.2); stays on while ±V\_PA is off | Regulated | ≈ 100 mA | ≈ 1.2 W |
 | +6.5 V → 3.3 / 3.8 V | MCU, display, IS2083BM, CS8416, DAC, relays, LEDs | LDOs | ≤ 0.6 A | ≈ 4 W |
 | **Total** |  |  |  | **≈ 175 W** at rated power (idle counted on top, conservative) |
 
@@ -629,7 +675,7 @@ One STM32G0-series microcontroller in Zone D coordinates source selection, EQ ro
 
 | Criterion | Need | Fit |
 | --- | --- | --- |
-| GPIO | 46 (§10.6) | ≈ 59 I/O in LQFP64, ≈ 13 spare |
+| GPIO | 49 (§10.6) | ≈ 59 I/O in LQFP64, ≈ 10 spare |
 | Peripherals | SPI, I²C, 2 × UART, 12-bit ADC, timers, IWDG | Present |
 | Processing | 13 peaking bands × 64 points ≤ 10 times/s, fixed point (no FPU) | Adequate (firmware resource estimate) |
 | Display | SPI write ≤ 10 MHz, no frame buffer | Adequate |
@@ -648,6 +694,7 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 | 19 EQ sense gangs | Essential for the display | Ratiometric dividers → RC → 3 × 8:1 mux → ADC |
 | ±17 V, 3.3 V rails | Essential | Dividers → ADC |
 | ±V\_PA | Optional (DEC-20) | High-ratio dividers or power-good comparator |
+| Speaker protection: SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R (CR-25) | Display only (read-only; protection is hardware) | 3 GPIO, open-drain from the detector, pull-ups to 3.3 V |
 | PSU power-good | Optional (DEC-20) | Opto → GPIO |
 | IS2083BM status, CS8416 lock/error | Essential | UART events; I²C + interrupt |
 | Jack-insertion detect, mains, current, humidity, microphones | Not needed | Not fitted |
@@ -719,8 +766,9 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | Analog mux address (3) + ADC inputs (3) | 6 |
 | LEDs | 4 |
 | PSU power-good (optional, DEC-20) | 1 |
+| Speaker-protection status (SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R) | 3 |
 | SWD + console UART | 4 |
-| **Total** | **46** |
+| **Total** | **49** |
 
 ### 10.7 Component-level compliance (CR-14)
 
@@ -773,6 +821,9 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Drivers | TTC004B / TTA004B (Toshiba), on the PCB (DEC-28) | hFE 140–280 at 0.1 A, Cob 12 pF (TTC) / 17 pF (TTA) typ, fT 100 MHz typ | Checked (`docs/datasheets/`); SOA at the standing current to verify | MJE15032 / MJE15033 dropped (slower rising edge, overshoot; Stage 4 round-2 report §5) |
 | Stage 4 small-signal parts (CR-24) | DMMT5401 (input pair) and DMMT5551 (mirror), matched duals; 2N5551 / 2N5401 (VAS, cascodes, current sources); 1N4148W (bias strings); C0G capacitors for the two-pole network (2 × 100 pF), Clead (3.3 pF) and input filter (2.7 nF); feedback resistor Rf 1 kΩ metal film ≥ 0.6 W | DMMT matching (hFE, V\_BE) | DMMT datasheet to add (simulated with MMDT models and an assumed 2 mV / 10 % mismatch) | — |
 | Thiele resistor | 4.7 Ω / 5 W non-inductive, across the 1.5 µH coil (MOD, CR-24; was 10 Ω) | Pulse rating for capacitive loads | To verify | — |
+| Speaker-protection relay (CR-25) | DPDT, 12 V coil (≈ 0.45 W), silver-alloy contacts, ≥ 5 A carry, both contacts in series per channel; one per channel | Switches without current in the hybrid build; DC breaking rating checked if the relay-only build is used | To select | — |
+| Speaker-protection MOSFET switch (CR-25) | Two N-MOSFETs per channel, source to source, ≥ 100 V, low R\_DS(on) (≈ 10–20 mΩ), pulse rating for fault currents; photovoltaic gate driver with active discharge | Off in < 1 ms; withstand the fault current until switch-off | To select | — |
+| Speaker-protection detector (CR-25) | Dual comparators (LM393 class), 0.5 % reference, 0.1 % rail-divider resistors, 2.2 µF film capacitors | — | To select | — |
 
 Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B, IRFP240, IRFP9240. The MJE15032 / MJE15033 alternative driver pair (Rev. 0.3.5) is dropped (DEC-28). Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
 
@@ -800,6 +851,6 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | Stage 4 power amp | Designed (simulated, rounds 1–3; no measurement) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network and shared heatsink (CR-21), interfaces; input stage, drivers, DC servo (CR-23); two-pole compensation, R\_E 100 Ω, Rin = Rf = 1 kΩ, input filter, R10 2.2 kΩ, bias network on the MOSFET body with TLA431 and warm trim, Thiele 4.7 Ω, every value stated (CR-24) | Full Stage 4 parts list (§8, §11) | SMPS, DEC-26 | Buffer → speakers | Bench verification (Hardware Requirements §6.3, experiment 3); front-end DC at the Stage 4 input (HW-PA-005) | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
 | Stage 5 power supply | Linear superseded; SMPS proposal | Full design | LLC, flyback, filters, LDOs | DEC-01, DEC-19 | All rails | DEC-01, DEC-19, DEC-20 | §9.3 targets met; EMI pre-scan; safety review | Initial |
 | Mechanical / thermal | Proposal (thermal budget §8.1) | New | Shared heatsink ≤ 0.40 °C/W, 65 °C thermostat, chassis, antenna window | DEC-07, DEC-24 | Heatsink → main converter enable | Heatsink part, jack position | Heatsink ≤ 55 °C at idle, 35 °C ambient; cut-off trips at 65 °C ± 3 °C and restarts (HW-THM-003/005) | Initial |
-| Protection layer (speaker protection, over-current, DC, ESD) | Undesigned (removed in Rev. 0.4, CR-22) | Design from zero | — | DEC-26 | Stage 4 output, Zone D, PSU | All | Protection requirements written and verified | Initial |
+| Protection layer (speaker protection, over-current, DC, ESD) | Stage 4 speaker protection designed (CR-25, §8.2); the rest undesigned (removed in Rev. 0.4, CR-22) | Design from zero | — | DEC-26 | Stage 4 output, Zone D, PSU | All | Protection requirements written and verified | Initial |
 | Dynamic limiter | Postponed | — | — | — | — | — | — | Future |
 | Automatic digital EQ | Documentation only | — | DSP, ADC, microphone path | §4.6 | I²S insertion point | All | — | Future |
