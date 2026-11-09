@@ -25,3 +25,14 @@ simulations/*/out/
 simulations/*/plots/
 simulations/qucs/
 __pycache__/
+
+# Manufacturers' SPICE models: licence terms forbid redistribution (simulations/models/README.md).
+# Everything in simulations/models/ is ignored except our own files below.
+simulations/models/*
+!simulations/models/all.lib
+!simulations/models/transistors.lib
+!simulations/models/diodes.lib
+!simulations/models/mosfets.lib
+!simulations/models/behavioural.lib
+!simulations/models/build_vendor_libs.py
+!simulations/models/README.md

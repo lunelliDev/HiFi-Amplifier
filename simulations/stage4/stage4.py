@@ -28,15 +28,83 @@ BASE = dict(
     vos_ltp=0.0, vos_servo=0.0, vin_dc=0.0,
     ths=25.0, tj=25.0, tsense=25.0, tair=25.0, tdrv=25.0,
     loopinj=False,
+    devices="proto",     # small-signal transistors: "proto" (BC546A/BC556A, round 1) or "vendor" (round 2)
+    drivers="mje",       # "mje" (MJE15032/33) or "ttc" (TTC004B/TTA004B)
+    servo_op="behav",    # servo op-amp: "behav" (behavioural, round 1) or a vendor subcircuit name (OPAx134, ...)
+    vservo=17.0,         # servo op-amp supply (front-end rails +/-17 V) for vendor op-amp models
+    tl431="behav",       # "behav" (behavioural, round 1) or "ti" (TI macromodel tl431.mod)
+    tail_cascode=False,  # cascode PNP on the input-pair tail source (base on the albc diode node, like QUC)
+    vos_mir=0.0,         # mirror V_BE mismatch (series source in QM1's emitter); MMDT duals are not matched
+    rail_ac=None,        # "vcc" or "vee": AC 1 V on that rail (PSRR)
+    tglobal=None,        # circuit temperature for parts without an instance temp (TL431 model); None = 25 C
+    comp="miller",       # "miller": Cc (C6) + Rz (R17); "tpc": two-pole, C6 split into two caps, junction to ground
+    cc=47e-12, rz=330.0, # Miller capacitor and RHP-zero nulling resistor
+    tpc_c=100e-12, tpc_r=2200.0,   # two-pole: each of the two series capacitors, junction-to-ground resistor
+    mis_vbe=0.0,         # dual-transistor mismatch: V_BE offset of the second half (via emitter area), V
+    mis_hfe=0.0,         # dual-transistor mismatch: relative hFE excess of the second half (BF x (1 + mis_hfe))
 )
+
+# Servo op-amps for the behavioural OPAMP, measured from the TI models by simulations/model_check/check_models.py:
+# Vos (model, typical), |Ib|, Aol at 1 Hz, open-loop unity-gain frequency, en at 1 kHz -> rn = en^2 / 4kT (25 C).
+# vos_max: datasheet maximum (None = datasheet not in docs/datasheets).
+SERVO_OPS = {
+    "behav":   dict(vos=0.0, ib=0.0, aol=1e5, gbw=30.0292e6, en=0.0, vos_max=None),
+    "OPA134":  dict(vos=0.496e-3, ib=5e-12, aol=10 ** (123.9 / 20), gbw=7.75e6, en=8.38e-9, vos_max=None),
+    "TL071H":  dict(vos=-2.384e-3, ib=1e-12, aol=10 ** (131.0 / 20), gbw=6.12e6, en=37.36e-9, vos_max=4e-3),
+    "OPA141":  dict(vos=0.996e-3, ib=2e-12, aol=10 ** (125.9 / 20), gbw=9.89e6, en=6.46e-9, vos_max=3.5e-3),
+}
+KT4 = 4 * 1.380649e-23 * 298.15
+
+
+def model_variant(name, new, bf_scale):
+    """Copy of a model card from bjt_vendor.lib with BF scaled (hFE mismatch of one half of a dual)."""
+    txt = open(os.path.join(MODELS, "bjt_vendor.lib")).read().split("\n")
+    i = next(k for k, l in enumerate(txt) if re.match(r"\.model\s+" + name + r"\b", l, re.I))
+    blk = [txt[i]]
+    for l in txt[i + 1:]:
+        if not l.lstrip().startswith("+"):
+            break
+        blk.append(l.lstrip()[1:])
+    card = " ".join(blk)
+    card = re.sub(r"(?i)(\.model\s+)" + name, r"\g<1>" + new, card)
+    card = re.sub(r"(?i)\bBF\s*=\s*([0-9.eE+-]+)", lambda m: f"BF={float(m.group(1)) * bf_scale:.6g}", card)
+    return card
+
+
+def dual(c, model, T):
+    """Instance suffix and extra model card for the second half of a dual (mismatch options)."""
+    extra, mname = [], model
+    if c["mis_hfe"]:
+        mname = model + "_B"
+        extra = [model_variant(model, mname, 1 + c["mis_hfe"])]
+    area = np.exp(c["mis_vbe"] / (8.617333e-5 * (T + 273.15))) if c["mis_vbe"] else None
+    return mname + (f" area={area:.6g}" if area else ""), extra
+
+# Transistor model for each position. Round 2 (designer's assignment): dual transistors only for the input pair
+# (MMDT5401) and its active-load mirror (MMDT5551); the VAS, its cascode, its current source and that source's cascode
+# are 2N5551/2N5401. The tail source is not named; it is taken as a 2N5401 like the VAS current source, whose diode
+# reference it shares (assumption). The MMDT duals carry no matching specification (the DMMT parts do).
+DEVICES = {
+    "proto": dict(tail="BC556A", ltp="BC556A", mir="BC546A", vas="BC546A", vasc="BC546A", ccs="BC556A", ccsc="BC556A",
+                  diode="D1N4148"),
+    "vendor": dict(tail="2N5401", ltp="MMDT5401", mir="MMDT5551", vas="2N5551", vasc="2N5551", ccs="2N5401",
+                   ccsc="2N5401", diode="1N4148W"),
+}
+# Round 1 used MJE15032/MJE15033 from transistors.lib; Qmje15032/Qmje15033 are the onsemi files (same parameters).
+DRIVERS = {"mje": ("MJE15032", "MJE15033"), "mje_vendor": ("Qmje15032", "Qmje15033"), "ttc": ("TTC004B", "TTA004B")}
 
 
 def netlist(c, source, analysis):
     """Return the netlist text for configuration c, input source line and analysis/control text."""
     re_ = max(c["re"], 1e-3); rm = max(c["rm"], 1e-3)
+    D = DEVICES[c["devices"]]; DN, DP = DRIVERS[c["drivers"]]
+    tg = 25 if c["tglobal"] is None else c["tglobal"]
+    ac = {"vcc": "", "vee": ""}
+    if c["rail_ac"]:
+        ac[c["rail_ac"]] = " AC 1"
     lines = [f"* Stage 4 study", f".include {MODELS}/all.lib",
-             ".options temp=25 tnom=25 reltol=1e-5 abstol=1e-12 vntol=1e-7 itl1=500 itl4=200",
-             f"VCC vcc 0 {c['vcc']}", f"VEE vee 0 {-c['vcc']}",
+             f".options temp={tg:g} tnom=25 reltol=1e-5 abstol=1e-12 vntol=1e-7 itl1=500 itl4=200",
+             f"VCC vcc 0 {c['vcc']}{ac['vcc']}", f"VEE vee 0 {-c['vcc']}{ac['vee']}",
              # input: buffer (47 ohm) -> optional coupling capacitor -> Rin -> stopper/low-pass -> LTP base
              source,
              f"Rsrc vin src {c['rsrc']}"]
@@ -49,38 +117,50 @@ def netlist(c, source, analysis):
     else:
         lines += ["Rst ina bin 1m"]
     T = c
+    q3m, x3 = dual(c, D["ltp"], T["tair"])      # second half of the input-pair dual
+    qm2m, xm2 = dual(c, D["mir"], T["tair"])    # second half of the mirror dual
+    lines += x3 + xm2
+    if c["comp"] == "miller":
+        comp = [f"C6 vas cz {c['cc']:g}", f"R17 cz ovas {max(c['rz'], 1e-3):g}"]
+    else:   # two-pole: VAS base - C6 - tpj - C6B - cz - R17 - VAS output, RTP from tpj to ground
+        comp = [f"C6 vas tpj {c['tpc_c']:g}", f"RTP tpj 0 {c['tpc_r']:g}", f"C6B tpj cz {c['tpc_c']:g}",
+                f"R17 cz ovas {max(c['rz'], 1e-3):g}"]
     lines += [
         # upper diode string: VCC - D1 - D2 - alb - D3 - albc - R3 - 0
-        f"D1 vcc d1 D1N4148 temp={T['tair']}", f"D2 d1 alb D1N4148 temp={T['tair']}",
-        f"D3 alb albc D1N4148 temp={T['tair']}", "R3 albc 0 10k",
+        f"D1 vcc d1 {D['diode']} temp={T['tair']}", f"D2 d1 alb {D['diode']} temp={T['tair']}",
+        f"D3 alb albc {D['diode']} temp={T['tair']}", "R3 albc 0 10k",
         # tail current source (R2 = 330 ohm) and input pair
-        "R2 vcc et 330", f"QT tail alb et BC556A temp={T['tair']}",
+        "R2 vcc et 330",
+        *([f"QT tc alb et {D['tail']} temp={T['tair']}", f"QTC tail albc tc {D['ccsc']} temp={T['tair']}"]
+          if c["tail_cascode"] else [f"QT tail alb et {D['tail']} temp={T['tair']}"]),
         f"VOS bin bin2 {c['vos_ltp']}",
-        f"Q2 vas bin2 e2 BC556A temp={T['tair']}", f"RE2 e2 tail {re_}",
-        f"Q3 mir fb e3 BC556A temp={T['tair']}", f"RE3 e3 tail {re_}",
+        f"Q2 vas bin2 e2 {D['ltp']} temp={T['tair']}", f"RE2 e2 tail {re_}",
+        f"Q3 mir fb e3 {q3m} temp={T['tair']}", f"RE3 e3 tail {re_}",
         # current mirror
-        f"QM1 vas mir em1 BC546A temp={T['tair']}", f"RM1 em1 vee {rm}",
-        f"QM2 mir mir em2 BC546A temp={T['tair']}", f"RM2 em2 vee {rm}",
+        *([f"QM1 vas mir em1 {D['mir']} temp={T['tair']}", f"RM1 em1 vee {rm}"] if not c["vos_mir"] else
+          [f"QM1 vas mir em1 {D['mir']} temp={T['tair']}", f"VMM em1 em1x {c['vos_mir']}", f"RM1 em1x vee {rm}"]),
+        f"QM2 mir mir em2 {qm2m} temp={T['tair']}", f"RM2 em2 vee {rm}",
         # lower diode string for the VAS cascode base
-        "R7 0 cb 10k", f"D6 cb d5 D1N4148 temp={T['tair']}", f"D5 d5 d4 D1N4148 temp={T['tair']}",
-        f"D4 d4 vee D1N4148 temp={T['tair']}",
+        "R7 0 cb 10k", f"D6 cb d5 {D['diode']} temp={T['tair']}", f"D5 d5 d4 {D['diode']} temp={T['tair']}",
+        f"D4 d4 vee {D['diode']} temp={T['tair']}",
         # VAS + cascode, current source + cascode
-        f"QV vc vas ev BC546A temp={T['tair']}", "R4 ev vee 68",
-        f"QVC ovas cb vc BC546A temp={T['tair']}",
-        "R5 vcc eu 100", f"QU cu alb eu BC556A temp={T['tair']}",
-        f"QUC top albc cu BC556A temp={T['tair']}",
-        # Miller compensation (C6 + R17)
-        "C6 vas cz 47p", "R17 cz ovas 330",
+        f"QV vc vas ev {D['vas']} temp={T['tair']}", "R4 ev vee 68",
+        f"QVC ovas cb vc {D['vasc']} temp={T['tair']}",
+        "R5 vcc eu 100", f"QU cu alb eu {D['ccs']} temp={T['tair']}",
+        f"QUC top albc cu {D['ccsc']} temp={T['tair']}",
+        # compensation (Miller C6 + R17, or two-pole)
+        *comp,
     ]
     if c["bias"] == "two":
         lines += [f"QB top bb mid BD139 temp={T['tsense']}", f"R1B top bb {c['r1']}", f"R2B bb mid {c['r2']}",
-                  "XTL mid ovas tref TL431", "RA mid tref 10k", f"RB tref ovas {c['rb']}"]
+                  ("XTL mid ovas tref TL431" if c["tl431"] == "behav" else "XTL tref ovas mid TL431_TI"),
+                  "RA mid tref 10k", f"RB tref ovas {c['rb']}"]
     else:
         lines += [f"QB top bb ovas BD139 temp={T['tsense']}", f"R1B top bb {c['r1p']}", f"R2B bb ovas {c['r2p']}"]
     lines += [
         # drivers (MJE15032/33), R10, gate stoppers, MOSFETs, source resistors
-        f"QDN vcc top en MJE15032 temp={T['tdrv']}", f"RDE en ep {c['rde']}",
-        f"QDP vee ovas ep MJE15033 temp={T['tdrv']}",
+        f"QDN vcc top en {DN} temp={T['tdrv']}", f"RDE en ep {c['rde']}",
+        f"QDP vee ovas ep {DP} temp={T['tdrv']}",
         "R11 en gn 220", "R12 ep gp 220",
         "VDN vcc dn 0", f"MN dn gn sn sn IRFP240 temp={T['tj']}", "R13 sn outs 0.33",
         "VDP vee dp 0", f"MP dp gp sp sp IRFP9240 temp={T['tj']}", "R14 sp outs 0.33",
@@ -102,14 +182,25 @@ def netlist(c, source, analysis):
         lines += [f"RI fb rib {c['ri']}", f"CI rib 0 {c['ci']}"]
     else:
         lines += [f"RI fb 0 {c['ri']}"]
+    def servo_amp(inp, inn):
+        if c["servo_op"] == "behav":
+            return [f"XSV {inp} {inn} sv OPAMP PARAMS: vos={c['vos_servo']}"]
+        if c["servo_op"] in SERVO_OPS:      # behavioural op-amp with a vendor part's measured data
+            o = SERVO_OPS[c["servo_op"]]
+            rn = max(o["en"] ** 2 / KT4, 1e-3)
+            return [f"XSV {inp} {inn} sv OPAMP PARAMS: vos={o['vos'] + c['vos_servo']} aol={o['aol']:.6g} "
+                    f"gbw={o['gbw']:.6g} ib={o['ib']} rn={rn:.6g}"]
+        # full vendor model (pins IN+ IN- VCC VEE OUT); does not converge inside the amplifier (kept for later work)
+        return [f"VSVP svvp 0 {c['vservo']}", f"VSVN svvn 0 {-c['vservo']}", f"VSVOS {inp} svip {c['vos_servo']}",
+                f"XSV svip {inn} svvp svvn sv {c['servo_op']}"]
     if c["coupling"] == "servo_esp":
         # ESP non-inverting integrator, injected at the feedback node
         lines += ["RS5 outs svp 2.2Meg", "CS3 svp 0 100n", "RS6 svn 0 2.2Meg", "CS2 sv svn 100n",
-                  f"XSV svp svn sv OPAMP PARAMS: vos={c['vos_servo']}", f"RINJ sv fb {c['rinj']}"]
+                  *servo_amp("svp", "svn"), f"RINJ sv fb {c['rinj']}"]
     elif c["coupling"] == "servo_rev2":
         # Rev. 2.0 text: inverting integrator (1 Meg, 1 uF) injected at the inverting input
         lines += ["RS outs svn 1Meg", "CS sv svn 1u",
-                  f"XSV 0 svn sv OPAMP PARAMS: vos={c['vos_servo']}", f"RINJ sv fb {c['rinj']}"]
+                  *servo_amp("0", "svn"), f"RINJ sv fb {c['rinj']}"]
     lines += [analysis, ".end"]
     return "\n".join(lines)
 
@@ -118,6 +209,9 @@ def run(text, tag):
     path = os.path.join(OUT, tag + ".cir")
     with open(path, "w") as f:
         f.write(text)
+    # PSpice compatibility (needed by the TI op-amp models; checked to leave the round-1 results unchanged)
+    with open(os.path.join(OUT, ".spiceinit"), "w") as f:
+        f.write("set ngbehavior=psa\n")
     res = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, cwd=OUT, timeout=3600)
     log = res.stdout + res.stderr
     with open(os.path.join(OUT, tag + ".log"), "w") as f:
@@ -168,12 +262,14 @@ def calibrate(c, tag, target=0.45):
 
 
 RB_E24 = [7500, 6200, 5600, 5100, 4700, 4300, 3900, 3600, 3300]
+# round 2: extended upward for n ~ 6 (round-1 report sec. 6), and 6.8 k (an E24 value missing from the round-1 list)
+RB_E24_EXT = [10000, 9100, 8200, 7500, 6800, 6200, 5600, 5100, 4700, 4300, 3900, 3600, 3300]
 
 
-def calibrate_two(c, tag, target=0.45):
+def calibrate_two(c, tag, target=0.45, rb_list=None):
     """Select-on-test: choose the E24 Rb that puts R2 (910 + 0..200 ohm trimmer) nearest mid-travel."""
     best = None
-    for rb in RB_E24:
+    for rb in (rb_list or RB_E24):
         try:
             c2 = calibrate(dict(c, rb=float(rb)), f"{tag}_rb{rb}", target)
         except ValueError:

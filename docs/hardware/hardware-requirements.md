@@ -1,22 +1,24 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5
 
-Oct 30, 2026 · @Cristian Camilo Osorio Mesa
+Nov 8, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Document control
 
-This document states **what** the amplifier hardware shall do: product definition, the Rev. 2.0 review, the required signal paths, every hardware requirement with its verification method, traceability to firmware, and open decisions. **How** each requirement is met — circuits, values, parts, layout, power-supply design — is in the Hardware Specifications. Rev. 0.1 supersedes legacy Rev. 3.1 and Rev. 3.0 (the combined requirements-and-design issue) and Rev. 2.0 (Amplifier.md). Nothing has been built, simulated or measured.
+This document states **what** the amplifier hardware shall do: product definition, the Rev. 2.0 review, the required signal paths, every hardware requirement with its verification method, traceability to firmware, and open decisions. **How** each requirement is met — circuits, values, parts, layout, power-supply design — is in the Hardware Specifications. Rev. 0.1 supersedes legacy Rev. 3.1 and Rev. 3.0 (the combined requirements-and-design issue) and Rev. 2.0 (Amplifier.md). Nothing has been built or measured; Stage 4 has been simulated (Stage 4 Simulation Reports, rounds 1 and 2), which is design evidence, not verification.
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.4 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5 | How the hardware does it |
 | Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5 (Nov 8, 2026):** CR-23 Stage 4 design decisions from simulation rounds 1 and 2: DEC-28 resolved (drivers TTC004B/TTA004B; the MJE15032/MJE15033 alternative dropped), DEC-29 resolved (DC handling by an ESP non-inverting DC servo; coupling capacitors rejected; the Rev. 2.0 servo has a polarity error), new DEC-27 (input-pair emitter degeneration 100 Ω or 220 Ω, decided together with the compensation after simulation round 3). Input-stage details (470 Ω mirror resistors, simple tail current source) are in the Hardware Specifications §8. No requirement changed.
 
 **Rev. 0.4 (Oct 30, 2026):** CR-22 protection layer removed for a from-zero redesign: µPC1237 speaker protector and speaker relay, rail fuses, MOSFET gate Zeners, ground-loop breaker and protection status lines to the MCU deleted; mains-input and SMPS protections moved to the power-supply stage as items to design. Kept: the 65 °C thermal cut-off (HW-THM-005) and protective earth; K-MUTE, DAC soft mute and safe-state pull resistors kept but to be reconsidered. HW-PA-002 superseded, HW-PA-003 and HW-MCU-004 modified, DEC-05 superseded, new §4.13 and DEC-26.
 
@@ -77,6 +79,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-20 | Audio performance budget: SNR, front-end distortion, and total THD, IMD, SNR and slew rate for the whole audio system | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 |
 | CR-21 | Thermal design: shared heatsink for both channels, temperature limits, 65 °C cut-off of the power-amp rails, thermally stable bias with a fail-safe trim | HW-THM-001 … 006, HW-PA-003 |
 | CR-22 | Remove the protection layer of uncertain origin and redesign every protection from zero; mains-input and SMPS protections designed in the power-supply stage | §4.13, HW-PA-002 (superseded), HW-PA-003, HW-MCU-004, DEC-26 |
+| CR-23 | Stage 4 design from simulation rounds 1 and 2: input-pair degeneration (two options), mirror resistors, simple tail current source, driver pair, DC handling | REQ-05 (F-04), REQ-07, REQ-08, HW-DIST-001 … 003, DEC-27, DEC-28, DEC-29 |
 
 ## 1. Product definition and intended use
 
@@ -411,10 +414,11 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-20 | REQ-12, HW-FE-001/002, HW-SYS-001 … 008 | — | — | SPICE noise analysis (A); bench: SNR, THD+N, IMD, slew rate (M) |
 | CR-21 | HW-THM-001 … 006, HW-PA-003 | — (firmware Rev. 0.2 has no thermal status line; status signals are redefined in the protection redesign, DEC-26) | — | Thermal calculation (A); heat run, cut-off trip and restart, idle-current drift (M, T) |
 | CR-22 | §4.13, HW-PA-002 (superseded), HW-PA-003, HW-MCU-004 | FW-SCOPE-004, FW-BOOT-011, FW-MON (protection status inputs removed in firmware Rev. 0.2) | IF-07 | — (protection requirements and their tests are written in the redesign, DEC-26) |
+| CR-23 | REQ-05 (F-04), REQ-07, REQ-08, HW-DIST-001 … 003 | — | — | Stage 4 simulation, rounds 1–3 (A); output offset, THD+N and square-wave response on the bench (M) |
 
 ## 6. Decisions, risks and first experiments
 
-Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21) and the TL431 in the bias network (DEC-25). The protection layer was removed in Rev. 0.4 and is being redesigned from zero (DEC-26). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Nine decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21), the TL431 in the bias network (DEC-25), the Stage 4 driver pair (DEC-28) and its DC servo (DEC-29). The protection layer was removed in Rev. 0.4 and is being redesigned from zero (DEC-26). The Stage 4 compensation and input-pair degeneration wait for simulation round 3 (DEC-27). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
@@ -446,6 +450,9 @@ Seven decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-0
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
 | DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5) | — |
 | DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. Speaker-protector candidates: UTC UPC1237 (second source of the obsolete NEC µPC1237) or a discrete circuit | Stage 4 output, Zone D, PSU |
+| DEC-27 | Stage 4 input-pair emitter degeneration R\_E and compensation | Open — two options kept, R\_E = 100 Ω or 220 Ω per side (CR-23), chosen together with the compensation after simulation round 3. Round 2: no Miller setting meets HW-DIST-002 at 20 kHz (best 0.016 %); two-pole compensation does (0.0066 %, 55° phase margin, with R\_E 220 Ω) | Stage 4 schematic |
+| DEC-28 | Stage 4 driver pair: TTC004B/TTA004B or MJE15032/MJE15033 | **Resolved (CR-23):** TTC004B/TTA004B. In simulation the MJE pair's ≈ 90 pF base–collector capacitance slows the rising edge (21 against 32 V/µs), overshoots 18 % on a square wave and gives the smallest stability margins (Spec §8) | — |
+| DEC-29 | Stage 4 DC handling: DC servo or coupling capacitors | **Resolved (CR-23):** ESP non-inverting DC servo. Coupling capacitors gave 7–163 mV of output offset in every simulated variant (REQ-08: ±5 mV); with the servo the offset is the servo op-amp's own Vos. The Rev. 2.0 servo is positive feedback at DC (polarity error) and is not used (Spec §8) | — |
 
 ### 6.2 Technical risks (prioritized)
 

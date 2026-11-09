@@ -1,6 +1,27 @@
 * Model index: include this file from any simulation.
 * Paths are relative to this file's directory; netlists include it with an absolute path.
+* The TI op-amp models need ngspice's PSpice compatibility mode (set ngbehavior=psa); stage4.py sets it per run.
+
+* Round 1: prototype models (Qucs-S schematic), corrected VDMOS, behavioural parts
 .include transistors.lib
 .include diodes.lib
 .include mosfets.lib
 .include behavioural.lib
+
+* Round 2: manufacturer models
+* BJTs with a subcircuit wrapper (MMDT5551/5401, TTC004B/TTA004B) are re-declared as plain models in bjt_vendor.lib;
+* their original files (MMDT*.spice.txt, TTC004B.lib, TTA004B.lib) are kept as the source and not included.
+* tl431_ti.lib is TI's tl431.mod (sloj174.zip) with the subcircuit renamed TL431_TI.
+.include bjt_vendor.lib
+.include 2n5551.lib
+.include 2n5401.lib
+.include MJE15032.lib
+.include MJE15033.lib
+.include OPAx134.LIB
+.include OPA161x.LIB
+.include OPAx141.LIB
+.include tl07xh_tl08xh.lib
+.include tl431_ti.lib
+.include 1N4148W.spice.txt
+* Not included: BD139_spice_model.txt (same parameters as BD139 in transistors.lib, plus LTspice-only VCEO/ICRATING);
+* IRFP240/IRFP9240_spice_model.txt (same Vishay values as mosfets.lib, without the vtotc correction, unbalanced brackets).

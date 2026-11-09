@@ -1,16 +1,16 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.4
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5
 
-Oct 30, 2026 · @Cristian Camilo Osorio Mesa
+Nov 8, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.4 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.2.1 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.1 and Round 2 Rev. 0.1 (`docs/simulation-reports/`)
 
-Nothing here has been built, simulated or measured. Every value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
+Nothing here has been built or measured. Stage 4 (§8) has been simulated in ngspice (rounds 1 and 2); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
 | Tag | Meaning |
 | --- | --- |
@@ -20,6 +20,15 @@ Nothing here has been built, simulated or measured. Every value is a design prop
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5** (CR-23, Stage 4 input stage, drivers and DC handling from the round-1 and round-2 simulations):
+
+- Input-pair emitter degeneration added: two options, R\_E = 100 Ω or 220 Ω per side, chosen together with the compensation after round 3 (DEC-27).
+- Current-mirror emitter resistors: 470 Ω.
+- Tail current source of the input pair: simple (single transistor, no cascode).
+- Drivers: TTC004B / TTA004B; the MJE15032 / MJE15033 alternative is dropped (DEC-28).
+- DC handling: ESP non-inverting DC servo; coupling capacitors rejected; the Rev. 2.0 servo, an inverting integrator, has a polarity error and is not used (DEC-29).
+- §0, §7.3, §8, §11 and §12 updated to match. Pending follow-up in Hardware Design Calculations (Rev. 0.2.1, not changed in this issue): §9.1 still names both driver pairs; the value it uses (2 × 0.65 V) is unchanged.
 
 **Changes in Rev. 0.4** (CR-22, protection layer removed for a from-zero redesign):
 
@@ -423,7 +432,7 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain |
 | PEQ SVFs (18) | 1–100 kΩ | OPA1642 | Low bias current across the tuning range |
 | Output buffer | ≤ 12.5 kΩ (volume pot) | OPA1612 | Drives Stage 4's 3.3 kΩ and cable via 47 Ω |
-| DC servo | 1 MΩ | OPA134 / TL071 (CONF) | Outside the forward path |
+| DC servo (Stage 4, §8) | 2.2 MΩ | OPA134 / TL071 (CONF) | Outside the forward path; the output offset equals the op-amp's own Vos (simulation round 2: OPA134, TL071H and OPA141 all within REQ-08) |
 
 ### 7.4 Open evaluation items
 
@@ -438,20 +447,22 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 
 ## 8. Power amplifier (Stage 4)
 
-Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, drivers (two alternatives: TTC004B/TTA004B or MJE15032/MJE15033, on the PCB), IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF), DC servo, closed-loop gain 16 (24.08 dB) in Rev. 2.0, Zobel and Thiele networks and 0.33 Ω/5 W source resistors. The Rev. 2.0 protection parts (gate Zeners, speaker-protection IC and relay, 80 °C switch, rail fuses) were removed in Rev. 0.4 (CR-22); Stage 4's protections are redesigned from zero (Hardware Requirements §4.13), apart from the 65 °C cut-off of §8.1. The topology, parts and ±28 V rails are kept; CR-18 lowers the rated power and sets the idle current to 450 mA per channel, and CR-19 raises the closed-loop gain to 26 dB (×20; feedback ratio Rf/Rg from 15 to 19). Before schematic capture, simulation must re-check the bias network and thermal compensation at the new idle current, and the compensation (Cc, Rz, Clead, set for gain 16) at the new gain; a higher closed-loop gain normally adds phase margin.
+Stage 4 keeps the circuit specified in Rev. 2.0 §4 (CONF): Lin topology with DMMT5401/5551 LTP and cascode VAS, drivers (TTC004B/TTA004B on the PCB, MOD: DEC-28), IRFP240/IRFP9240 output, Miller compensation with RHP-zero nulling (Cc = 47 pF, Rz = 330 Ω, Clead = 1 pF; OPEN, DEC-27), DC servo (MOD: ESP non-inverting, DEC-29), closed-loop gain 16 (24.08 dB) in Rev. 2.0, Zobel and Thiele networks and 0.33 Ω/5 W source resistors. The Rev. 2.0 protection parts (gate Zeners, speaker-protection IC and relay, 80 °C switch, rail fuses) were removed in Rev. 0.4 (CR-22); Stage 4's protections are redesigned from zero (Hardware Requirements §4.13), apart from the 65 °C cut-off of §8.1. The topology, parts and ±28 V rails are kept; CR-18 lowers the rated power and sets the idle current to 450 mA per channel, and CR-19 raises the closed-loop gain to 26 dB (×20; feedback ratio Rf/Rg from 15 to 19). Simulation rounds 1 and 2 (`docs/simulation-reports/`) re-checked the circuit at the new idle current and gain and set the input stage, the drivers and the DC handling below (CR-23). Still open before schematic capture: the compensation and the choice between the two R\_E options (DEC-27; with the Rev. 2.0 Miller values no tested setting meets HW-DIST-002 at 20 kHz, two-pole compensation does), and the bias network (§8.1; round 1 found the ×4 heatsink-sensor design settles at 600–770 mA when hot).
 
 | Change | Specification | Req. |
 | --- | --- | --- |
 | Supply | Rails from the SMPS (§9); Rev. 2.0's 22 Ω + 100 µF front-end RC filter kept | HW-PA-001 |
 | Thermal | Shared heatsink for both channels; 65 °C normally-closed thermostat in the main converter's enable line switches off ±V\_PA (§8.1). MCU status and speaker behaviour on a trip are part of the protection redesign (DEC-26) | HW-PA-003, HW-THM-001 … 006, DEC-26 |
 | Bias | Two-part bias network: BD139 multiplier on the heatsink (×4, thermal tracking) in series with a TL431 shunt reference (temperature-flat, select-on-test); fail-safe trimmer (§8.1) | HW-THM-006, DEC-25 |
-| Drivers | Two alternative complementary pairs, TTC004B/TTA004B or MJE15032/MJE15033, mounted on the PCB (not on the heatsink) | HW-THM-006 |
+| Input stage (MOD, CR-23) | Input pair (DMMT5401) with emitter degeneration R\_E per side: **two options, 100 Ω or 220 Ω**, chosen with the compensation after simulation round 3 (DEC-27). Without degeneration (the prototype) the loop has 15° of phase margin and oscillates. Active-load current mirror (DMMT5551) with **470 Ω emitter resistors**: lowest noise of the values that fit (10.3 µV(A) against 16.9 µV(A) without them), no stability or distortion cost; larger values are not usable with this VAS (≈ 1 kΩ saturates the mirror). Tail current source: **simple**, one transistor without a cascode; a cascode gave no measurable gain in supply rejection, noise, stability or distortion. | REQ-07, HW-DIST-001 … 003, HW-SYS-003, DEC-27 |
+| Drivers (MOD, CR-23) | **TTC004B / TTA004B**, mounted on the PCB (not on the heatsink). MJE15032 / MJE15033 dropped: their ≈ 90 pF base–collector capacitance slows the rising edge (21 against 32 V/µs) with 18 % square-wave overshoot, and gives the smallest margins with R\_E 100 Ω | HW-THM-006, REQ-06, DEC-28 |
 | Input | Stage 4 input impedance 3.3 kΩ loads the output buffer | HW-PA-004 |
+| DC handling (MOD, CR-23) | **ESP non-inverting DC servo** (Elliott, sound-au.com DC-servo article): output → 2.2 MΩ / 100 nF low-pass → op-amp integrator (2.2 MΩ, 100 nF) → injection resistor (10 × Rf) into the feedback node. Output offset = the servo op-amp's own Vos (OPA134 0.5 mV, TL071H ≤ 4.0 mV at its datasheet maximum); −3 dB at 0.075 Hz. Coupling capacitors rejected: 7–163 mV of output offset in every simulated variant, outside REQ-08 even with the input resistor equal to Rf. The Rev. 2.0 servo (inverting integrator into the inverting input) is positive feedback at DC and latches; not used | REQ-08, REQ-05 (F-04), DEC-29 |
 | Gain | 26 dB (×20); rated 10 W / 8 Ω at ≈ 0.45 V RMS input, swing limit at ≈ 0.71 V RMS | HW-GAIN-003 |
 | Operating point | ±V\_PA = ±28 V (Rev. 2.0, kept); rated output 12.6 V peak for 10 W / 8 Ω (1.6 A) and 20 W / 4 Ω (3.2 A); maximum swing ≈ 20 V peak, ≈ 4 dB of headroom above rated power; Iq = 450 mA per channel gives Class A to ≈ 3.2 W / 8 Ω and ≈ 25 W idle dissipation per channel | REQ-02 … REQ-04, DEC-04 |
 | Distortion | THD+N and IMD limits and test conditions of Hardware Requirements §4.9, measured at the speaker terminals; Stage 4's share of the whole-system budget (§4.8) | REQ-07, REQ-11, HW-DIST-001 … 005, HW-SYS-003 |
 
-Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04.
+Open findings carried from the requirements review: the DC servo makes the low corner non-zero (F-04, restate REQ-05; the ESP servo gives −3 dB at 0.075 Hz in simulation round 2); F-05 (4 Ω headroom) and F-06 (idle current) are closed by CR-18 and DEC-04.
 
 ### 8.1 Thermal design and bias network (HW-THM, CR-21)
 
@@ -742,9 +753,9 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Insulating pads | Silicone or polyimide pads for TO-247 and TO-225 | ≈ 0.5 °C/W case-to-heatsink with mounting torque per datasheet | To verify | Mica + thermal grease |
 | Bias trimmer | 200 Ω, 25-turn cermet, wired as a rheostat | Fail-safe wiring (§8.1) | To verify | — |
 | Bias flat reference | TL431, **industrial grade (−40 … +85 °C)**, one per channel, with Ra = 10 kΩ and select-on-test Rb | V\_ref 2.50 V ± 2 % (or better rank), Z\_KA 0.15 Ω typ, I\_KA(min) ≤ 1 mA, 37 V max | Checked against SLKOR TL431 SOT-23 (`docs/datasheets/`); that part is rated only 0 … 70 °C, so choose an industrial-grade equivalent | Any maker's industrial-grade TL431 |
-| Drivers | TTC004B / TTA004B (Toshiba) **or** MJE15032 / MJE15033 (onsemi), on the PCB | Complementary pair, gate-drive current, SOA at the standing current | To verify | Either pair; the PCB footprint must accept the chosen one |
+| Drivers | TTC004B / TTA004B (Toshiba), on the PCB (DEC-28) | hFE 140–280 at 0.1 A, Cob 12 pF (TTC) / 17 pF (TTA) typ, fT 100 MHz typ | Checked (`docs/datasheets/`); SOA at the standing current to verify | MJE15032 / MJE15033 dropped (slower rising edge, overshoot; Stage 4 round-2 report §5) |
 
-Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B (or MJE15032, MJE15033 as the alternative driver pair), IRFP240, IRFP9240. Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
+Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B, IRFP240, IRFP9240. The MJE15032 / MJE15033 alternative driver pair (Rev. 0.3.5) is dropped (DEC-28). Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
 
 ## 12. Incomplete and undesigned stages inventory
 
@@ -767,7 +778,7 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | I²S mux + DAC + pad | Undesigned | New | SN74LVC157A, PCM5102A | — | I²S → K-SRC | — | 0 dBFS = 2.0 V RMS ± 0.5 dB at K-SRC | Initial |
 | Control (MCU) | Undesigned | New | STM32G071, drivers, headers | All interfaces | §10.4 | DEC-20, DEC-22, DEC-23 | Firmware test plan passed | Initial |
 | Display | Undesigned | New | TFT, backlight driver | DEC-16 | SPI | DEC-16, DEC-17 | Curve within ±1 dB of SPICE at band centres | Initial |
-| Stage 4 power amp | Partial (no evidence) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network (BD139 + TL431) and shared heatsink (CR-21), interfaces | Bias network parts (TL431, trimmer, select-on-test Rb), insulating pads | SMPS, DEC-26 | Buffer → speakers | F-04; compensation re-checked at the new gain | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
+| Stage 4 power amp | Partial (simulated, rounds 1–2; no measurement) | Iq 450 mA (CR-18), gain 26 dB (CR-19), two-part bias network (BD139 + TL431) and shared heatsink (CR-21), interfaces; input-pair degeneration (two options), 470 Ω mirror resistors, simple tail source, TTC004B/TTA004B drivers, ESP DC servo (CR-23) | Bias network parts (TL431, trimmer, select-on-test Rb), insulating pads, degeneration and mirror resistors, servo network | SMPS, DEC-26 | Buffer → speakers | F-04; compensation and R\_E (DEC-27); bias network (§8.1) | REQ-02 … REQ-08, REQ-11 and HW-DIST-001 … 005 measured; idle current 450 mA ± 10 % cold to hot (HW-THM-006) | Initial |
 | Stage 5 power supply | Linear superseded; SMPS proposal | Full design | LLC, flyback, filters, LDOs | DEC-01, DEC-19 | All rails | DEC-01, DEC-19, DEC-20 | §9.3 targets met; EMI pre-scan; safety review | Initial |
 | Mechanical / thermal | Proposal (thermal budget §8.1) | New | Shared heatsink ≤ 0.40 °C/W, 65 °C thermostat, chassis, antenna window | DEC-07, DEC-24 | Heatsink → main converter enable | Heatsink part, jack position | Heatsink ≤ 55 °C at idle, 35 °C ambient; cut-off trips at 65 °C ± 3 °C and restarts (HW-THM-003/005) | Initial |
 | Protection layer (speaker protection, over-current, DC, ESD) | Undesigned (removed in Rev. 0.4, CR-22) | Design from zero | — | DEC-26 | Stage 4 output, Zone D, PSU | All | Protection requirements written and verified | Initial |

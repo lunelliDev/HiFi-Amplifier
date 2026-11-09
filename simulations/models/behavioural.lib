@@ -1,4 +1,5 @@
-* Behavioural models (to be replaced by vendor models in round 2).
+* Behavioural models. Round 2 keeps them as options: TL431 (vendor alternative TL431_TI) and the servo op-amp
+* (the TI op-amp models do not converge inside the amplifier; their measured data parametrise OPAMP instead).
 
 * TL431: behavioural shunt reference (Vref 2.50 V, Iref 1.5 uA, Zka ~0.15 ohm at 7.8 V; DS: SLKOR TL431).
 .subckt TL431 K A R
@@ -9,9 +10,15 @@ Cint K A 10p
 Rleak K A 10Meg
 .ends TL431
 
-* Op-amp for the servo (TL071/OPA134 class): 100 dB, GBW 3 MHz, output +/-13.5 V, input offset Vos.
-.subckt OPAMP inp inn out PARAMS: vos=0
-Vos inp inp2 DC {vos}
+* Op-amp for the servo: single pole, output +/-13.5 V. Defaults = round 1: Aol 100 dB, GBW 30 MHz
+* (gm 1 mS, R1 = aol/gm, C1 = gm/(2 pi gbw) = 5.3 pF exactly with the default 30.0292 MHz; the round-1 report's "3 MHz" was a typo for this circuit).
+* Round 2 sets aol/gbw/ib/vos to the values measured from the vendor models (simulations/model_check) and rn to a
+* resistor whose thermal noise equals the vendor model's 1 kHz voltage noise (white only, no 1/f).
+.subckt OPAMP inp inn out PARAMS: vos=0 aol=1e5 gbw=30.0292e6 ib=0 rn=1m
+Rn inp inpn {rn}
+Vos inpn inp2 DC {vos}
+Ibp inp2 0 DC {ib}
+Ibn inn 0 DC {ib}
 Ein mid 0 inp2 inn 1
 Rin inp2 inn 1e12
 Gamp 0 n1 mid 0 1e-3
@@ -20,8 +27,8 @@ Vhi clh 0 14
 Dlo cll n1 Dclamp
 Vlo cll 0 -14
 .model Dclamp D(Is=1e-12 N=0.1)
-R1 n1 0 1e8
-C1 n1 0 5.3e-12
+R1 n1 0 {aol/1e-3}
+C1 n1 0 {1e-3/(6.283185307*gbw)}
 Bout outi 0 V=min(max(V(n1),-13.5),13.5)
 Rout outi out 50
 .ends OPAMP
