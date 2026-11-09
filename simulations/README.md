@@ -13,9 +13,9 @@ Circuit simulations of the Hi-Fi Stereo Amplifier. Reports with the results and 
 
 | File | Devices | Source |
 | --- | --- | --- |
-| `models/transistors.lib` | BC546A, BC556A, BD139, MJE15032, MJE15033 | Qucs-S prototype schematic (round 1) |
-| `models/diodes.lib` | 1N4148 | Qucs-S prototype schematic (round 1) |
-| `models/mosfets.lib` | IRFP240, IRFP9240 | Vishay models; gate-voltage temperature drift corrected to the datasheet curves (`vtotc`) |
+| `models/transistors.lib` (local, not tracked) | BC546A, BC556A, BD139, MJE15032, MJE15033 | Qucs-S prototype schematic (round 1) |
+| `models/diodes.lib` (local, not tracked) | 1N4148 | Qucs-S prototype schematic (round 1) |
+| `models/mosfets.lib` (generated, not tracked) | IRFP240, IRFP9240 | Vishay models via `build_vendor_libs.py`; gate-voltage temperature drift corrected to the datasheet curves (`vtotc`) |
 | `models/behavioural.lib` | TL431, servo op-amp (`OPAMP`, parametrised: vos, aol, gbw, ib, rn) | Behavioural |
 | `models/bjt_vendor.lib` | MMDT5551, MMDT5401, TTC004B, TTA004B | Parameters copied unchanged from the vendor subcircuits (`MMDT*.spice.txt`, `TTC004B.lib`, `TTA004B.lib`) as plain models |
 | `models/2n5551.lib`, `2n5401.lib` | 2N5551, 2N5401 | Central Semiconductor (licence forbids redistribution) |

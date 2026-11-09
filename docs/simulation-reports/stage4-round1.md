@@ -2,7 +2,11 @@
 
 Nov 8, 2026 · @Cristian Camilo Osorio Mesa
 
-**Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is Rev. 0.1, the first issue.
+**Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is Rev. 0.11.
+
+**Changes in Rev. 0.11:** §8 corrected: the behavioural servo op-amp has a gain-bandwidth of 30 MHz, not 3 MHz (1 mS into 5.3 pF; found in round 2). No result changes: the servo works below 1 Hz.
+
+**Rev. 0.1:** first issue.
 
 ## 0. Scope
 
@@ -181,7 +185,7 @@ The two-part network was set up as in the set-up procedure: Rb picked from the E
 
 - Prototype device models (BC546A/BC556A, BD139, MJE15032/33) from the Qucs-S schematic, with Rb = 10 Ω added to the BC546A/BC556A so noise includes a base resistance.
 - Vishay VDMOS models with the temperature drift corrected to the datasheet curves.
-- Behavioural TL431 (2.50 V, ≈ 0.3 Ω dynamic impedance) and servo op-amp (100 dB, 3 MHz, ±13.5 V output).
+- Behavioural TL431 (2.50 V, ≈ 0.3 Ω dynamic impedance) and servo op-amp (100 dB, GBW 30 MHz, ±13.5 V output).
 - Fixed temperatures per part, not a thermal network.
 - A perfectly matched input pair except for the offset added on purpose; the 470 Ω mirror resistors were included in every run but not compared with 0 Ω.
 

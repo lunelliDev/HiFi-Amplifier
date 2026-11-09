@@ -1,2 +1,0 @@
-* Diodes. Source: simulations/qucs/AB_Amplifier_Design.sch (1N4148).
-.model D1N4148 D(Is=222p N=1.65 Rs=68.6m Cjo=4p M=0.333 Vj=0.7 Fc=0.5 Tt=5.76n Bv=75 Ibv=1u)
