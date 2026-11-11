@@ -15,13 +15,14 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/hardware/hardware-calculations.md` | Every derivation (formula, inputs tagged REQ/DS/Assumption, result) behind the hardware numbers. When a value changes in the requirements or specs, recompute and update it here too. §14: Stage 4 component ratings (power, voltage, tolerance) traced to requirements. |
 | `docs/hardware/power-budget.md` | Current and power each **confirmed** stage draws from each supply network (Rev. 0.1: Stage 4 only); add stages as they are designed. |
 | `docs/hardware/power-tree.md` | Where each supply network (N1 ±VPA, N2 ±17 V, N3 +12 V, N4 +3V3) comes from, which boards it reaches, returns, on/off states. Power-amp board takes N1–N3 only. |
+| `docs/hardware/stage4-connection-table.md` / `.csv` | Stage 4 (both channels on one board, one sheet per channel) pin-by-pin connection table with net labels, for drawing the schematic; Drawn/Checked columns track progress. Protection additions not included yet. |
 | `docs/datasheets/` | Component datasheets (PDF) used as sources: IRFP240, IRFP9240, BD139, TL431. Local only — ignored by git (`.gitignore`). |
 | `docs/simulation-reports/` | Simulation reports in Markdown (e.g. `stage4-round1.md`), figures in `img/<report>/`. Every number comes from the run's `out/summary.json`. |
 | `docs/hardware/Amplifier.md` | Legacy Rev. 2.0 original specification (Spanish). **Read-only reference — never modify.** Local only — ignored by git. |
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements Rev. 0.5.51, specifications and calculations Rev. 0.5.53, power budget and power tree Rev. 0.1, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements Rev. 0.5.51, specifications and calculations Rev. 0.5.53, Stage 4 connection table Rev. 0.1, power budget and power tree Rev. 0.1, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Simulations (`simulations/`)
 
