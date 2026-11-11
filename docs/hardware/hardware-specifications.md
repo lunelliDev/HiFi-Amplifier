@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.52
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.53
 
-Nov 9, 2026 · @Cristian Camilo Osorio Mesa
+Nov 10, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -8,7 +8,7 @@ Nov 9, 2026 · @Cristian Camilo Osorio Mesa
 
 This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.52 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.1 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.53 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.1 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,11 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.53** (speaker output connectors, power-amplifier board):
+
+- Speaker output: one 2-pole PCB screw terminal block per channel on the power-amplifier board (≥ 10 A continuous, ≥ 36 V, 5.0 / 5.08 mm pitch), wired with ≥ 1.5 mm² twisted pairs to insulated 5-way binding posts on the rear panel (4 mm banana, 19 mm spacing, ≥ 10 A); ratings derived in Calculations Rev. 0.5.53 §14.8. §2.1, §10 (user-interface and connector list) and §11 updated.
+- §2.1: one power-amplifier board for both channels (one schematic sheet per channel), as required by the shared heatsink of §8.1 (decided Nov 9, 2026; was "Power-amplifier boards ×2", CONF from Rev. 2.0). Whether other stages share this board is decided in their own stages.
 
 **Changes in Rev. 0.5.52** (Stage 4 bias set-up):
 
@@ -105,7 +110,7 @@ The Z-buffer, preamplifier and both analog EQs sit on one front-panel PCB, in an
 | **Front-panel PCB — Zone A (analog)** | 3.5 mm jack, its RF filter and +6 dB gain stage (PROP: front panel, DEC-24), K-ANA and K-SRC relay contacts, Stage 1 Z-buffer, Stage 2 preamp, K-EQ relay contacts, 10-band graphic EQ, 3-band parametric EQ, −12 dB pad, volume pot, output buffer, K-MUTE, local ±17 V post-regulators | CR-01; sliders mount on the board, so EQ networks sit under their controls with no panel wiring |
 | **Front-panel PCB — Zone D (control)** | MCU, display connector, sense multiplexers and ADC reference, relay drivers, LEDs, monitoring inputs, SWD/UART headers, local 3.3 V regulator | MCU next to the controls it reads and the display it drives, outside Zone A |
 | **Rear digital-audio board** | RCA input pair and RF filters, TOSLINK receiver, CS8416, IS2083BM chip with RF matching and antenna, I²S mux, PCM5102A DAC, output filter and level pad, local LDOs | I²S and clock traces stay on one short board; only line-level analog pairs and slow control lines leave it |
-| **Power-amplifier boards ×2** | Stage 4 L and R (Rev. 2.0 circuit; gain and idle current per CR-18/CR-19) and speaker terminals | CONF; high current away from Zone A |
+| **Power-amplifier board** (MOD, Rev. 0.5.53) | Stage 4 L and R on one board, one schematic sheet per channel (circuit per §8), speaker protection (§8.2) and one 2-pole screw terminal block per channel for the speaker wiring; the binding posts are on the rear panel, wired to these blocks | High current away from Zone A; one board because both channels share the heatsink (§8.1) |
 | **Power-supply board** | SMPS (§9) in a grounded steel compartment | EMI containment, mains safety |
 
 Analog pairs leaving the rear board: RCA (L/R) and DAC output (L/R), both as shielded twisted pairs to Zone A. If DEC-24 moves the jack to the rear panel, it joins the RCA pair on the rear board and nothing else changes.
@@ -755,7 +760,7 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | TFT display | 1 | 3.3 V |
 | LEDs | 4 | 3.3 V |
 | Buttons | None (service button optional, DEC-23) | — |
-| Speaker terminals | 2 pairs | Power-amp boards |
+| Speaker terminals | 2 pairs of 5-way binding posts, rear panel | Wired to the power-amp board's terminal blocks (§11) |
 | Mains inlet, fuse, switch | 1 | Primary |
 
 ### 10.6 GPIO budget
@@ -829,6 +834,8 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Speaker-protection relay (CR-25) | DPDT, 12 V coil (≈ 0.45 W), silver-alloy contacts, ≥ 5 A carry, both contacts in series per channel; one per channel | Switches without current in the hybrid build; DC breaking rating checked if the relay-only build is used | To select | — |
 | Speaker-protection MOSFET switch (CR-25) | Two N-MOSFETs per channel, source to source, ≥ 100 V, low R\_DS(on) (≈ 10–20 mΩ), pulse rating for fault currents; photovoltaic gate driver with active discharge | Off in < 1 ms; withstand the fault current until switch-off | To select | — |
 | Speaker-protection detector (CR-25) | Dual comparators (LM393 class), 0.5 % reference, 0.1 % rail-divider resistors, 2.2 µF film capacitors | — | To select | — |
+| Speaker terminal block, board (NEW, Rev. 0.5.53) | 2-pole PCB screw terminal block per channel (J101 / J201), 5.0 / 5.08 mm pitch, ≥ 10 A continuous, ≥ 36 V, accepts 1.5–2.5 mm²; a pluggable header type (Phoenix Contact MSTB class) lets the board come out without unscrewing wires | Current and voltage per Calculations §14.8 | To select | Fixed screw terminal block |
+| Speaker binding posts, rear panel (NEW, Rev. 0.5.53) | 5-way binding posts, red/black pair per channel, 4 mm banana, 19 mm (¾") spacing between + and −, ≥ 25 mm between the pairs; ≥ 10 A, ≥ 36 V; insulating bushings (− is PGND and must not touch a metal panel); wired to J101 / J201 with ≥ 1.5 mm² twisted pairs, as short as possible | Current and voltage per Calculations §14.8; check banana-socket rules for the target market | To select | — |
 
 Rev. 2.0 parts kept: DMMT5401, DMMT5551, 2N5551, 2N5401, BD139, TTC004B, TTA004B, IRFP240, IRFP9240. The MJE15032 / MJE15033 alternative driver pair (Rev. 0.3.5) is dropped (DEC-28). Superseded: KBPC2504, LM7815/LM7915 and the toroidal transformer (replaced by the SMPS and LDOs).
 

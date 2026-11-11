@@ -1,12 +1,12 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.52
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.53
 
-Nov 9, 2026 · @Cristian Camilo Osorio Mesa
+Nov 10, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51* (what) and *Hardware Specifications Rev. 0.5.52* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51* (what) and *Hardware Specifications Rev. 0.5.53* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.53:** new §14.8, speaker output connectors: current and voltage of the board terminal blocks J101 / J201 and the rear-panel binding posts, with a connector derating rule D4 (Assumption, like D1–D3), and the resistance of the board-to-panel wiring (Hardware Specifications Rev. 0.5.53). The Hardware Requirements are unchanged.
 
 **Changes in Rev. 0.5.52:** new §14 with the Stage 4 component ratings: stresses simulated at the 28.5 V upper rail limit (`run_stress.py`), power, voltage and semiconductor checks against derating rules (stated as assumptions: no derating requirement exists yet), pulse stresses (RC-filter resistors at power-up, Zobel with square waves), and every tolerance traced to its requirement (source resistors 1 % for HW-THM-006, input-stage and mirror resistors 0.1 % for the simulated matching, tail resistor 1 % for REQ-06, servo parts for REQ-05 and REQ-08); follow-ups listed in §14.7. §9.4: the bias network's coarse setting is a 10 kΩ 25-turn trimmer (RV102) in series with R\_b = 3.3 kΩ fixed (R119), replacing the select-on-test R\_b, so no part is soldered per MOSFET pair: range, resolution, power and fail-safe derived; §14 ratings and tolerances updated to match (Hardware Specifications Rev. 0.5.52). The Hardware Requirements are unchanged.
 
@@ -688,3 +690,21 @@ Every discrete part meets D3. The OPA2141 runs at 96 % of its recommended supply
 4. **Square-wave test frequency (HW-SYS-008):** ≤ 20 kHz at full level, to protect the Zobel resistor (§14.5).
 5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail; an output short is protection item #4.
 6. **Hardware Specifications §11 and the Stage 4 Connection Table** carry these ratings; the Specifications are updated in their next revision (not edited in this issue).
+
+### 14.8 Speaker output connectors (Rev. 0.5.53)
+
+Each channel's speaker output leaves the board through a 2-pole PCB screw terminal block (J101 / J201) and is wired to a pair of 5-way binding posts on the rear panel (Hardware Specifications §2.1, §11). Rating rule, an **Assumption** like D1–D3:
+
+- **D4 Connectors:** continuous RMS current ≤ 50 % of the rated current; peak working voltage ≤ 80 % of the rated voltage (as D2).
+
+| Case | Current | Source |
+| --- | --- | --- |
+| Rated output, 20 W into 4 Ω | √(20 / 4) = 2.24 A RMS, 3.16 A peak | REQ-03 |
+| Continuous sine at the 1 % clipping point into 4 Ω (largest continuous current) | 20.0 V / 4 Ω = 5.0 A peak, **3.54 A RMS** | §14.1 |
+| Same into 8 Ω | 21.2 V / 8 Ω = 2.65 A peak, 1.87 A RMS | §14.1 |
+| DC fault, a rail at 28.5 V into 4 Ω, until the speaker protection opens | 28.5 / 4 = 7.1 A for ≤ 20 ms (≈ 12 ms for a full-rail fault) | HW-PROT-002, Spec §8.2 |
+| Output short | Set by the current limiter, protection item #4 (DEC-26) | Pending |
+
+- **Current:** 3.54 A RMS / 0.5 = **≥ 7.1 A → 10 A** (next common catalogue rating). Contact heating follows the RMS current; the 7.1 A DC fault lasts ≤ 20 ms and does not set the rating.
+- **Voltage:** the largest voltage at the terminal is a rail stuck at 28.5 V: 28.5 / 0.8 = **≥ 36 V**. This is below 60 V DC (safety extra-low voltage), so touch-proof terminals are not required; insulated posts are used because the − terminal is PGND and must not touch a metal panel (§2.3 star ground).
+- **Wiring, board to panel:** 1.5 mm² copper ≈ 12.1 mΩ/m (Assumption, IEC 60228 class 5 conductor); 0.2 m each way → **≈ 4.8 mΩ**, plus a few mΩ of screw contacts. Against 4 Ω that is ≈ 0.1 % (0.01 dB), and smaller than the speaker-protection switch in series (Spec §8.2), so it has no audible effect. 1.5 mm² carries 3.54 A RMS with a large margin.
