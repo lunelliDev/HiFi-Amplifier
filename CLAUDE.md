@@ -12,14 +12,14 @@ The documents form a requirements → specification chain for hardware and for f
 | --- | --- |
 | `docs/hardware/hardware-requirements.md` | *What* the hardware shall do. HW-xxx requirements, DEC-xx decisions, RISK-xx, HW↔FW traceability matrix (§5). |
 | `docs/hardware/hardware-specifications.md` | *How* the hardware does it: zones/PCB, signal paths, EQ, display, PSU, MCU pin/GPIO budget (§10), parts list (§11), undesigned stages (§12). |
-| `docs/hardware/hardware-calculations.md` | Every derivation (formula, inputs tagged REQ/DS/Assumption, result) behind the hardware numbers. When a value changes in the requirements or specs, recompute and update it here too. |
+| `docs/hardware/hardware-calculations.md` | Every derivation (formula, inputs tagged REQ/DS/Assumption, result) behind the hardware numbers. When a value changes in the requirements or specs, recompute and update it here too. §14: Stage 4 component ratings (power, voltage, tolerance) traced to requirements. |
 | `docs/datasheets/` | Component datasheets (PDF) used as sources: IRFP240, IRFP9240, BD139, TL431. Local only — ignored by git (`.gitignore`). |
 | `docs/simulation-reports/` | Simulation reports in Markdown (e.g. `stage4-round1.md`), figures in `img/<report>/`. Every number comes from the run's `out/summary.json`. |
 | `docs/hardware/Amplifier.md` | Legacy Rev. 2.0 original specification (Spanish). **Read-only reference — never modify.** Local only — ignored by git. |
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements, specifications and calculations Rev. 0.5.51, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements Rev. 0.5.51, specifications and calculations Rev. 0.5.52, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Simulations (`simulations/`)
 

@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.51
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.52
 
 Nov 9, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Nov 9, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51* (what) and *Hardware Specifications Rev. 0.5.51* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51* (what) and *Hardware Specifications Rev. 0.5.52* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.52:** new §14 with the Stage 4 component ratings: stresses simulated at the 28.5 V upper rail limit (`run_stress.py`), power, voltage and semiconductor checks against derating rules (stated as assumptions: no derating requirement exists yet), pulse stresses (RC-filter resistors at power-up, Zobel with square waves), and every tolerance traced to its requirement (source resistors 1 % for HW-THM-006, input-stage and mirror resistors 0.1 % for the simulated matching, tail resistor 1 % for REQ-06, servo parts for REQ-05 and REQ-08); follow-ups listed in §14.7. §9.4: the bias network's coarse setting is a 10 kΩ 25-turn trimmer (RV102) in series with R\_b = 3.3 kΩ fixed (R119), replacing the select-on-test R\_b, so no part is soldered per MOSFET pair: range, resolution, power and fail-safe derived; §14 ratings and tolerances updated to match (Hardware Specifications Rev. 0.5.52). The Hardware Requirements are unchanged.
 
 **Changes in Rev. 0.5.51** (CR-25): new §13 with the Stage 4 speaker-protection figures: DC-detector filter, music margin and trip times, load on the amplifier, rail-threshold tolerances, switching timing and supply power.
 
@@ -307,8 +309,8 @@ TLA431 data (DS: TI TLA431, SNVSCR4D, T\_A = 25 °C):
 
 | Parameter | Typ | Limits | Effect here |
 | --- | --- | --- | --- |
-| V\_ref | 2.495 V | 2.470 … 2.520 V (A grade, 1 %); 2.483 … 2.507 V (B grade) | ±1 % on V\_flat, absorbed by the select-on-test R\_b |
-| ΔV\_ref / ΔV\_KA (ΔV\_KA = 10 V − V\_ref) | −1.4 mV/V | −2.7 mV/V max | Static: ≈ −15 mV at 6.5 V, absorbed by R\_b |
+| V\_ref | 2.495 V | 2.470 … 2.520 V (A grade, 1 %); 2.483 … 2.507 V (B grade) | ±1 % on V\_flat, absorbed by the coarse trimmer in R\_b |
+| ΔV\_ref / ΔV\_KA (ΔV\_KA = 10 V − V\_ref) | −1.4 mV/V | −2.7 mV/V max | Static: ≈ −15 mV at 6.5 V, absorbed by the coarse trimmer |
 | I\_ref | 2 µA | 4 µA max | Static: +20 mV typ (+40 mV max) through R\_a = 10 kΩ |
 | Minimum cathode current | 0.15 mA | 0.2 mA max | Met: ≈ 6 mA flows |
 | Dynamic impedance Z\_KA (1 … 100 mA) | 0.2 Ω | 0.5 Ω max | A 1 mA change moves V\_flat by 0.2 … 0.5 mV |
@@ -316,17 +318,24 @@ TLA431 data (DS: TI TLA431, SNVSCR4D, T\_A = 25 °C):
 | Cathode voltage | — | 36 V maximum | V\_KA ≈ 6.5 V |
 | Stability | Stable with any capacitive load | — | A capacitor across the bias network would be allowed; none is fitted |
 
-With R\_a = 10 kΩ fixed and R\_b select-on-test (E24), V\_flat ≈ 2.495 V × (1 + R\_a/R\_b), and V\_bias with V\_T = 3.5 V:
+**Coarse setting (Rev. 0.5.52).** R\_a = 10 kΩ fixed (R118); R\_b = 3.3 kΩ fixed (R119) + a 10 kΩ 25-turn cermet trimmer wired as a rheostat, wiper tied to one end (RV102), so R\_b = 3.3 … 13.3 kΩ. It replaces the select-on-test R\_b (E24 3.3 … 10 kΩ) of Rev. 0.5.5, which needed a resistor soldered per MOSFET pair. The coarse trimmer acts on the temperature-flat part only: the multiplier keeps n ≈ 5.4 and its tracking whatever the MOSFET pair. (A larger fine trimmer in R2 was rejected: covering the ±2 V spread there would move n from ≈ 2.3 to ≈ 8.4 and the drift from −4.6 to −16.9 mV/°C against the −10.7 mV/°C needed, ≈ ±75 mA over a 25 °C room change, beyond HW-THM-006's ±45 mA; the same fault as §9.3.)
 
-| R\_b | 10 k | 9.1 k | 8.2 k | 7.5 k | 6.8 k | **6.2 k** | 5.6 k | 5.1 k | 4.7 k | 4.3 k | 3.9 k | 3.6 k | 3.3 k |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| V\_flat (typ) | 4.99 V | 5.24 V | 5.54 V | 5.82 V | 6.16 V | **6.52 V** | 6.95 V | 7.39 V | 7.80 V | 8.30 V | 8.89 V | 9.43 V | 10.06 V |
-| V\_bias | 8.49 V | 8.74 V | 9.04 V | 9.32 V | 9.66 V | **10.02 V** | 10.45 V | 10.89 V | 11.30 V | 11.80 V | 12.39 V | 12.93 V | 13.56 V |
-| R\_a/R\_b divider current | 0.25 mA | 0.27 mA | 0.30 mA | 0.33 mA | 0.37 mA | 0.40 mA | 0.45 mA | 0.49 mA | 0.53 mA | 0.58 mA | 0.64 mA | 0.69 mA | 0.76 mA |
+V\_flat ≈ 2.495 V × (1 + R\_a/R\_b), and V\_bias with V\_T = 3.5 V. "Per turn" is the local slope on the 25-turn trimmer (400 Ω per turn) at k = 0.5 A/V:
 
-- The set covers the 8.6 … 12.6 V spread of §9.1 with margin at both ends; 6.2 kΩ suits a typical pair (SIM: V\_bias 10.0 V, R\_b 6.2 kΩ chosen with the trimmer near mid-travel). R\_b is chosen once per MOSFET pair, on the assembled board.
+| Trimmer setting | 10 k | 8 k | 6 k | 5 k | 4 k | **2.9 k** | 2 k | 1 k | 0.5 k | 0 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R\_b = 3.3 kΩ + trimmer | 13.3 k | 11.3 k | 9.3 k | 8.3 k | 7.3 k | **6.2 k** | 5.3 k | 4.3 k | 3.8 k | 3.3 k |
+| V\_flat (typ) | 4.37 V | 4.70 V | 5.18 V | 5.50 V | 5.91 V | **6.52 V** | 7.20 V | 8.30 V | 9.06 V | 10.06 V |
+| V\_bias | 7.87 V | 8.20 V | 8.68 V | 9.00 V | 9.41 V | **10.02 V** | 10.70 V | 11.80 V | 12.56 V | 13.56 V |
+| Idle current per turn | 28 mA | 39 mA | 58 mA | 72 mA | 94 mA | **130 mA** | 178 mA | 270 mA | 346 mA | 458 mA |
+| R\_a/R\_b divider current | 0.19 mA | 0.22 mA | 0.27 mA | 0.30 mA | 0.34 mA | 0.40 mA | 0.47 mA | 0.58 mA | 0.66 mA | 0.76 mA |
+
+- The range covers the 8.6 … 12.6 V spread of §9.1 with margin at both ends (7.87 … 13.56 V); a typical pair needs ≈ 2.9 kΩ on the trimmer, about mid-travel (SIM: V\_bias 10.0 V with R\_b 6.2 kΩ). Set once per channel on the assembled board, then the fine trimmer (≈ 11 mA per turn) finishes the setting.
+- Resolution: the coarse trimmer only has to land inside the fine trimmer's ±140 mA. At the typical setting that is ±1 turn; at the high-bias end (pairs needing ≈ 12.6 V, trimmer ≈ 0.5 kΩ) it is ±0.4 turn, still workable on a 25-turn part.
+- Trimmer stress: the current through R\_b is 2.495 V / R\_b ≤ 0.76 mA, so the trimmer dissipates ≤ **0.47 mW** (maximum at 3.3 kΩ setting) and sees < 2.5 V; R119 ≤ 1.9 mW (trimmer at 0).
+- Minimum-bias start: trimmer at maximum (13.3 kΩ) gives V\_flat 4.37 V; with the fine trimmer anywhere in its range, V\_bias ≤ 8.1 V, below the lowest pair's ≈ 8.6 V, so the first power-up starts with no idle current.
 - Cathode current: the whole 6.5 mA reaches the TLA431 node, so I\_K = 6.5 mA − divider current ≈ **5.7 … 6.3 mA**, far above the 0.2 mA minimum; dissipation ≈ 6.5 V × 6.1 mA ≈ 40 mW.
-- Fail-safe: an open R\_b leaves REF pulled to the cathode through R\_a, so the TLA431 regulates at ≈ 2.5 V and the bias falls. An open R\_a or TLA431 raises the bias, as an open element in any bias network does.
+- Fail-safe: the coarse trimmer's wiper is tied to one end, so a lost wiper contact sends R\_b to 13.3 kΩ and the bias falls (V\_flat 4.37 V); an open R119 or trimmer track leaves REF pulled to the cathode through R\_a, so the TLA431 regulates at ≈ 2.5 V and the bias falls further. An open R\_a or TLA431 raises the bias, as an open element in any bias network does; these are fixed parts.
 - **Temperature grade:** the TLA431 I grade covers −40 … +85 °C, enough for chassis air of up to ≈ 55 °C plus its own small self-heating (Assumption, §8).
 
 ### 9.5 Why not a resistor: VAS current-source drift (DEC-25)
@@ -566,3 +575,116 @@ Each rail is divided down to a 2.5 V reference (divider ratio k = 2.5 / 27 = 0.0
 | **Total while connected** | **≈ 100 mA** | **≈ 1.2 W** |
 
 Nothing is drawn while the speakers are disconnected or the product is off. For scale, the Class A idle dissipation is ≈ 50 W for both channels (§8.2).
+
+## 14. Stage 4 component ratings (power, voltage, tolerance)
+
+This section checks the rating of every Stage 4 part against the stress it sees, and traces each tolerance to the requirement it protects. Designators are those of the *Stage 4 Connection Table Rev. 0.1* (left channel 1xx; the right channel 2xx is identical; shared parts 3xx). The protection additions (CR-25 and the items under review, DEC-26) are not included. Stresses are simulated with `simulations/stage4/run_stress.py` (SIM; `out/stress/summary.json`): the CR-24 design, bias trimmed to 450 mA at 28 V, parts at 25 °C.
+
+### 14.1 Conditions and rating rules
+
+| Input | Value | Source |
+| --- | --- | --- |
+| Power-amp rails | 28 V ± 0.5 V → stresses computed at **28.5 V** | REQ: HW-PSU-021 |
+| Front-end rails (servo, buffer) | ±17 V ± 2 % → **±17.34 V** | REQ: HW-PSU-013 |
+| Air inside the chassis | ≤ **55 °C** (35 °C room + 20 °C rise) | REQ: HW-THM-001; Assumption (§8, §9.4) |
+| Largest signal at the output buffer | 2 V RMS × 12 dB boost × −12.2 dB pad, volume at maximum = 1.96 V RMS = **2.8 V peak** | REQ: HW-IN-003, HW-GAIN-001; §5.3 |
+| **Normal worst case** | Continuous sine at the 1 % clipping point, 1 kHz, into 4 Ω (20.0 V peak) and 8 Ω (21.2 V peak); 20 kHz at rated 20 W into 4 Ω; idle | REQ-02, REQ-03 (headroom tests, §4.9); SIM |
+| **Overload** | Hard clipping, 1 kHz into 4 Ω, 3.0 V peak at the buffer input (above the 2.8 V peak maximum) | SIM |
+
+The Hardware Requirements contain no derating rule. The rules below are therefore an **Assumption** (common industry practice), proposed as a requirement for the next Hardware Requirements revision (pending follow-up, §14.7):
+
+- **D1 Resistors:** average power ≤ 50 % of the rating in the normal worst case; ≤ 100 % in overload; pulses within the part's pulse-load chart.
+- **D2 Capacitors:** peak working voltage ≤ 80 % of the rated voltage.
+- **D3 Discrete semiconductors:** V\_CE / V\_DS / V\_KA ≤ 80 % of the absolute maximum; power ≤ 50 % of the rating derated to 55 °C air. The output MOSFETs follow the thermal design instead (§8, HW-THM-004); op-amps follow their recommended operating range (HW-OPA-002, HW-PSU-013).
+
+### 14.2 Resistors (D1)
+
+| Ref | Value | Normal worst (W) | Overload (W) | Rating | Use (normal / overload) | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| R101, R102 (RC filter) | 22 Ω | 0.0027 | 0.0015 | 0.25 W + pulse (§14.5) | 1 % / 1 % | Power-up pulse is the real stress |
+| R103 (Rin) | 1 kΩ | 0.0006 | 0.0041 | 0.25 W | 0.2 % / 1.6 % | Buffer fault at 17.34 V DC: 0.30 W (§14.7) |
+| R104 (input filter) | 220 Ω | < 0.0001 | < 0.0001 | 0.25 W | < 1 % | — |
+| R105, R106 (diode strings) | 10 kΩ | 0.069 | 0.071 | 0.25 W | 28 % / 28 % | 26.9 V across it (within any 1206 / 0805 limiting voltage) |
+| R107 (tail) | 330 Ω | 0.0014 | 0.0010 | 0.25 W | < 1 % | — |
+| R108, R109 (R\_E) | 100 Ω | 0.0001 | 0.0002 | 0.25 W | < 1 % | — |
+| R110, R111 (mirror) | 470 Ω | 0.0005 | 0.0001 | 0.25 W | < 1 % | — |
+| R112 (VAS emitter) | 68 Ω | 0.0028 | 0.0042 | 0.25 W | 1 % / 2 % | — |
+| R113 (VAS current source) | 100 Ω | 0.0041 | 0.0029 | 0.25 W | 2 % / 1 % | — |
+| R114 (RTP), R115 (Rz) | 2.2 kΩ, 330 Ω | < 0.0001 | < 0.0001 | 0.25 W | < 1 % | — |
+| R116 … R119, RV101, RV102 (bias network) | 4.3 kΩ, 910 Ω, 10 kΩ, 3.3 kΩ; trimmers 200 Ω, 10 kΩ | ≤ 0.0019 | ≤ 0.0013 | 0.25 W (trimmers per their datasheet) | < 1 % | R119 ≤ 1.9 mW and RV102 ≤ 0.47 mW over the coarse trimmer's whole travel (§9.4) |
+| R120 (R10) | 2.2 kΩ | 0.035 | 0.024 | 0.25 W | 14 % / 9 % | 10 V across it |
+| R121, R122 (gate stoppers) | 220 Ω | < 0.0001 | 0.0003 | 0.25 W | < 1 % | — |
+| R123, R124 (source) | 0.33 Ω | **2.45** (4 Ω, 1 % clip); 0.69 (8 Ω); 0.85 (20 kHz, 20 W / 4 Ω); 0.068 (idle) | **4.12** | 5 W (Spec §8) | **49 %** / **82 %** | Within D1. Short-circuit pulses belong to protection item #4 (DEC-26) |
+| R125 (Zobel) | 10 Ω | 0.125 (20 kHz, 20 W / 4 Ω); 0.31 (20 kHz at 20 V peak, scaled) | 0.005 | 2 W (Spec §8) | 16 % | Square-wave tests: §14.5 |
+| R126 (Thiele) | 4.7 Ω | 0.038 (20 kHz, 20 W / 4 Ω) | 0.002 | 5 W (Spec §8, capacitive-load pulses) | < 1 % | — |
+| R127 (Rf) | 1 kΩ | 0.217 (8 Ω, 1 % clip) | 0.323 | ≥ 0.6 W (Spec §8) | **36 %** / 54 % | 21.2 V peak across it |
+| R128 (Ri) | 52.3 Ω | 0.011 | 0.017 | 0.25 W | 5 % / 7 % | — |
+| R129, R130 (servo 2.2 MΩ), R131 (10 kΩ) | — | ≤ 0.0002 | ≤ 0.0002 | 0.25 W | < 1 % | — |
+
+All resistors meet D1. The only parts near a limit are the source resistors in overload (82 % of 5 W, inside the 100 % overload limit) and Rf in overload (54 %, inside it as well).
+
+### 14.3 Capacitors (D2)
+
+| Ref | Value | Peak voltage | Required (÷ 0.8) | Rating | Use | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| C101, C102 (RC filter) | 100 µF electrolytic | 28.3 V (SIM at 28.5 V rails) | ≥ 35.4 V | **50 V**, 105 °C grade | 57 % | 35 V would be 81 %. 105 °C grade: Assumption for life in 55 °C air |
+| C103 (input filter) | 2.7 nF C0G | 2.9 V (overload); 17.34 V on a buffer fault | ≥ 21.7 V | 50 V | 35 % | — |
+| C104, C105 (two-pole) | 100 pF C0G | 28.5 V (C104: VAS base at −27.2 V to the 0 V junction; C105: ±27.6 V) | ≥ 35.6 V | **100 V** | 29 % | — |
+| C106 (Zobel) | 100 nF film | ±21.2 V | ≥ 26.5 V | 100 V (Spec §8) | 21 % | Polypropylene, dV/dt ≥ 20 V/µs (§14.5) |
+| C107 (Clead) | 3.3 pF C0G | ±20.1 V | ≥ 25.1 V | **100 V** | 20 % | — |
+| C108 (servo low-pass) | 100 nF | 0.04 V; 28.5 V if the output sticks at a rail (fault) | ≥ 35.6 V | **50 V** | 57 % (fault) | Film, low leakage (§14.4) |
+| C109 (servo integrator) | 100 nF | 0.87 V; ±17 V when the servo saturates | ≥ 21.7 V | **50 V** | 35 % | Film, low leakage (§14.4) |
+| C301, C303 (OPA2141 decoupling) | 100 nF X7R | 17.34 V | ≥ 21.7 V | **50 V** | 35 % | X7R loses capacitance with DC bias; 50 V keeps most of it |
+| C302, C304 (OPA2141 decoupling) | 10 µF | 17.34 V | ≥ 21.7 V | **35 V** (50 V if ceramic) | 50 % | — |
+
+### 14.4 Discrete semiconductors (D3)
+
+Power ratings derated to 55 °C air with the datasheet's linear derating (DS): 2N5401 / 2N5551 625 mW − 5 mW/°C × 30 °C = **475 mW**; MMDT5401 / MMDT5551 200 mW to zero at 150 °C → **152 mW**; TTC004B / TTA004B 1.5 W free air to zero at 150 °C → **1.14 W**; BD139 on the heatsink, 12.5 W at T\_C = 25 °C.
+
+| Ref | Part | V max (SIM) | V rating | V use | P max (SIM) | P rating at 55 °C | P use |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Q101 (tail) | 2N5401 | 29.7 V | 150 V | 20 % | 55 mW | 475 mW | 12 % |
+| Q106 / Q107 (VAS source / cascode) | 2N5401 | 0.7 V / **44.6 V** | 150 V | 30 % | 4 / **155 mW** | 475 mW | 33 % |
+| Q104 / Q105 (VAS / cascode) | 2N5551 | 1.7 V / **54.5 V** | 160 V | 34 % | 6 / **142 mW** | 475 mW | 30 % |
+| Q102 (input pair, both halves) | DMMT5401 | 29.8 V | 150 V | 20 % | 57 mW (package) | 152 mW | 38 % |
+| Q103 (mirror, both halves) | DMMT5551 | 1.4 V | 160 V | 1 % | 2 mW | 152 mW | 1 % |
+| Q108 (multiplier) | BD139 | 4.7 V | 80 V | 6 % | 20 mW | heatsink-mounted | < 1 % |
+| U101 (flat reference) | TLA431 | V\_KA 6.5 V | 36 V | 18 % | 39 mW, I\_K 6.1 mA (≤ 100 mA) | T\_J = 55 + 0.039 × 218.8 °C/W = **64 °C** (I grade 85 °C) | — |
+| Q109 (upper driver) | TTC004B | 46.7 V | 160 V | 29 % | 102 mW | 1.14 W | 9 % |
+| Q110 (lower driver) | TTA004B | **55.7 V** | 160 V | 35 % | 97 mW | 1.14 W | 9 % |
+| Q111 / Q112 (output) | IRFP240 / IRFP9240 | 49.7 V | 200 V | 25 % | 20.2 W per device (4 Ω, 1 % clip, continuous) | Thermal design §8: 20.7 W worst case, T\_J ≤ 125 °C (HW-THM-004) | — |
+| D101 … D106 | 1N4148W | — (forward only) | — | — | I\_F ≈ 2.7 mA | — | — |
+| U301 (servo) | OPA2141 | ±17.34 V supply | ±18 V operating, ±20 V absolute | 96 % / 87 % | — | — | — |
+
+Every discrete part meets D3. The OPA2141 runs at 96 % of its recommended supply and 87 % of its absolute maximum. Its rail is the decided ±17 V ± 2 % (HW-PSU-013, "the highest practical value below the ±18 V op-amp rating"), so it is governed by HW-OPA-002 and not by D3. The 1N4148W datasheet is not yet in `docs/datasheets/` (to add).
+
+### 14.5 Pulses and dynamic stresses
+
+- **R101 / R102 at power-up.** Each 22 Ω charges its 100 µF from the rail. With a step (worst case): energy ½ · C · V² = ½ · 100 µF · 28.5² = **41 mJ**, 37 W at the first instant, τ = 2.2 ms. With a linear rail ramp of duration T ≫ τ: E = (C · V)² · R / T = 1.79 × 10⁻⁴ J·s / T, so **8.9 mJ at T = 20 ms** (0.45 W during the ramp) and 3.6 mJ at 50 ms. Either the ±V\_PA soft start is ≥ 20 ms (power-supply stage) or R101 / R102 must take a 41 mJ single pulse in their pulse-load chart (e.g. MELF 0207 or through-hole metal film). Pending: the soft-start time is set in the power-supply stage.
+- **Zobel R125 with square waves.** Each edge of a ΔV step dissipates ½ · C · ΔV² in the resistor, so a square wave of ΔV peak-to-peak at frequency f gives P = C · ΔV² · f. For the HW-SYS-008 test level (20 V p-p): 40 µJ × f → **0.4 W at 10 kHz, 0.8 W at 20 kHz** (40 % of 2 W). A full-swing square wave at 100 kHz would give 4 W, above the rating, so the square-wave tests are limited to ≤ 20 kHz (Assumption for the test plan, HW-SYS-008 states no frequency).
+- **Zobel C106 dV/dt.** The 10 Ω limits the capacitor current to ΔV / R, so its dV/dt is at most ΔV / (R · C) = 20 V / 1 µs = **20 V/µs**. Polypropylene film rated ≥ 20 V/µs.
+
+### 14.6 Tolerances traced to requirements
+
+| Ref | Tolerance / TC | Why | Requirement |
+| --- | --- | --- | --- |
+| R123, R124 (0.33 Ω) | **≤ 1 %** | The idle current is set by measuring 149 mV across one source resistor, so its tolerance is a direct error in the 450 mA setting. Simulated drift after the trim is 425 … 468 mA (Spec §8.1), leaving 20 mA below and 27 mA above the 405 … 495 mA window: the resistor may take at most 405 / 425 → 4.7 % low side, so 5 % parts would use up the whole margin. 1 % uses 4.5 mA | HW-THM-006 |
+| R108, R109 (R\_E) and R110, R111 (mirror) | **0.1 %, ≤ 25 ppm/°C** | The mirror's current imbalance is ΔI / I ≈ ΔV / (V\_T + I · R\_M) = ΔV / (25.7 mV + 470 mV). Round 3 simulated a 2 mV V\_BE mismatch: **0.40 %**. Two 1 % resistors in opposite directions give 2 % × 0.47 V = 9.4 mV: **1.9 %**, 4.7 times what was simulated; 0.1 % gives **0.19 %**. For R\_E (100 Ω at 1 mA), 1 % parts give a 2 mV equivalent (the whole simulated mismatch) and 0.1 % parts 0.2 mV. 0.1 % keeps the input stage inside the mismatch for which the distortion was simulated. Offset is not affected (servo) | HW-DIST-001 … 005 (SIM round 3) |
+| R107 (tail, 330 Ω) | **1 %** | Slew rate ∝ tail current = (2 · V\_D − V\_EB) / 330 Ω. Simulated +43 V/µs against the 40 V/µs limit: 7.5 % margin. Diode and V\_EB spread ≈ ±3 %; a 1 % resistor keeps the total ≈ 4 %, a 5 % resistor could reach 8 % | REQ-06 |
+| R127, R128 (Rf, Ri) | **1 %** (Ri E96) | Gain 1 + R\_f / R\_i = 20.12, worst case 19.74 … 20.51 (**±1.9 %, ±0.17 dB**); left–right difference ≤ 0.33 dB. No requirement sets a gain tolerance or channel balance (pending follow-up, §14.7) | HW-GAIN-003 |
+| R116 … R119 (bias network); RV101, RV102 (trimmers) | **1 %, ≤ 50 ppm/°C**; trimmers cermet **≤ 100 ppm/°C** | The two trimmers absorb the initial tolerance. Drift: at the typical setting R\_b is 3.3 kΩ (50 ppm/°C) + 2.9 kΩ of trimmer (100 ppm/°C), ≈ 73 ppm/°C, so the R\_a/R\_b ratio moves ≤ 123 ppm/°C; over the 20 °C chassis rise that moves V\_flat by 0.62 × 0.25 % × 6.5 V ≈ 10 mV, and V\_T by ≈ 6 mV; with the trim slope of ≈ 0.5 A/V (Spec §8.1: ±140 mA over 0.56 V) that is ≤ **8 mA**, small against ±45 mA | HW-THM-006 |
+| C104, C105 (two-pole) | **±5 % C0G** | Stability checked over ±5 % in round 3: phase margin 58.4 … 60.6°, gain margin 24.4 … 28.1 dB | REQ-07, HW-DIST, DEC-27 |
+| C103 (input filter) | ±5 % C0G | Corner 222 kHz ± 5 %, above the 100 kHz of REQ-05 | REQ-05 |
+| C108, C109 + R129 … R131 (servo) | C **±10 %** film; R 1 % | Low corner f\_L ≈ (R\_f / R\_inj) / (2π · R\_S6 · C\_S2) = 0.1 / (2π · 2.2 MΩ · 100 nF) = 0.0723 Hz (SIM: 0.0725 Hz). Worst case with these tolerances: 0.0723 × 1.02 / (0.99 × 0.90) = **0.083 Hz** ≤ 0.1 Hz | REQ-05 |
+| C108, C109 (leakage) | Film (PET or PP) | Output offset ≈ V\_os + leakage × 2.2 MΩ. With 3.5 mV max V\_os and 0.04 mV from I\_b, ≤ 5 mV allows **≤ 0.66 nA** of total leakage at the servo inputs. Film insulation (≥ 30 GΩ, Assumption) leaks ≤ 0.03 nA at 0.87 V. PCB leakage must stay within the same budget (clean board, no flux residue) | REQ-08 |
+| C101, C102 | ±20 % | Filter corner 72 Hz → 90 Hz at −20 %: 47 dB instead of 49 dB at 20 kHz (simulated PSRR −76 dB has margin) | HW-PA-001 |
+| Other resistors | 1 % (5 % for R101, R102, R125, R126) | No requirement depends on them; 1 % is the standard grade | — |
+
+### 14.7 Pending follow-ups
+
+1. **Derating requirement:** D1–D3 are assumptions. Propose a component-derating requirement in the next Hardware Requirements revision.
+2. **Gain tolerance and channel balance:** no requirement exists; 1 % parts give ±0.17 dB per channel and ≤ 0.33 dB between channels.
+3. **Soft start of ±V\_PA:** ≥ 20 ms, or pulse-rated R101 / R102 (§14.5); to be set in the power-supply stage.
+4. **Square-wave test frequency (HW-SYS-008):** ≤ 20 kHz at full level, to protect the Zobel resistor (§14.5).
+5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail; an output short is protection item #4.
+6. **Hardware Specifications §11 and the Stage 4 Connection Table** carry these ratings; the Specifications are updated in their next revision (not edited in this issue).
