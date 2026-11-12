@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.54
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.55
 
 Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54* (what) and *Hardware Specifications Rev. 0.5.54* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.55* (what) and *Hardware Specifications Rev. 0.5.55* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.55:** §13.1 rewritten for the DC detector as designed (block 2): level-shifted window on +12 V (three-resistor network, 3.3 µF film, τ = 0.381 s, shared threshold ladder, TLV1824), the single-half-wave music check that the Rev. 0.5.51 design (τ = 0.22 s) nearly failed, worst-case tolerances, trip times against HW-PROT-002's new ≤ 25 ms, speaker power with the voice-coil resistance R\_e instead of the nominal impedance, the DC-servo failure case, the power-up arming requirement for block 4 (≥ 2 s), the filtered `+12V_DET` branch against +12 V disturbances. §13.3 fault energy and §13.4 detector note updated (Hardware Requirements and Specifications Rev. 0.5.55).
 
 **Changes in Rev. 0.5.54:** new §13.5, the speaker-protection switch with its selected parts (Hardware Specifications Rev. 0.5.54 §8.2): MOSFET gate drive against temperature, conduction loss and series resistance, off-state voltage with the TVS clamp, inductive energy at switch-off, driver turn-on time, driver LED current, relay coil and carry current, small-part ratings. §13.4 recomputed for the selected parts (≈ 93 mA, 1.1 W, was ≈ 100 mA, 1.2 W) and its standby statement corrected (the detector keeps drawing ≈ 5 mA while the speakers are disconnected).
 
@@ -525,29 +527,53 @@ Two capacitors C1 = C2 = 100 pF in series between the VAS input and output, with
 
 ## 13. Stage 4 speaker protection (CR-25, Spec §8.2)
 
-### 13.1 DC detector (HW-PROT-002)
+### 13.1 DC detector (HW-PROT-002; block 2, Rev. 0.5.55)
 
-A single-pole low-pass on each output, R = 100 kΩ, C = 2.2 µF (film), then a window comparator at ±V\_th = ±1.5 V.
+**Rev. 0.5.55 replaces the Rev. 0.5.51 design** (100 kΩ + 2.2 µF, τ = 0.22 s). That design was checked only against a *steady* 20 Hz tone (49 % margin); a *single* full-swing 20 Hz half-wave of program, a sub-bass hit, drives its filter to 1.48 V against the 1.5 V threshold (2 % margin), and the trip latches (HW-PROT-004). The fix is a slower filter: τ × V\_th sets both the trip speed and the margin, and with component tolerances the 20 ms limit capped the worst-case margin at ≈ 23 %, so HW-PROT-002 was relaxed to ≤ 25 ms (Hardware Requirements Rev. 0.5.55).
 
-- τ = R · C = 0.22 s; corner f\_c = 1 / (2π · τ) = **0.72 Hz**.
-- **Music must not trip it.** A tone at frequency f reaches the comparator reduced by |H| = 1 / √(1 + (f / f\_c)²). The worst rated case is full swing at the lowest frequency, 21 V peak at 20 Hz:
+**Circuit (per channel; designators L / R).** The protection has only +12 V (Power Tree N3), but it must see DC of either polarity, so the output is level-shifted into the comparator's 0–12 V range by a three-resistor network:
 
-| Tone (21 V peak) | \|H\| | At the comparator | Margin to 1.5 V |
-| --- | --- | --- | --- |
-| 20 Hz | 0.0361 | **0.76 V** | **49 %** |
-| 30 Hz | 0.0241 | 0.51 V | 66 % |
-| 50 Hz | 0.0145 | 0.30 V | 80 % |
+- R136 = 698 kΩ from the amplifier output `SPK_PRE_x` (amplifier side of the switch, so the detector also watches during the power-on delay and after a trip), R137 = 261 kΩ from `+12V_DET`, R138 = 294 kΩ to `PGND`, all meeting at node `DCD_X_x`; C110 = 3.3 µF film from that node to `PGND`.
+- Node voltage: V\_X = a · V\_out + x\_0, with a = (1/R136) / G = **0.1653**, x\_0 = (V\_DET / R137) / G = **5.306 V** at V\_DET = 12 V, where G = 1/R136 + 1/R137 + 1/R138; the filter sees R\_th = 1/G = 115.4 kΩ, so **τ = R\_th · C110 = 0.381 s** (corner 0.42 Hz).
+- Thresholds: a ladder from `+12V_DET`, R301 = 130 kΩ, R302 = 10.0 kΩ, R303 = 102 kΩ (shared by both channels, 50 µA): `DCD_HI` = 12 × 112 / 242 = **5.554 V**, `DCD_LO` = 12 × 102 / 242 = **5.058 V**, a window of ±0.248 V around x\_0. Trip points at the amplifier output: (5.554 − 5.306) / 0.1653 = **+1.500 V** and (5.306 − 5.058) / 0.1653 = **−1.500 V**.
+- Comparator: TLV1824 quad, open-drain (DS: V\_OS ±4 mV over temperature, I\_B ≤ 1.2 nA, rail-to-rail input, power-on reset), two comparators per channel, outputs tied: `DCF_x_N` low = DC fault on that channel. I\_B × 115 kΩ ≈ 0.1 mV: negligible.
+- Node range: for V\_out = ±28.5 V, V\_X = 5.306 ∓ 4.71 = **0.59 … 10.02 V**, inside the comparator's input range (rail to rail) at any +12 V within ±5 %.
+- Both x\_0 and the thresholds are proportional to V\_DET, so the trip points scale with it (ratiometric): ±5 % on +12 V (Assumption) moves them ±5 %.
 
-- **A fault must trip it fast.** For an output stuck at V\_f, the filter output rises as V\_f · (1 − e^(−t/τ)), so the trip time is t = −τ · ln(1 − V\_th / V\_f):
+**Tolerances.** 0.1 % on the six network and ladder resistors (corner search over all of them: ≈ ±3 % on the trip points, because the window is a small difference of two ≈ 5.5 V levels), ±5 % on +12 V, ±4 mV comparator offset (÷ a = ±0.024 V), ±5 % on C110 (τ = 0.362 … 0.400 s): trip points **1.33 … 1.68 V** worst case. With 1 % resistors the spread would be about ten times larger; hence 0.1 %.
+
+**Music must not trip it.** Full swing is 21.3 V peak (Stage 4 Simulation Report, Round 3). Steady tones reach the comparator reduced by |H| = 1 / √(1 + (2π f τ)²); a single half-wave (the worst program case) is integrated by the filter and peaks at its end (numerical, 10 µs steps):
+
+| 21.3 V peak at | \|H\| | Steady tone | Margin | Single half-wave | Margin (nominal) |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 0.0209 | 0.44 V | 70 % | **0.86 V** | **43 %** |
+| 30 Hz | 0.0139 | 0.30 V | 80 % | 0.58 V | 61 % |
+| 50 Hz | 0.0084 | 0.18 V | 88 % | 0.35 V | 77 % |
+
+Worst case (C110 −5 %, lowest trip point 1.33 V): the 20 Hz half-wave keeps a **32 %** margin.
+
+**A fault must trip it.** For an output stuck at V\_f, the node moves as a · V\_f · (1 − e^(−t/τ)), so the trip time is t = −τ · ln(1 − V\_th / V\_f):
 
 | DC fault V\_f | 28 V | 20 V | 10 V | 5 V | 3 V | 2 V |
 | --- | --- | --- | --- | --- | --- | --- |
-| Trip time | **12 ms** | 17 ms | 36 ms | 79 ms | 0.15 s | 0.31 s |
-| Power in 8 Ω meanwhile | 98 W | 50 W | 12.5 W | 3.1 W | 1.1 W | 0.5 W |
+| Trip time, nominal | **21.0 ms** | 30 ms | 62 ms | 0.14 s | 0.26 s | 0.53 s |
+| Trip time, worst (τ +5 %, V\_th 1.68 V) | **24.7 ms** | 35 ms | 73 ms | 0.16 s | 0.33 s | 0.73 s |
+| Power meanwhile, 8 Ω speaker (R\_e ≈ 6.4 Ω) | 122 W | 62 W | 16 W | 4 W | 1.4 W | 0.6 W |
+| Power meanwhile, 4 Ω speaker (R\_e ≈ 3.2 Ω) | 245 W | 125 W | 31 W | 8 W | 2.8 W | 1.3 W |
 
-HW-PROT-002 asks ≤ 20 ms at ±28 V: met. DC that never trips it (≤ 1.5 V) puts at most 1.5² / 8 = **0.28 W** into 8 Ω (0.56 W into 4 Ω), harmless to any driver.
-- **Load on the amplifier:** the resistor comes first, so the filter draws at most 21 V / 100 kΩ = **0.21 mA**, about 1 / 8 000 of the 1.6 A speaker current at 10 W / 8 Ω; the Zobel network already draws up to ≈ 2 A at high frequencies.
-- The filter is tapped on the amplifier side of the switch, so it watches the output during the power-on delay and after a trip.
+R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (Assumption: typical driver; measure the actual speakers with a multimeter). HW-PROT-002 asks ≤ 25 ms at ±28 V: met in the worst case (24.7 ms). DC that never trips it (≤ 1.5 V nominal, ≤ 1.68 V worst) puts **0.35 W** into an 8 Ω speaker and 0.70 W into a 4 Ω one (0.44 / 0.88 W at 1.68 V): harmless thermally; it only offsets the bass driver's cone (≈ 1–2 mm with typical Bl and suspension, Assumption), and a passive speaker's tweeter sees none of it (series capacitor). Rev. 0.5.51 gave 0.28 / 0.56 W using the nominal impedance.
+
+**DC-servo failure.** The servo can move the output by at most ±13.5 V × R\_f / 10 kΩ = **±1.35 V** (§12.8). A servo stuck at a rail leaves ≈ 1.2–1.5 V at the output (with the amplifier's own offset), at or below the trip point: it may not trip, and it is harmless (≤ 0.35 W). The detector is aimed at the faults the servo cannot correct: a shorted output MOSFET or driver, a failed VAS or input stage, a front-end op-amp stuck at a rail (Stage 4 is DC-coupled), the loss of one rail.
+
+**Load on the amplifier:** ≤ (21.3 + 5.3) V / 698 kΩ = **38 µA**.
+
+**Power-up (requirement on block 4).** When +12 V comes up, C110 starts at 0 V and the node rises as x\_0 · (1 − e^(−t/τ)); it is below `DCD_LO` (a "negative DC" indication) until t = −τ · ln(1 − 5.058 / 5.306) = **1.17 s** (1.23 s with τ +5 %). The TLV1824's power-on reset only covers the first ≈ 200 µs (DS). **Block 4 must therefore not arm the DC-fault latch until ≥ 2 s after +12 V is up.** This hides no real fault: the speakers connect only 3 s after both rails reach 27 V (HW-PROT-001), and once armed the detector trips a ±28 V fault in ≤ 25 ms.
+
+**+12 V disturbances.** The node is filtered (0.381 s) but the ladder would not be: a fast change ΔV on +12 V moves `DCD_HI` by 0.463 · ΔV and `DCD_LO` by 0.421 · ΔV at once, while the node stays; a 0.54 V dip would push `DCD_HI` below the node and trip falsely. The ladder and R137 / R237 are therefore fed from `+12V_DET`, a branch filtered by R304 = 1 kΩ and C306 = 47 µF (τ = 47 ms, 0.15 V drop at 0.15 mA, which the ratiometric design ignores). A 1 ms dip then reaches the thresholds at 2 % of its depth; the worst step response (≈ 0.31 · ΔV at ≈ 0.12 s) needs a sustained step of ≥ **0.8 V** on +12 V to trip falsely; slow drifts (seconds) move node and thresholds together. Follow-up: give the +12 V line a tolerance and a transient limit (no step > 0.5 V) when HW-PSU-014 is revised (Power Budget PB-2).
+
+**With +12 V off** (e.g. mains loss while an output still carries DC): the node reaches at most 28.5 × 0.1653 = 4.71 V; the TLV1824 inputs are diode-clamped and allow ≤ 10 mA (DS); through R136 the current is ≤ 28.5 V / 698 kΩ ≈ 41 µA.
+
+**Ratings.** R136: ≤ 28 V across it, 1.1 mW; R137 / R138, ladder: < 1 mW; R304: 22 µW. C110: ≤ 10.0 V on a 50 V film part (20 %, D2). C306: 12.6 V on 25 V (50 %, D2). Block 2 draws ≈ 0.14 mA from +12 V: ladder 50 µA, 2 × (12 − 5.3) V / 261 kΩ = 51 µA, TLV1824 ≤ 4 × 10 µA (DS).
 
 ### 13.2 Rail thresholds (HW-PROT-001, HW-PROT-003, HW-PSU-021)
 
@@ -567,7 +593,7 @@ Each rail is divided down to a 2.5 V reference (divider ratio k = 2.5 / 27 = 0.0
 
 - **Connect:** the relay closes 3 s after both rails reach 27 V. Relay bounce typically settles within 10 ms, so the MOSFET switch turns on 50 ms later and the relay contacts never carry current while they move.
 - **Disconnect:** the MOSFET switch turns off in < 1 ms (active gate discharge) and breaks the current. The relay opens 30 ms later, with no current through it.
-- **Detection plus switching on a ±28 V fault:** ≈ 12 ms + < 1 ms ≈ 13 ms, during which the voice coil receives ≈ 98 W × 13 ms ≈ 1.3 J, far below what a voice coil absorbs in its thermal time constant (seconds).
+- **Detection plus switching on a ±28 V fault (Rev. 0.5.55):** 21.0 ms nominal, ≤ 24.7 ms worst (§13.1), + < 1 ms ≈ **≤ 26 ms**, during which the voice coil receives ≈ 122 W × 26 ms ≈ 3.2 J (8 Ω speaker, R\_e ≈ 6.4 Ω) or ≈ 6.4 J (4 Ω, R\_e ≈ 3.2 Ω). With a ≈ 2 g copper voice coil (Assumption; c = 0.39 J/(g·K)) that is a temperature rise of ≈ 4–8 K, far below what a voice coil tolerates: its thermal time constant is seconds. (Rev. 0.5.51: ≈ 13 ms, 1.3 J with the nominal 8 Ω.)
 
 ### 13.4 Supply (HW-PROT-006, HW-PSU-014)
 
@@ -576,7 +602,7 @@ Each rail is divided down to a 2.5 V reference (divider ratio k = 2.5 / 27 = 0.0
 | Relay coils, 2 × G2RL-2-DC12 (DS: 33.3 mA, 400 mW) | 2 × 33.3 mA | 0.80 W |
 | Photovoltaic-driver LEDs, 2 × 10.5 mA (§13.5) | 21 mA | 0.25 W |
 | Enable pull-downs, 4 × 100 kΩ at 12 V (only while enabled) | 0.5 mA | 0.01 W |
-| Detector (comparators, reference, dividers, latch; Assumption until blocks 2–4 are designed) | ≈ 5 mA | 0.06 W |
+| Detector (comparators, reference, dividers, latch; Assumption until blocks 3–5 are designed; block 2 itself draws ≈ 0.14 mA, §13.1) | ≈ 5 mA | 0.06 W |
 | **Total while connected** | **≈ 93 mA** | **≈ 1.1 W** |
 
 (Rev. 0.5.51 estimated 2 × 0.45 W coils and 2 × 10 mA LEDs: ≈ 100 mA, 1.2 W.) With the coil resistance at its −10 % tolerance (DS) each coil draws 37 mA and the total reaches ≈ 100 mA, the whole of HW-PSU-014's ≥ 100 mA (follow-up PB-2 in the Power Budget).

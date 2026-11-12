@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.55
 
 Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.54 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.54 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.55 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.55 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.55 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.55 (Nov 11, 2026):** HW-PROT-002 trip time for a ±28 V fault relaxed from ≤ 20 ms to **≤ 25 ms** (CR-25 detector design, block 2): with component tolerances, 20 ms left only ≈ 23 % margin against a single full-swing 20 Hz half-wave of program; 25 ms gives ≈ 32 % worst case (Hardware Design Calculations Rev. 0.5.55 §13.1). The extra 5 ms adds ≈ 0.6 J (8 Ω speaker) to ≈ 1.2 J (4 Ω) into the voice coil on such a fault, a few kelvin. The firmware documents are unchanged.
 
 **Rev. 0.5.54 (Nov 11, 2026):** CR-26 board partition: new DEC-30 (resolved): the power supply on its own PCB, linked by cables; every other circuit on one main PCB of two layers (four at most) with components on the top side; the Bluetooth RF section deferred. DEC-11 reopened (the Bluetooth part may change); the "Blocks" entries of DEC-07, DEC-10 and DEC-12 renamed for the new boards. DEC-25 brought in line with Hardware Specifications Rev. 0.5.52 (coarse bias trimmer instead of the select-on-test resistor; pending since then). No requirement text changes. The firmware documents are unchanged (their rear-board and IS2083BM references wait for the Bluetooth decision).
 
@@ -404,7 +406,7 @@ The protection layer carried from earlier revisions (µPC1237 speaker protector 
 | ID | Requirement | Status | Verify |
 | --- | --- | --- | --- |
 | HW-PROT-001 | Connect the speakers only 3 s after both ±V\_PA have reached ≥ 27 V in magnitude, and never while an output carries DC above the HW-PROT-002 limit | NEW (CR-25) | T, M |
-| HW-PROT-002 | Disconnect the speakers of both channels when either channel's output carries a DC component above ±1.5 V: within ≤ 20 ms for a ±28 V fault; never on rated program down to 20 Hz at full swing | NEW (CR-25) | A, T |
+| HW-PROT-002 | Disconnect the speakers of both channels when either channel's output carries a DC component above ±1.5 V: within ≤ 25 ms for a ±28 V fault; never on rated program down to 20 Hz at full swing | NEW (CR-25); MOD Rev. 0.5.55 (was ≤ 20 ms) | A, T |
 | HW-PROT-003 | Disconnect the speakers when either ±V\_PA falls below 24 V in magnitude (mains loss, thermal cut-off, converter fault, loss of one rail), and reconnect automatically through HW-PROT-001 when both are back at ≥ 27 V | NEW (CR-25) | T |
 | HW-PROT-004 | Latch a DC-fault disconnection (HW-PROT-002) until a full power cycle, reset by hardware only | NEW (CR-25) | T |
 | HW-PROT-005 | Isolate the speaker terminals galvanically when disconnected, and interrupt a 28 V / 3.5 A DC fault current without contact arcing | NEW (CR-25) | I, T |

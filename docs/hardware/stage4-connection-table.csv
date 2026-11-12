@@ -125,80 +125,108 @@ L,10. Output networks and speaker terminal,R125,Resistor (Zobel),"10 Ω 5 %, 2 W
 L,10. Output networks and speaker terminal,C106,Film capacitor (Zobel),"100 nF polypropylene film, 100 V, dV/dt ≥ 20 V/µs",1,1,ZOB_L,R125.2,x,
 L,10. Output networks and speaker terminal,C106,Film capacitor (Zobel),"100 nF polypropylene film, 100 V, dV/dt ≥ 20 V/µs",2,2,PGND,global net (see net index),x,
 L,10. Output networks and speaker terminal,L101,Inductor (Thiele),1.5 µH,1,1,OUT_L,"R123.2, R124.2, R125.1, R126.1, R127.1, C107.1, R129.1",x,
-L,10. Output networks and speaker terminal,L101,Inductor (Thiele),1.5 µH,2,2,SPK_PRE_L,"R126.2, Q113.5–8, JP101.1",x,
+L,10. Output networks and speaker terminal,L101,Inductor (Thiele),1.5 µH,2,2,SPK_PRE_L,"R126.2, Q113.5–8, JP101.1, R136.1",x,
 L,10. Output networks and speaker terminal,R126,"Resistor (Thiele, across L101)","4.7 Ω 5 %, 5 W non-inductive",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R127.1, C107.1, R129.1",x,
-L,10. Output networks and speaker terminal,R126,"Resistor (Thiele, across L101)","4.7 Ω 5 %, 5 W non-inductive",2,2,SPK_PRE_L,"L101.2, Q113.5–8, JP101.1",x,
+L,10. Output networks and speaker terminal,R126,"Resistor (Thiele, across L101)","4.7 Ω 5 %, 5 W non-inductive",2,2,SPK_PRE_L,"L101.2, Q113.5–8, JP101.1, R136.1",x,
 L,10. Output networks and speaker terminal,J101,"PCB screw terminal block, 2-pole, to the rear-panel binding posts","5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8)",1,+,SPK_L,"K101.5, JP102.2",,
 L,10. Output networks and speaker terminal,J101,"PCB screw terminal block, 2-pole, to the rear-panel binding posts","5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8)",2,−,PGND,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q113,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","1, 2, 3",S,SW_S_L,"Q114.1–3, U102.3, R132.2",,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q113,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)",4,G,SW_G_L,"Q114.4, U102.4, R132.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q113,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","5–8, pad",D,SPK_PRE_L,"L101.2, R126.2, JP101.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q114,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113","1, 2, 3",S,SW_S_L,"Q113.1–3, U102.3, R132.2",,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q114,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113",4,G,SW_G_L,"Q113.4, U102.4, R132.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q114,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113","5–8, pad",D,SW_OUT_L,"K101.3, D108.1, JP101.2, JP102.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",1,LED A,SW_LED_A_L,R133.2,,
-L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",2,LED K,SW_LED_K_L,Q115.3,,
-L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",3,OUT −,SW_S_L,"Q113.1–3, Q114.1–3, R132.2",,
-L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",4,OUT +,SW_G_L,"Q113.4, Q114.4, R132.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",R132,"Resistor (gate–source, holds the switch off)","10 MΩ 5 %, any size (7 µW)",1,1,SW_G_L,"Q113.4, Q114.4, U102.4",,
-L,"11. Speaker-protection switch (CR-25, block 1)",R132,"Resistor (gate–source, holds the switch off)","10 MΩ 5 %, any size (7 µW)",2,2,SW_S_L,"Q113.1–3, Q114.1–3, U102.3",,
-L,"11. Speaker-protection switch (CR-25, block 1)",R133,"Resistor (driver LED current, ≈ 10.5 mA)","1 kΩ 1 %, 0.5 W (0.13 W max, Calc §13.5)",1,1,+12V,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",R133,"Resistor (driver LED current, ≈ 10.5 mA)","1 kΩ 1 %, 0.5 W (0.13 W max, Calc §13.5)",2,2,SW_LED_A_L,U102.1,,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q115,N-MOSFET (driver LED switch),"2N7002, SOT-23: 60 V, 115 mA",1,G,EN_SW,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q115,N-MOSFET (driver LED switch),"2N7002, SOT-23: 60 V, 115 mA",2,S,PGND,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q115,N-MOSFET (driver LED switch),"2N7002, SOT-23: 60 V, 115 mA",3,D,SW_LED_K_L,U102.2,,
-L,"11. Speaker-protection switch (CR-25, block 1)",R134,"Resistor (pull-down on EN_SW, switch open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",1,1,EN_SW,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",R134,"Resistor (pull-down on EN_SW, switch open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",2,2,PGND,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,1,Coil,+12V,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,8,Coil,K_COIL_L,"D107.2, Q116.3",,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,3,COM 1,SW_OUT_L,"Q114.5–8, D108.1, JP101.2, JP102.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,4,NO 1,K_MID_L,K101.6,,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,2,NC 1,(no connect),— (place a no-connect mark),,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,6,COM 2,K_MID_L,K101.4,,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,5,NO 2,SPK_L,"J101.1, JP102.2",,
-L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,7,NC 2,(no connect),— (place a no-connect mark),,
-L,"11. Speaker-protection switch (CR-25, block 1)",D107,Diode (coil flyback),"1N4148, SOD-723: 80 V, 100 mA",1,K,+12V,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",D107,Diode (coil flyback),"1N4148, SOD-723: 80 V, 100 mA",2,A,K_COIL_L,"K101.8, Q116.3",,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q116,N-MOSFET (relay coil switch),"2N7002, SOT-23: 60 V, 115 mA",1,G,EN_RLY,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q116,N-MOSFET (relay coil switch),"2N7002, SOT-23: 60 V, 115 mA",2,S,PGND,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",Q116,N-MOSFET (relay coil switch),"2N7002, SOT-23: 60 V, 115 mA",3,D,K_COIL_L,"K101.8, D107.2",,
-L,"11. Speaker-protection switch (CR-25, block 1)",R135,"Resistor (pull-down on EN_RLY, relay open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",1,1,EN_RLY,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",R135,"Resistor (pull-down on EN_RLY, relay open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",2,2,PGND,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",D108,"TVS, bidirectional (clamps the inductive kick at switch-off)","Vishay SMBJ30CA, SMB: V_WM 30 V, V_C 48.4 V at 12.4 A, 600 W",1,1,SW_OUT_L,"Q114.5–8, K101.3, JP101.2, JP102.1",,
-L,"11. Speaker-protection switch (CR-25, block 1)",D108,"TVS, bidirectional (clamps the inductive kick at switch-off)","Vishay SMBJ30CA, SMB: V_WM 30 V, V_C 48.4 V at 12.4 A, 600 W",2,2,PGND,global net (see net index),,
-L,"11. Speaker-protection switch (CR-25, block 1)",JP101,"Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch)","≥ 1 mm² wire, ≥ 10 A",1,1,SPK_PRE_L,"L101.2, R126.2, Q113.5–8",,
+L,"11. Speaker-protection switch (CR-25, block 1)",Q113,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","1, 2, 3",S,SW_S_L,"Q114.1–3, U102.3, R132.2",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q113,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)",4,G,SW_G_L,"Q114.4, U102.4, R132.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q113,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","5–8, pad",D,SPK_PRE_L,"L101.2, R126.2, JP101.1, R136.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q114,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113","1, 2, 3",S,SW_S_L,"Q113.1–3, U102.3, R132.2",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q114,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113",4,G,SW_G_L,"Q113.4, U102.4, R132.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q114,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113","5–8, pad",D,SW_OUT_L,"K101.3, D108.1, JP101.2, JP102.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",1,LED A,SW_LED_A_L,R133.2,x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",2,LED K,SW_LED_K_L,Q115.3,x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",3,OUT −,SW_S_L,"Q113.1–3, Q114.1–3, R132.2",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",U102,Photovoltaic MOSFET driver,"Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5)",4,OUT +,SW_G_L,"Q113.4, Q114.4, R132.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R132,"Resistor (gate–source, holds the switch off)","10 MΩ 5 %, any size (7 µW)",1,1,SW_G_L,"Q113.4, Q114.4, U102.4",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R132,"Resistor (gate–source, holds the switch off)","10 MΩ 5 %, any size (7 µW)",2,2,SW_S_L,"Q113.1–3, Q114.1–3, U102.3",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R133,"Resistor (driver LED current, ≈ 10.5 mA)","1 kΩ 1 %, 0.5 W (0.13 W max, Calc §13.5)",1,1,+12V,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R133,"Resistor (driver LED current, ≈ 10.5 mA)","1 kΩ 1 %, 0.5 W (0.13 W max, Calc §13.5)",2,2,SW_LED_A_L,U102.1,x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q115,N-MOSFET (driver LED switch),"2N7002, SOT-23: 60 V, 115 mA",1,G,EN_SW,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q115,N-MOSFET (driver LED switch),"2N7002, SOT-23: 60 V, 115 mA",2,S,PGND,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q115,N-MOSFET (driver LED switch),"2N7002, SOT-23: 60 V, 115 mA",3,D,SW_LED_K_L,U102.2,x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R134,"Resistor (pull-down on EN_SW, switch open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",1,1,EN_SW,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R134,"Resistor (pull-down on EN_SW, switch open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",2,2,PGND,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,1,Coil,+12V,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,8,Coil,K_COIL_L,"D107.2, Q116.3",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,3,COM 1,SW_OUT_L,"Q114.5–8, D108.1, JP101.2, JP102.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,4,NO 1,K_MID_L,K101.6,x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,2,NC 1,(no connect),— (place a no-connect mark),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,6,COM 2,K_MID_L,K101.4,x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,5,NO 2,SPK_L,"J101.1, JP102.2",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",K101,"Relay, DPDT, both contacts in series",Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C,7,NC 2,(no connect),— (place a no-connect mark),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",D107,Diode (coil flyback),"1N4148, SOD-723: 80 V, 100 mA",1,K,+12V,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",D107,Diode (coil flyback),"1N4148, SOD-723: 80 V, 100 mA",2,A,K_COIL_L,"K101.8, Q116.3",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q116,N-MOSFET (relay coil switch),"2N7002, SOT-23: 60 V, 115 mA",1,G,EN_RLY,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q116,N-MOSFET (relay coil switch),"2N7002, SOT-23: 60 V, 115 mA",2,S,PGND,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",Q116,N-MOSFET (relay coil switch),"2N7002, SOT-23: 60 V, 115 mA",3,D,K_COIL_L,"K101.8, D107.2",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R135,"Resistor (pull-down on EN_RLY, relay open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",1,1,EN_RLY,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",R135,"Resistor (pull-down on EN_RLY, relay open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",2,2,PGND,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",D108,"TVS, bidirectional (clamps the inductive kick at switch-off)","Vishay SMBJ30CA, SMB: V_WM 30 V, V_C 48.4 V at 12.4 A, 600 W",1,1,SW_OUT_L,"Q114.5–8, K101.3, JP101.2, JP102.1",x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",D108,"TVS, bidirectional (clamps the inductive kick at switch-off)","Vishay SMBJ30CA, SMB: V_WM 30 V, V_C 48.4 V at 12.4 A, 600 W",2,2,PGND,global net (see net index),x,x
+L,"11. Speaker-protection switch (CR-25, block 1)",JP101,"Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch)","≥ 1 mm² wire, ≥ 10 A",1,1,SPK_PRE_L,"L101.2, R126.2, Q113.5–8, R136.1",,
 L,"11. Speaker-protection switch (CR-25, block 1)",JP101,"Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch)","≥ 1 mm² wire, ≥ 10 A",2,2,SW_OUT_L,"Q114.5–8, K101.3, D108.1, JP102.1",,
 L,"11. Speaker-protection switch (CR-25, block 1)",JP102,"Wire link, NOT FITTED (fit only for the MOSFET-only build: bypasses the relay)","≥ 1 mm² wire, ≥ 10 A",1,1,SW_OUT_L,"Q114.5–8, K101.3, D108.1, JP101.2",,
 L,"11. Speaker-protection switch (CR-25, block 1)",JP102,"Wire link, NOT FITTED (fit only for the MOSFET-only build: bypasses the relay)","≥ 1 mm² wire, ≥ 10 A",2,2,SPK_L,"K101.5, J101.1",,
-L,12. Feedback network,R127,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R126.1, C107.1, R129.1",x,
-L,12. Feedback network,R127,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",2,2,FB_L,"Q102B.5, C107.2, R128.1, R131.2",x,
-L,12. Feedback network,C107,"Capacitor C0G (Clead, across R127)","3.3 pF C0G, 100 V",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, R129.1",x,
-L,12. Feedback network,C107,"Capacitor C0G (Clead, across R127)","3.3 pF C0G, 100 V",2,2,FB_L,"Q102B.5, R127.2, R128.1, R131.2",x,
-L,12. Feedback network,R128,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",1,1,FB_L,"Q102B.5, R127.2, C107.2, R131.2",x,
-L,12. Feedback network,R128,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",2,2,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),R129,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1",x,
-L,13. DC servo (ESP non-inverting integrator),R129,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",2,2,SRV_P_L,"C108.1, U301.3",x,
-L,13. DC servo (ESP non-inverting integrator),C108,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_P_L,"R129.2, U301.3",x,
-L,13. DC servo (ESP non-inverting integrator),C108,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),R130,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",1,1,SRV_N_L,"C109.2, U301.2",x,
-L,13. DC servo (ESP non-inverting integrator),R130,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",2,2,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C109,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_OUT_L,"R131.1, U301.1",x,
-L,13. DC servo (ESP non-inverting integrator),C109,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SRV_N_L,"R130.1, U301.2",x,
-L,13. DC servo (ESP non-inverting integrator),R131,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",1,1,SRV_OUT_L,"C109.1, U301.1",x,
-L,13. DC servo (ESP non-inverting integrator),R131,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",2,2,FB_L,"Q102B.5, R127.2, C107.2, R128.1",x,
-L,13. DC servo (ESP non-inverting integrator),U301A,"OPA2141 (SOIC-8) op-amp A (library part A), shared dual",op-amp,3,+IN A,SRV_P_L,"R129.2, C108.1",x,
-L,13. DC servo (ESP non-inverting integrator),U301A,"OPA2141 (SOIC-8) op-amp A (library part A), shared dual",op-amp,2,−IN A,SRV_N_L,"R130.1, C109.2",x,
-L,13. DC servo (ESP non-inverting integrator),U301A,"OPA2141 (SOIC-8) op-amp A (library part A), shared dual",op-amp,1,OUT A,SRV_OUT_L,"C109.1, R131.1",x,
-L,13. DC servo (ESP non-inverting integrator),U301B,OPA2141 supply pins (library part B; place on the L sheet),±17 V,8,V+,+17V,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),U301B,OPA2141 supply pins (library part B; place on the L sheet),±17 V,4,V−,-17V,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C301,"Capacitor (U301 V+ decoupling, §2.4)","100 nF X7R, 50 V",1,1,+17V,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C301,"Capacitor (U301 V+ decoupling, §2.4)","100 nF X7R, 50 V",2,2,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C302,"Capacitor (U301 V+ decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",1,+,+17V,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C302,"Capacitor (U301 V+ decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",2,−,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C303,"Capacitor (U301 V− decoupling, §2.4)","100 nF X7R, 50 V",1,1,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C303,"Capacitor (U301 V− decoupling, §2.4)","100 nF X7R, 50 V",2,2,-17V,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C304,"Capacitor (U301 V− decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",1,+,SGND,global net (see net index),x,
-L,13. DC servo (ESP non-inverting integrator),C304,"Capacitor (U301 V− decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",2,−,-17V,global net (see net index),x,
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R136,"Resistor (detector input, from the amplifier output)","698 kΩ 0.1 %, 0.125 W (1.1 mW)",1,1,SPK_PRE_L,"L101.2, R126.2, Q113.5–8, JP101.1",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R136,"Resistor (detector input, from the amplifier output)","698 kΩ 0.1 %, 0.125 W (1.1 mW)",2,2,DCD_X_L,"R137.2, R138.1, C110.1, U302.4, U302.7",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R137,"Resistor (detector level shift, from +12V_DET)","261 kΩ 0.1 %, 0.125 W",1,1,+12V_DET,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R137,"Resistor (detector level shift, from +12V_DET)","261 kΩ 0.1 %, 0.125 W",2,2,DCD_X_L,"R136.2, R138.1, C110.1, U302.4, U302.7",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R138,"Resistor (detector level shift, to PGND)","294 kΩ 0.1 %, 0.125 W",1,1,DCD_X_L,"R136.2, R137.2, C110.1, U302.4, U302.7",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R138,"Resistor (detector level shift, to PGND)","294 kΩ 0.1 %, 0.125 W",2,2,PGND,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",C110,"Film capacitor (detector filter, τ = 0.381 s)","3.3 µF ±5 % PET film, 50 V",1,1,DCD_X_L,"R136.2, R137.2, R138.1, U302.4, U302.7",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",C110,"Film capacitor (detector filter, τ = 0.381 s)","3.3 µF ±5 % PET film, 50 V",2,2,PGND,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R304,Resistor (filter for +12V_DET),"1 kΩ 1 %, 0.125 W",1,1,+12V,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R304,Resistor (filter for +12V_DET),"1 kΩ 1 %, 0.125 W",2,2,+12V_DET,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",C306,"Electrolytic capacitor (filter for +12V_DET, τ = 47 ms)","47 µF ±20 %, 25 V",1,+,+12V_DET,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",C306,"Electrolytic capacitor (filter for +12V_DET, τ = 47 ms)","47 µF ±20 %, 25 V",2,−,PGND,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R301,"Resistor (threshold ladder, top)","130 kΩ 0.1 %, 0.125 W",1,1,+12V_DET,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R301,"Resistor (threshold ladder, top)","130 kΩ 0.1 %, 0.125 W",2,2,DCD_HI,"R302.1, U302.5, U302.9",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R302,"Resistor (threshold ladder, middle)","10.0 kΩ 0.1 %, 0.125 W",1,1,DCD_HI,"R301.2, U302.5, U302.9",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R302,"Resistor (threshold ladder, middle)","10.0 kΩ 0.1 %, 0.125 W",2,2,DCD_LO,"R303.1, U302.6, U302.10",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R303,"Resistor (threshold ladder, bottom)","102 kΩ 0.1 %, 0.125 W",1,1,DCD_LO,"R302.2, U302.6, U302.10",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",R303,"Resistor (threshold ladder, bottom)","102 kΩ 0.1 %, 0.125 W",2,2,PGND,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302A,"TLV1824 (SOIC-14) comparator 1: L, positive DC","TI TLV1824, quad, open-drain",5,IN1+,DCD_HI,"R301.2, R302.1, U302.9",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302A,"TLV1824 (SOIC-14) comparator 1: L, positive DC","TI TLV1824, quad, open-drain",4,IN1−,DCD_X_L,"R136.2, R137.2, R138.1, C110.1, U302.7",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302A,"TLV1824 (SOIC-14) comparator 1: L, positive DC","TI TLV1824, quad, open-drain",2,OUT1,DCF_L_N,"U302.1 (to block 4: latch, pull-up)",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302B,"TLV1824 comparator 2: L, negative DC",—,7,IN2+,DCD_X_L,"R136.2, R137.2, R138.1, C110.1, U302.4",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302B,"TLV1824 comparator 2: L, negative DC",—,6,IN2−,DCD_LO,"R302.2, R303.1, U302.10",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302B,"TLV1824 comparator 2: L, negative DC",—,1,OUT2,DCF_L_N,"U302.2 (to block 4: latch, pull-up)",x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302 supply,TLV1824 supply pins (place on the L sheet),+12 V,3,V+,+12V,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U302 supply,TLV1824 supply pins (place on the L sheet),+12 V,12,V−,PGND,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",C305,Capacitor (U302 decoupling),"100 nF X7R, 50 V",1,1,+12V,global net (see net index),x,x
+L,"12. Speaker-protection DC detector (CR-25, block 2)",C305,Capacitor (U302 decoupling),"100 nF X7R, 50 V",2,2,PGND,global net (see net index),x,x
+L,13. Feedback network,R127,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R126.1, C107.1, R129.1",x,
+L,13. Feedback network,R127,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",2,2,FB_L,"Q102B.5, C107.2, R128.1, R131.2",x,
+L,13. Feedback network,C107,"Capacitor C0G (Clead, across R127)","3.3 pF C0G, 100 V",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, R129.1",x,
+L,13. Feedback network,C107,"Capacitor C0G (Clead, across R127)","3.3 pF C0G, 100 V",2,2,FB_L,"Q102B.5, R127.2, R128.1, R131.2",x,
+L,13. Feedback network,R128,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",1,1,FB_L,"Q102B.5, R127.2, C107.2, R131.2",x,
+L,13. Feedback network,R128,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",2,2,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),R129,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",1,1,OUT_L,"R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1",x,
+L,14. DC servo (ESP non-inverting integrator),R129,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",2,2,SRV_P_L,"C108.1, U301.3",x,
+L,14. DC servo (ESP non-inverting integrator),C108,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_P_L,"R129.2, U301.3",x,
+L,14. DC servo (ESP non-inverting integrator),C108,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),R130,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",1,1,SRV_N_L,"C109.2, U301.2",x,
+L,14. DC servo (ESP non-inverting integrator),R130,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",2,2,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C109,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_OUT_L,"R131.1, U301.1",x,
+L,14. DC servo (ESP non-inverting integrator),C109,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SRV_N_L,"R130.1, U301.2",x,
+L,14. DC servo (ESP non-inverting integrator),R131,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",1,1,SRV_OUT_L,"C109.1, U301.1",x,
+L,14. DC servo (ESP non-inverting integrator),R131,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",2,2,FB_L,"Q102B.5, R127.2, C107.2, R128.1",x,
+L,14. DC servo (ESP non-inverting integrator),U301A,"OPA2141 (SOIC-8) op-amp A (library part A), shared dual",op-amp,3,+IN A,SRV_P_L,"R129.2, C108.1",x,
+L,14. DC servo (ESP non-inverting integrator),U301A,"OPA2141 (SOIC-8) op-amp A (library part A), shared dual",op-amp,2,−IN A,SRV_N_L,"R130.1, C109.2",x,
+L,14. DC servo (ESP non-inverting integrator),U301A,"OPA2141 (SOIC-8) op-amp A (library part A), shared dual",op-amp,1,OUT A,SRV_OUT_L,"C109.1, R131.1",x,
+L,14. DC servo (ESP non-inverting integrator),U301B,OPA2141 supply pins (library part B; place on the L sheet),±17 V,8,V+,+17V,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),U301B,OPA2141 supply pins (library part B; place on the L sheet),±17 V,4,V−,-17V,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C301,"Capacitor (U301 V+ decoupling, §2.4)","100 nF X7R, 50 V",1,1,+17V,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C301,"Capacitor (U301 V+ decoupling, §2.4)","100 nF X7R, 50 V",2,2,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C302,"Capacitor (U301 V+ decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",1,+,+17V,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C302,"Capacitor (U301 V+ decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",2,−,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C303,"Capacitor (U301 V− decoupling, §2.4)","100 nF X7R, 50 V",1,1,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C303,"Capacitor (U301 V− decoupling, §2.4)","100 nF X7R, 50 V",2,2,-17V,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C304,"Capacitor (U301 V− decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",1,+,SGND,global net (see net index),x,
+L,14. DC servo (ESP non-inverting integrator),C304,"Capacitor (U301 V− decoupling, §2.4)","10 µF, 35 V (50 V if ceramic)",2,−,-17V,global net (see net index),x,
 R,1. Supply: RC filter for the small-signal stages,R201,Resistor,"22 Ω 5 %, 0.25 W + 41 mJ power-up pulse unless soft start ≥ 20 ms (Calc §14.5)",1,1,+VPA,global net (see net index),,
 R,1. Supply: RC filter for the small-signal stages,R201,Resistor,"22 Ω 5 %, 0.25 W + 41 mJ power-up pulse unless soft start ≥ 20 ms (Calc §14.5)",2,2,+VPA_F_R,"C201.1, D201.2, R207.1, R213.1",,
 R,1. Supply: RC filter for the small-signal stages,C201,Electrolytic capacitor,"100 µF ±20 %, 50 V, 105 °C",1,+,+VPA_F_R,"R201.2, D201.2, R207.1, R213.1",,
@@ -325,14 +353,14 @@ R,10. Output networks and speaker terminal,R225,Resistor (Zobel),"10 Ω 5 %, 2 W
 R,10. Output networks and speaker terminal,C206,Film capacitor (Zobel),"100 nF polypropylene film, 100 V, dV/dt ≥ 20 V/µs",1,1,ZOB_R,R225.2,,
 R,10. Output networks and speaker terminal,C206,Film capacitor (Zobel),"100 nF polypropylene film, 100 V, dV/dt ≥ 20 V/µs",2,2,PGND,global net (see net index),,
 R,10. Output networks and speaker terminal,L201,Inductor (Thiele),1.5 µH,1,1,OUT_R,"R223.2, R224.2, R225.1, R226.1, R227.1, C207.1, R229.1",,
-R,10. Output networks and speaker terminal,L201,Inductor (Thiele),1.5 µH,2,2,SPK_PRE_R,"R226.2, Q213.5–8, JP201.1",,
+R,10. Output networks and speaker terminal,L201,Inductor (Thiele),1.5 µH,2,2,SPK_PRE_R,"R226.2, Q213.5–8, JP201.1, R236.1",,
 R,10. Output networks and speaker terminal,R226,"Resistor (Thiele, across L201)","4.7 Ω 5 %, 5 W non-inductive",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R227.1, C207.1, R229.1",,
-R,10. Output networks and speaker terminal,R226,"Resistor (Thiele, across L201)","4.7 Ω 5 %, 5 W non-inductive",2,2,SPK_PRE_R,"L201.2, Q213.5–8, JP201.1",,
+R,10. Output networks and speaker terminal,R226,"Resistor (Thiele, across L201)","4.7 Ω 5 %, 5 W non-inductive",2,2,SPK_PRE_R,"L201.2, Q213.5–8, JP201.1, R236.1",,
 R,10. Output networks and speaker terminal,J201,"PCB screw terminal block, 2-pole, to the rear-panel binding posts","5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8)",1,+,SPK_R,"K201.5, JP202.2",,
 R,10. Output networks and speaker terminal,J201,"PCB screw terminal block, 2-pole, to the rear-panel binding posts","5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8)",2,−,PGND,global net (see net index),,
 R,"11. Speaker-protection switch (CR-25, block 1)",Q213,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","1, 2, 3",S,SW_S_R,"Q214.1–3, U202.3, R232.2",,
 R,"11. Speaker-protection switch (CR-25, block 1)",Q213,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)",4,G,SW_G_R,"Q214.4, U202.4, R232.1",,
-R,"11. Speaker-protection switch (CR-25, block 1)",Q213,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","5–8, pad",D,SPK_PRE_R,"L201.2, R226.2, JP201.1",,
+R,"11. Speaker-protection switch (CR-25, block 1)",Q213,"N-MOSFET, amplifier side of the switch","TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V_GS 6 V; drain pad to copper (Calc §13.5)","5–8, pad",D,SPK_PRE_R,"L201.2, R226.2, JP201.1, R236.1",,
 R,"11. Speaker-protection switch (CR-25, block 1)",Q214,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113","1, 2, 3",S,SW_S_R,"Q213.1–3, U202.3, R232.2",,
 R,"11. Speaker-protection switch (CR-25, block 1)",Q214,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113",4,G,SW_G_R,"Q213.4, U202.4, R232.1",,
 R,"11. Speaker-protection switch (CR-25, block 1)",Q214,"N-MOSFET, relay side of the switch","TI CSD19531Q5A, as Q113","5–8, pad",D,SW_OUT_R,"K201.3, D208.1, JP201.2, JP202.1",,
@@ -366,26 +394,40 @@ R,"11. Speaker-protection switch (CR-25, block 1)",R235,"Resistor (pull-down on 
 R,"11. Speaker-protection switch (CR-25, block 1)",R235,"Resistor (pull-down on EN_RLY, relay open when unpowered)","100 kΩ 1 %, any size (1.6 mW)",2,2,PGND,global net (see net index),,
 R,"11. Speaker-protection switch (CR-25, block 1)",D208,"TVS, bidirectional (clamps the inductive kick at switch-off)","Vishay SMBJ30CA, SMB: V_WM 30 V, V_C 48.4 V at 12.4 A, 600 W",1,1,SW_OUT_R,"Q214.5–8, K201.3, JP201.2, JP202.1",,
 R,"11. Speaker-protection switch (CR-25, block 1)",D208,"TVS, bidirectional (clamps the inductive kick at switch-off)","Vishay SMBJ30CA, SMB: V_WM 30 V, V_C 48.4 V at 12.4 A, 600 W",2,2,PGND,global net (see net index),,
-R,"11. Speaker-protection switch (CR-25, block 1)",JP201,"Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch)","≥ 1 mm² wire, ≥ 10 A",1,1,SPK_PRE_R,"L201.2, R226.2, Q213.5–8",,
+R,"11. Speaker-protection switch (CR-25, block 1)",JP201,"Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch)","≥ 1 mm² wire, ≥ 10 A",1,1,SPK_PRE_R,"L201.2, R226.2, Q213.5–8, R236.1",,
 R,"11. Speaker-protection switch (CR-25, block 1)",JP201,"Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch)","≥ 1 mm² wire, ≥ 10 A",2,2,SW_OUT_R,"Q214.5–8, K201.3, D208.1, JP202.1",,
 R,"11. Speaker-protection switch (CR-25, block 1)",JP202,"Wire link, NOT FITTED (fit only for the MOSFET-only build: bypasses the relay)","≥ 1 mm² wire, ≥ 10 A",1,1,SW_OUT_R,"Q214.5–8, K201.3, D208.1, JP201.2",,
 R,"11. Speaker-protection switch (CR-25, block 1)",JP202,"Wire link, NOT FITTED (fit only for the MOSFET-only build: bypasses the relay)","≥ 1 mm² wire, ≥ 10 A",2,2,SPK_R,"K201.5, J201.1",,
-R,12. Feedback network,R227,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R226.1, C207.1, R229.1",,
-R,12. Feedback network,R227,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",2,2,FB_R,"Q202B.5, C207.2, R228.1, R231.2",,
-R,12. Feedback network,C207,"Capacitor C0G (Clead, across R227)","3.3 pF C0G, 100 V",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R226.1, R227.1, R229.1",,
-R,12. Feedback network,C207,"Capacitor C0G (Clead, across R227)","3.3 pF C0G, 100 V",2,2,FB_R,"Q202B.5, R227.2, R228.1, R231.2",,
-R,12. Feedback network,R228,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",1,1,FB_R,"Q202B.5, R227.2, C207.2, R231.2",,
-R,12. Feedback network,R228,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",2,2,SGND,global net (see net index),,
-R,13. DC servo (ESP non-inverting integrator),R229,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R226.1, R227.1, C207.1",,
-R,13. DC servo (ESP non-inverting integrator),R229,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",2,2,SRV_P_R,"C208.1, U301.5",,
-R,13. DC servo (ESP non-inverting integrator),C208,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_P_R,"R229.2, U301.5",,
-R,13. DC servo (ESP non-inverting integrator),C208,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SGND,global net (see net index),,
-R,13. DC servo (ESP non-inverting integrator),R230,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",1,1,SRV_N_R,"C209.2, U301.6",,
-R,13. DC servo (ESP non-inverting integrator),R230,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",2,2,SGND,global net (see net index),,
-R,13. DC servo (ESP non-inverting integrator),C209,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_OUT_R,"R231.1, U301.7",,
-R,13. DC servo (ESP non-inverting integrator),C209,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SRV_N_R,"R230.1, U301.6",,
-R,13. DC servo (ESP non-inverting integrator),R231,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",1,1,SRV_OUT_R,"C209.1, U301.7",,
-R,13. DC servo (ESP non-inverting integrator),R231,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",2,2,FB_R,"Q202B.5, R227.2, C207.2, R228.1",,
-R,13. DC servo (ESP non-inverting integrator),U301C,"OPA2141 (SOIC-8) op-amp B (library part C), shared dual",op-amp,5,+IN B,SRV_P_R,"R229.2, C208.1",,
-R,13. DC servo (ESP non-inverting integrator),U301C,"OPA2141 (SOIC-8) op-amp B (library part C), shared dual",op-amp,6,−IN B,SRV_N_R,"R230.1, C209.2",,
-R,13. DC servo (ESP non-inverting integrator),U301C,"OPA2141 (SOIC-8) op-amp B (library part C), shared dual",op-amp,7,OUT B,SRV_OUT_R,"C209.1, R231.1",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",R236,"Resistor (detector input, from the amplifier output)","698 kΩ 0.1 %, 0.125 W (1.1 mW)",1,1,SPK_PRE_R,"L201.2, R226.2, Q213.5–8, JP201.1",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",R236,"Resistor (detector input, from the amplifier output)","698 kΩ 0.1 %, 0.125 W (1.1 mW)",2,2,DCD_X_R,"R237.2, R238.1, C210.1, U302.8, U302.11",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",R237,"Resistor (detector level shift, from +12V_DET)","261 kΩ 0.1 %, 0.125 W",1,1,+12V_DET,global net (see net index),,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",R237,"Resistor (detector level shift, from +12V_DET)","261 kΩ 0.1 %, 0.125 W",2,2,DCD_X_R,"R236.2, R238.1, C210.1, U302.8, U302.11",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",R238,"Resistor (detector level shift, to PGND)","294 kΩ 0.1 %, 0.125 W",1,1,DCD_X_R,"R236.2, R237.2, C210.1, U302.8, U302.11",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",R238,"Resistor (detector level shift, to PGND)","294 kΩ 0.1 %, 0.125 W",2,2,PGND,global net (see net index),,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",C210,"Film capacitor (detector filter, τ = 0.381 s)","3.3 µF ±5 % PET film, 50 V",1,1,DCD_X_R,"R236.2, R237.2, R238.1, U302.8, U302.11",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",C210,"Film capacitor (detector filter, τ = 0.381 s)","3.3 µF ±5 % PET film, 50 V",2,2,PGND,global net (see net index),,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",U302C,"TLV1824 comparator 3: R, positive DC",—,9,IN3+,DCD_HI,"R301.2, R302.1, U302.5",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",U302C,"TLV1824 comparator 3: R, positive DC",—,8,IN3−,DCD_X_R,"R236.2, R237.2, R238.1, C210.1, U302.11",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",U302C,"TLV1824 comparator 3: R, positive DC",—,14,OUT3,DCF_R_N,"U302.13 (to block 4: latch, pull-up)",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",U302D,"TLV1824 comparator 4: R, negative DC",—,11,IN4+,DCD_X_R,"R236.2, R237.2, R238.1, C210.1, U302.8",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",U302D,"TLV1824 comparator 4: R, negative DC",—,10,IN4−,DCD_LO,"R302.2, R303.1, U302.6",,
+R,"12. Speaker-protection DC detector (CR-25, block 2)",U302D,"TLV1824 comparator 4: R, negative DC",—,13,OUT4,DCF_R_N,"U302.14 (to block 4: latch, pull-up)",,
+R,13. Feedback network,R227,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R226.1, C207.1, R229.1",,
+R,13. Feedback network,R227,"Resistor (Rf), metal film","1 kΩ 1 %, ≥ 0.6 W",2,2,FB_R,"Q202B.5, C207.2, R228.1, R231.2",,
+R,13. Feedback network,C207,"Capacitor C0G (Clead, across R227)","3.3 pF C0G, 100 V",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R226.1, R227.1, R229.1",,
+R,13. Feedback network,C207,"Capacitor C0G (Clead, across R227)","3.3 pF C0G, 100 V",2,2,FB_R,"Q202B.5, R227.2, R228.1, R231.2",,
+R,13. Feedback network,R228,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",1,1,FB_R,"Q202B.5, R227.2, C207.2, R231.2",,
+R,13. Feedback network,R228,Resistor (Ri),"52.3 Ω 1 % (E96), 0.25 W",2,2,SGND,global net (see net index),,
+R,14. DC servo (ESP non-inverting integrator),R229,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",1,1,OUT_R,"R223.2, R224.2, R225.1, L201.1, R226.1, R227.1, C207.1",,
+R,14. DC servo (ESP non-inverting integrator),R229,Resistor (input low-pass),"2.2 MΩ 1 %, 0.25 W",2,2,SRV_P_R,"C208.1, U301.5",,
+R,14. DC servo (ESP non-inverting integrator),C208,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_P_R,"R229.2, U301.5",,
+R,14. DC servo (ESP non-inverting integrator),C208,Capacitor (input low-pass),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SGND,global net (see net index),,
+R,14. DC servo (ESP non-inverting integrator),R230,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",1,1,SRV_N_R,"C209.2, U301.6",,
+R,14. DC servo (ESP non-inverting integrator),R230,Resistor (integrator to ground),"2.2 MΩ 1 %, 0.25 W",2,2,SGND,global net (see net index),,
+R,14. DC servo (ESP non-inverting integrator),C209,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",1,1,SRV_OUT_R,"R231.1, U301.7",,
+R,14. DC servo (ESP non-inverting integrator),C209,Capacitor (integrator feedback),"100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08)",2,2,SRV_N_R,"R230.1, U301.6",,
+R,14. DC servo (ESP non-inverting integrator),R231,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",1,1,SRV_OUT_R,"C209.1, U301.7",,
+R,14. DC servo (ESP non-inverting integrator),R231,Resistor (injection into the feedback node),"10 kΩ 1 %, 0.25 W",2,2,FB_R,"Q202B.5, R227.2, C207.2, R228.1",,
+R,14. DC servo (ESP non-inverting integrator),U301C,"OPA2141 (SOIC-8) op-amp B (library part C), shared dual",op-amp,5,+IN B,SRV_P_R,"R229.2, C208.1",,
+R,14. DC servo (ESP non-inverting integrator),U301C,"OPA2141 (SOIC-8) op-amp B (library part C), shared dual",op-amp,6,−IN B,SRV_N_R,"R230.1, C209.2",,
+R,14. DC servo (ESP non-inverting integrator),U301C,"OPA2141 (SOIC-8) op-amp B (library part C), shared dual",op-amp,7,OUT B,SRV_OUT_R,"C209.1, R231.1",,
