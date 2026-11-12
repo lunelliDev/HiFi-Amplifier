@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Power Budget Rev. 0.1
+# Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2
 
 Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,15 +6,16 @@ Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
 **Change history**
 
+- Rev. 0.2 (Nov 11, 2026): §4 uses the selected speaker-protection switch parts (Hardware Specifications Rev. 0.5.54 §8.2, Calculations Rev. 0.5.54 §13.4): +12 V ≈ 93 mA, 1.1 W (was ≈ 100 mA, 1.2 W). Stage 4 sits in Zone P of the main PCB (DEC-30). PB-3 closed (Calculations §13.4 corrected); PB-4 partly closed (the Specifications now reference this document).
 - Rev. 0.1 (Nov 11, 2026): first issue. Stage 4 only (both channels, DC servo and CR-25 speaker protection), the only stage whose design is confirmed.
 
-Related documents: Hi-Fi Stereo Amplifier — Power Tree Rev. 0.1 (where each supply network comes from and goes to) · Hardware Requirements Rev. 0.5.51 · Hardware Specifications Rev. 0.5.53 · Hardware Design Calculations Rev. 0.5.53
+Related documents: Hi-Fi Stereo Amplifier — Power Tree Rev. 0.2 (where each supply network comes from and goes to) · Hardware Requirements Rev. 0.5.54 · Hardware Specifications Rev. 0.5.54 · Hardware Design Calculations Rev. 0.5.54
 
 ## 0. Purpose and scope
 
 This document adds up the current and power that each **confirmed** stage draws from each supply network, under each operating condition, and checks the totals against the supply requirements (HW-PSU). Its companion, the *Power Tree*, says where each network comes from, which boards it reaches and when it is on.
 
-- **Scope rule:** a stage enters the budget only when its design is confirmed. Rev. 0.1 covers **Stage 4** (both channels: power amplifier per CR-23/CR-24, DC servo, and the CR-25 speaker protection as specified in Hardware Specifications §8.2). The other stages (jack gain stage, Stage 1, Stage 2, graphic and parametric EQ, output buffer, rear digital board, Zone D with the MCU) are added as each one is designed. Until then the system totals in Hardware Specifications §9.1 and Hardware Design Calculations §10 stay the reference for sizing the power supply.
+- **Scope rule:** a stage enters the budget only when its design is confirmed. Rev. 0.1 covers **Stage 4** (both channels: power amplifier per CR-23/CR-24, DC servo, and the CR-25 speaker protection as specified in Hardware Specifications §8.2). The other stages (jack gain stage, Stage 1, Stage 2, graphic and parametric EQ, output buffer, the digital-audio Zone S, Zone D with the MCU, the deferred Bluetooth section) are added as each one is designed. Until then the system totals in Hardware Specifications §9.1 and Hardware Design Calculations §10 stay the reference for sizing the power supply.
 - **Nothing here is measured.** Values come from requirements, datasheets, simulation and the Calculations document, tagged as in the Calculations document: **REQ**, **DS**, **SIM**, **Calc §n** (derived there), **Assumption**.
 - Currents are averages unless marked *peak*. "Both channels" means L and R driven together with the same signal.
 
@@ -25,7 +26,7 @@ This document adds up the current and power that each **confirmed** stage draws 
 | Power-amp rails | `+VPA`, `-VPA`; return `PGND` | ±28 V ± 0.5 V | Output stage, drivers, VAS, input stage (through the 22 Ω / 100 µF RC filters) | REQ (HW-PSU-021) |
 | Front-end analog rails | `+17V`, `-17V`; return `SGND` | ±17 V ± 2 % | DC servo U301 (OPA2141) only | REQ (HW-PSU-013) |
 | Protection auxiliary | `+12V`; return `PGND` (decided Nov 11, 2026) | 12 V regulated | Speaker protection: relay coils, MOSFET-switch drivers, detector | REQ (HW-PSU-014) |
-| Control (MCU) | `+3V3` | 3.3 V | None on the power-amp board; the three status lines load the MCU-side pull-ups | Power Tree §1 |
+| Control (MCU) | `+3V3` | 3.3 V | None in Zone P; the three status lines load the MCU-side pull-ups in Zone D | Power Tree §1 |
 
 ## 2. Power-amp rails ±V\_PA
 
@@ -70,16 +71,17 @@ Power: 3.6 mA × 34 V = **0.12 W** typical; maximum 4.6 mA × 34 V + 2.7 mA × 1
 
 ## 4. Protection auxiliary +12 V
 
-The speaker protection is specified (Spec §8.2) but its parts are not selected; the budget uses Calculations §13.4.
+The switch parts are selected (Spec §8.2, Rev. 0.5.54); the detector, timing and status blocks are not designed yet, so their current stays an estimate. Figures from Calculations §13.4 and §13.5.
 
 | Consumer | Speakers connected | Speakers disconnected | Source |
 | --- | --- | --- | --- |
-| Relay coils, 2 × ≈ 0.45 W | 75 mA | 0 | Calc §13.4 |
-| Photovoltaic-driver LEDs, 2 × ≈ 10 mA | 20 mA | 0 | Calc §13.4 |
-| Detector (comparators, reference, dividers, latch) | ≈ 5 mA | ≈ 5 mA | Calc §13.4 |
-| **Total** | **≈ 100 mA, 1.2 W** | **≈ 5 mA, 0.06 W** | |
+| Relay coils K101 / K201, 2 × G2RL-2-DC12 | 66.7 mA | 0 | DS (33.3 mA, 400 mW each) |
+| Photovoltaic-driver LEDs U102 / U202, through 1 kΩ | 21 mA | 0 | Calc §13.5 (10.5 mA each) |
+| Enable pull-downs, 4 × 100 kΩ | 0.5 mA | 0 | Calc §13.4 |
+| Detector (comparators, reference, dividers, latch) | ≈ 5 mA | ≈ 5 mA | Calc §13.4 (Assumption) |
+| **Total** | **≈ 93 mA, 1.1 W** | **≈ 5 mA, 0.06 W** | |
 
-For comparison, the block 1 parts proposed on Nov 11, 2026 (not confirmed) would draw 2 × 33.3 mA (Omron G2RL-2-DC12 coils, DS) + 2 × 10.6 mA (VOM1271 LEDs through 1 kΩ) + 5 mA ≈ **93 mA**. HW-PSU-014 asks for ≥ 100 mA, which leaves almost no margin (follow-up PB-2).
+With the coil resistance at its −10 % tolerance (DS) the total reaches ≈ 100 mA, all of HW-PSU-014's ≥ 100 mA (follow-up PB-2).
 
 ## 5. Control +3V3 (MCU side)
 
@@ -91,7 +93,7 @@ The status lines SPK\_ON, SPK\_FAULT\_L and SPK\_FAULT\_R are open-drain outputs
 | --- | --- | --- | --- | --- |
 | ±V\_PA | 0.93 A per rail, 52 W | 2.13 A per rail, 119 W (20 W into 4 Ω) | 3.26 A per rail, 183 W (clipping, 4 Ω) | 10 A per rail |
 | ±17 V | 3.6 mA per rail, 0.12 W | same | 7.3 mA on one rail, 0.20 W | — |
-| +12 V | 100 mA, 1.2 W (connected) | same | same | Coil inrush: none (DC coils) |
+| +12 V | 93 mA, 1.1 W (connected) | same | ≈ 100 mA (coil tolerance) | Coil inrush: none (DC coils) |
 | +3V3 | ≤ 1 mA (only with a line low) | same | same | — |
 | **Total from the supply outputs** | **≈ 53 W** | **≈ 120 W** | **≈ 184 W** | — |
 
@@ -102,7 +104,7 @@ The status lines SPK\_ON, SPK\_FAULT\_L and SPK\_FAULT\_R are open-drain outputs
 ## 7. Follow-ups
 
 - **PB-1:** a continuous sine at the clipping limit into 4 Ω (183 W from ±V\_PA) exceeds the 163 W counted in Spec §9.1. HW-PSU-001 sizes the supply at *rated* power; decide in the power-supply stage whether this test condition must be sustained or may be limited by the converter's over-current protection.
-- **PB-2:** HW-PSU-014 (≥ 100 mA on +12 V) equals the 100 mA estimate; coil current tolerance alone is ±10 % (G2RL datasheet). Propose ≥ 150 mA at the next Hardware Requirements revision.
-- **PB-3:** Calculations §13.4 says "nothing is drawn while the speakers are disconnected", but its own table keeps ≈ 5 mA for the detector, which must stay powered to hold the latch. Correct the sentence at the next Calculations revision.
-- **PB-4:** Hardware Specifications §9.1 and Calculations §10 should reference this document at their next revision.
+- **PB-2:** HW-PSU-014 (≥ 100 mA on +12 V) leaves no margin: 93 mA typical, ≈ 100 mA with the coil tolerance, and the detector's ≈ 5 mA is still an estimate. Propose ≥ 150 mA at a Hardware Requirements revision (not changed in Rev. 0.5.54: to decide).
+- **PB-3:** closed in Calculations Rev. 0.5.54 (§13.4 now states the detector's ≈ 5 mA while disconnected).
+- **PB-4:** the Hardware Specifications reference this document since Rev. 0.5.54 (§0, §2.4); Calculations §10 still to reference it.
 - **PB-5:** add each remaining stage when its design is confirmed.

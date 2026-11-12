@@ -1,23 +1,25 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.53
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.54
 
-Nov 10, 2026 · @Cristian Camilo Osorio Mesa
+Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51* (what) and *Hardware Specifications Rev. 0.5.53* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54* (what) and *Hardware Specifications Rev. 0.5.54* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.54:** new §13.5, the speaker-protection switch with its selected parts (Hardware Specifications Rev. 0.5.54 §8.2): MOSFET gate drive against temperature, conduction loss and series resistance, off-state voltage with the TVS clamp, inductive energy at switch-off, driver turn-on time, driver LED current, relay coil and carry current, small-part ratings. §13.4 recomputed for the selected parts (≈ 93 mA, 1.1 W, was ≈ 100 mA, 1.2 W) and its standby statement corrected (the detector keeps drawing ≈ 5 mA while the speakers are disconnected).
 
 **Changes in Rev. 0.5.53:** new §14.8, speaker output connectors: current and voltage of the board terminal blocks J101 / J201 and the rear-panel binding posts, with a connector derating rule D4 (Assumption, like D1–D3), and the resistance of the board-to-panel wiring (Hardware Specifications Rev. 0.5.53). The Hardware Requirements are unchanged.
 
@@ -571,12 +573,72 @@ Each rail is divided down to a 2.5 V reference (divider ratio k = 2.5 / 27 = 0.0
 
 | Consumer (12 V auxiliary line) | Current | Power |
 | --- | --- | --- |
-| Relay coils, 2 × ≈ 0.45 W | 2 × 37.5 mA | 0.90 W |
-| Photovoltaic-driver LEDs, 2 × ≈ 10 mA | 20 mA | 0.24 W |
-| Detector (comparators, reference, dividers, latch) | ≈ 5 mA | 0.06 W |
-| **Total while connected** | **≈ 100 mA** | **≈ 1.2 W** |
+| Relay coils, 2 × G2RL-2-DC12 (DS: 33.3 mA, 400 mW) | 2 × 33.3 mA | 0.80 W |
+| Photovoltaic-driver LEDs, 2 × 10.5 mA (§13.5) | 21 mA | 0.25 W |
+| Enable pull-downs, 4 × 100 kΩ at 12 V (only while enabled) | 0.5 mA | 0.01 W |
+| Detector (comparators, reference, dividers, latch; Assumption until blocks 2–4 are designed) | ≈ 5 mA | 0.06 W |
+| **Total while connected** | **≈ 93 mA** | **≈ 1.1 W** |
 
-Nothing is drawn while the speakers are disconnected or the product is off. For scale, the Class A idle dissipation is ≈ 50 W for both channels (§8.2).
+(Rev. 0.5.51 estimated 2 × 0.45 W coils and 2 × 10 mA LEDs: ≈ 100 mA, 1.2 W.) With the coil resistance at its −10 % tolerance (DS) each coil draws 37 mA and the total reaches ≈ 100 mA, the whole of HW-PSU-014's ≥ 100 mA (follow-up PB-2 in the Power Budget).
+
+While the speakers are disconnected the coils and LEDs are off and only the detector draws (≈ 5 mA, 0.06 W): it must stay powered to hold a latched DC fault (HW-PROT-004). With the product off nothing is drawn. For scale, the Class A idle dissipation is ≈ 50 W for both channels (§8.2).
+
+### 13.5 Switch parts (block 1; HW-PROT-005, HW-PROT-006; Rev. 0.5.54)
+
+Per channel: two CSD19531Q5A source to source (Q113, Q114), VOM1271 driver (U102) with 10 MΩ gate–source resistor (R132) and 1 kΩ LED resistor (R133), G2RL-2-DC12 relay with both contacts in series (K101), 2N7002 LED and coil switches (Q115, Q116), 1N4148 flyback (D107), SMBJ30CA TVS from the switch output to `PGND` (D108). Designators: left channel; the right channel is 2xx.
+
+**Inputs.**
+
+| Input | Value | Source |
+| --- | --- | --- |
+| Rail, maximum | 28.5 V | REQ (HW-PSU-021) |
+| Speaker current, 20 W into 4 Ω | 2.24 A RMS | §1 |
+| Speaker current, sine at the clipping limit into 4 Ω | 3.54 A RMS, 5.0 A peak | §14.8 |
+| DC fault current | 28.5 V / 3.2 Ω = **8.9 A**, unless the current limiter (protection item #4, pending) sets it lower | Assumption: voice-coil resistance R\_e ≈ 0.8 × 4 Ω |
+| Speaker inductance | ≤ 2 mH | Assumption: large woofer voice coil |
+| +12 V line | 12 V ± 5 % | Assumption (HW-PSU-014 gives no tolerance) |
+| Board temperature at the switch | ≤ 60 °C | Assumption: inside the case near Zone P; the switch dissipates almost nothing itself |
+
+**Gate drive.** The VOM1271's output is the gate–source voltage. At I\_F = 10 mA: V\_OC ≥ 7.8 V, 8.4 V typical at 25 °C (DS). It falls with temperature, ≈ 0.035–0.04 V/°C: ≈ 7.2 V typical at 60 °C, ≈ 6.2 V at 80 °C (DS-curve, Fig. 4). Taking the datasheet minimum 0.6 V below typical at every temperature: **≥ 6.6 V at 60 °C**, above the 6 V at which the MOSFET's R\_DS(on) is specified (≤ 7.8 mΩ, DS). At 80 °C the worst case (≈ 5.6 V) drops below that point, still well above the 3.3 V maximum threshold (DS) but with a higher on-resistance: keep U102 / U202 away from the heatsink edge, and measure V\_GS at the hottest case temperature on the bench. R132 loads the driver with 8.4 V / 10 MΩ = 0.84 µA against I\_SC ≥ 6 µA (DS), 14 %; the output voltage hardly changes down to a 1 MΩ load (DS-curve, Fig. 2).
+
+**Conduction.** R\_DS(on) ≤ 7.8 mΩ at V\_GS = 6 V, 25 °C (DS), × 1.5 at T\_J = 100 °C (DS-curve, Fig. 8) = **11.7 mΩ** per MOSFET.
+
+- Loss per MOSFET: 2.24² × 0.0117 = **0.06 W** at 20 W into 4 Ω; 3.54² × 0.0117 = **0.15 W** at the clipping limit. With R\_θJA = 50 °C/W on a 1 in² pad (DS) that is ≤ 7 °C of self-heating: far inside D3.
+- **Series resistance** of the whole switch: 2 × 11.7 mΩ + 2 × 100 mΩ (relay contacts, DS maximum) = **0.22 Ω** worst case; ≈ 0.04 Ω typical (2 × 5.3 mΩ, DS, + 2 × ≈ 15 mΩ contacts, Assumption). It sits outside the feedback loop. Worst case it lowers the level by 20 · log₁₀(4 / 4.22) = **−0.47 dB** into 4 Ω and −0.24 dB into 8 Ω, and limits the damping factor at 8 Ω to 8 / 0.22 ≈ **36** (≈ 200 typical). No requirement covers this yet; it is a bench check.
+
+**Off-state voltage and the TVS.** When the switch opens on a DC fault, the amplifier side stays at up to 28.5 V while the speaker's inductance drives the switch output to the opposite polarity until the TVS clamps it.
+
+- MOSFET V\_DS ≤ 28.5 V + V\_C = 28.5 + 48.4 = **76.9 V**, 77 % of 100 V: within D3 (≤ 80 %). SMBJ33CA (V\_C 53.3 V, DS) would give 81.8 V, 82 %, outside D3: hence the 30 V part.
+- In normal operation the switch output follows the amplifier, at most ±28.5 V, below V\_WM = 30 V: leakage ≤ 1 µA (DS), no conduction.
+- Energy at switch-off: E = ½ · L · I² = ½ × 2 mH × 8.9² = **79 mJ**. The TVS conducts for ≈ L · I / V\_C = 2 mH × 8.9 A / 48.4 V ≈ 0.37 ms, starting at ≈ 8.9 × 48.4 ≈ 430 W and falling to zero (≈ 215 W average): inside the 600 W rating, which is given for a longer 10/1000 µs pulse (DS). The MOSFETs never avalanche (77 V < 100 V); their 180 mJ avalanche rating (DS) remains a backup.
+
+**Driver LED.** I\_F = (V\_12 − V\_F − V\_DS(Q115)) / R133, with V\_F = 1.2–1.6 V (DS) and Q115's drop ≈ 10.5 mA × 7.5 Ω = 0.08 V (DS):
+
+- Typical (12 − 1.4 − 0.08) / 1 kΩ = **10.5 mA**; range 9.7 mA (11.4 V, V\_F 1.6 V) … 11.4 mA (12.6 V, V\_F 1.2 V); absolute maximum 50 mA (DS).
+- R133: 11.4² mA² × 1 kΩ = 0.13 W, 26 % of 0.5 W (D1). A 0.25 W part would be at 52 %, outside D1.
+
+**Turn-on and turn-off.**
+
+- Gate charge to ≈ 8 V: ≈ 30 nC per MOSFET (DS-curve, gate-charge figure; 37 nC at 10 V, DS), ≈ 60 nC for the pair. The driver's current falls as its voltage rises (DS-curve, Fig. 8), so take half the short-circuit current as the average: 15 µA typical, 6 µA minimum (DS), less 0.8 µA in R132. t\_on ≈ 60 nC / (7.5 − 0.8) µA ≈ **9 ms** typical, 60 nC / (3 − 0.8) µA ≈ **27 ms** worst, at 25 °C: inside the 50 ms between relay closing and switch-on (§13.3). I\_SC also falls with temperature (DS-curve, Fig. 3), so the bench check is made at the hottest case temperature.
+- Turn-off: 65 µs typical into 200 pF at I\_F = 20 mA (DS); the two gates present ≈ 2 × 2.98 nF = 6 nF (C\_iss, DS), 30 times more, and the datasheet gives no figure for such a load. The < 1 ms disconnection (§13.3) is a **bench check**.
+
+**Relay.**
+
+- Carry: 3.54 A RMS at the clipping limit against 8 A at 70 °C (DS): 44 %, within the connector rule D4 (≤ 50 %, §14.8). A DC fault adds up to 8.9 A for ≈ 13 ms (§13.3) through closed contacts: a carry pulse, not a switching duty.
+- Coil: 12 V / 360 Ω = 33.3 mA, 0.40 W (DS), 37 mA at −10 % resistance. Must-operate voltage ≤ 70 % = 8.4 V (DS): the relay pulls in down to 8.4 V on the +12 V line.
+- Timing: operate ≤ 15 ms (DS), so contact bounce is over well before the MOSFET switch turns on 50 ms later. Release ≤ 5 ms without a diode (DS); the flyback diode makes it slower, which does not matter because the relay opens 30 ms after the MOSFET switch has already broken the current.
+
+**Small parts (D3).**
+
+| Part | Stress | Rating (DS) | Use |
+| --- | --- | --- | --- |
+| Q116 (2N7002, coil) | V\_DS 12.6 V + 0.7 V flyback = 13.3 V; I\_D ≤ 37 mA; P = 37² mA² × 13.5 Ω (125 °C, V\_GS 10 V) = 18 mW | 60 V; 115 mA | 22 %; 32 %; negligible |
+| Q115 (2N7002, LED) | V\_DS ≤ 12.6 V; I\_D ≤ 11.4 mA | 60 V; 115 mA | 21 %; 10 % |
+| Gate drive of Q115 / Q116 | 0 / 12 V from block 4 (EN\_SW, EN\_RLY) | V\_GS ±20 V | 60 % |
+| D107 (1N4148 SOD-723) | Coil current at release ≤ 37 mA, decaying; V\_R ≤ 12.6 V | I\_O 100 mA; V\_R 80 V | 37 %; 16 % |
+| D108 (SMBJ30CA) | See above | 600 W | — |
+| R132 (10 MΩ) | 8.4² V² / 10 MΩ = 7 µW | Any size | — |
+| R134, R135 (100 kΩ) | 12.6² V² / 100 kΩ = 1.6 mW | Any size | — |
 
 ## 14. Stage 4 component ratings (power, voltage, tolerance)
 

@@ -1,14 +1,14 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.53
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.54
 
-Nov 10, 2026 · @Cristian Camilo Osorio Mesa
+Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.53 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.1 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.54 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.2 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,12 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.54** (CR-26 board partition; CR-25 speaker-protection switch parts):
+
+- §1, §2 (CR-26, DEC-30): the power supply is on its own PCB, linked by cables (terminal blocks or PC-style power connectors); every other circuit is on **one main PCB** (two layers, four at most; components on the top side), arranged in zones: Zone A (analog front end), Zone D (control), Zone P (power amplifier, speaker protection, power-supply entry and star point) and Zone S (digital audio). The rear digital-audio board, the front-panel PCB and the power-amplifier board are no longer separate boards. The Bluetooth RF section is deferred because the Bluetooth part may change (DEC-11 reopened); §3.2 stays as the current candidate. §2.3 (star point on the main PCB, beside the power-supply connectors), §2.4, §2.5, §3.1, §3.2, §6.2, §9.2, §9.3 and §10.5 (new row: power-supply connectors) updated.
+- §8.2 and §11: the speaker-protection switch (block 1 of the CR-25 design) gets its parts, each checked against its datasheet in `docs/datasheets/`: relay Omron G2RL-2-DC12, two TI CSD19531Q5A N-MOSFETs source to source, Vishay VOM1271 photovoltaic driver, Vishay SMBJ30CA bidirectional TVS (new: clamps the speaker's inductive kick when the MOSFETs break a fault current), 2N7002 coil and LED switches, 1N4148 (SOD-723) flyback diode; the +12 V return is `PGND`. Figures in Calculations Rev. 0.5.54 §13.5. Pin-by-pin connections in the Stage 4 Connection Table Rev. 0.2. The +12 V consumption becomes ≈ 93 mA, 1.1 W (§8.2 table, §9.1).
+- Pending follow-ups: the firmware documents still describe a rear board carrying the IS2083BM (DEC-10, DEC-11); they are updated when the Bluetooth part is chosen.
 
 **Changes in Rev. 0.5.53** (speaker output connectors, power-amplifier board):
 
@@ -93,7 +99,7 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 
 ## 1. System architecture
 
-Five subsystems: a rear digital-audio board, the front-panel analog zone (Zone A), the front-panel control zone (Zone D), two power-amplifier boards and the switching power supply. Audio flows on solid lines; the MCU's dashed lines only switch relays, mute, configure ICs and read status.
+Two boards (DEC-30, CR-26): the **main PCB**, which carries every circuit except the power supply in four zones (Zone A analog front end, Zone D control, Zone P power amplifier, Zone S digital audio), and the **power-supply PCB** with the switching power supply. The Bluetooth RF section is deferred (DEC-11 reopened). Audio flows on solid lines; the MCU's dashed lines only switch relays, mute, configure ICs and read status.
 
 &#91;embedded content: System architecture · four sources, analog front end, control layer, power\]
 
@@ -101,48 +107,50 @@ K-ANA chooses RCA or jack, then K-SRC chooses that analog input or the DAC outpu
 
 ## 2. PCB architecture and analog front-end section
 
-The Z-buffer, preamplifier and both analog EQs sit on one front-panel PCB, in an analog zone (Zone A) laid out in signal-flow order, with the sliders and knobs mounted directly on the board (HW-PCB-001). Control circuitry shares that PCB in a separate zone (Zone D). All digital audio is on a short rear board, and the power amplifiers and power supply stay on their own boards. No layout has been made (PROP).
+Every circuit except the power supply sits on **one main PCB** (DEC-30): two layers (four at most), components on the top side. The board is divided into zones. The Z-buffer, preamplifier and both analog EQs are in the analog zone (Zone A), laid out in signal-flow order, with the sliders and knobs mounted directly on the board (HW-PCB-001); control circuitry is in its own zone (Zone D); Stage 4 and the power-supply entry in Zone P; digital audio in Zone S. The power supply is on a separate PCB. No layout has been made (PROP).
 
-### 2.1 Board partitioning
+### 2.1 Board partitioning (MOD, CR-26)
 
 | Board / zone | Contents | Reason |
 | --- | --- | --- |
-| **Front-panel PCB — Zone A (analog)** | 3.5 mm jack, its RF filter and +6 dB gain stage (PROP: front panel, DEC-24), K-ANA and K-SRC relay contacts, Stage 1 Z-buffer, Stage 2 preamp, K-EQ relay contacts, 10-band graphic EQ, 3-band parametric EQ, −12 dB pad, volume pot, output buffer, K-MUTE, local ±17 V post-regulators | CR-01; sliders mount on the board, so EQ networks sit under their controls with no panel wiring |
-| **Front-panel PCB — Zone D (control)** | MCU, display connector, sense multiplexers and ADC reference, relay drivers, LEDs, monitoring inputs, SWD/UART headers, local 3.3 V regulator | MCU next to the controls it reads and the display it drives, outside Zone A |
-| **Rear digital-audio board** | RCA input pair and RF filters, TOSLINK receiver, CS8416, IS2083BM chip with RF matching and antenna, I²S mux, PCM5102A DAC, output filter and level pad, local LDOs | I²S and clock traces stay on one short board; only line-level analog pairs and slow control lines leave it |
-| **Power-amplifier board** (MOD, Rev. 0.5.53) | Stage 4 L and R on one board, one schematic sheet per channel (circuit per §8), speaker protection (§8.2) and one 2-pole screw terminal block per channel for the speaker wiring; the binding posts are on the rear panel, wired to these blocks | High current away from Zone A; one board because both channels share the heatsink (§8.1) |
-| **Power-supply board** | SMPS (§9) in a grounded steel compartment | EMI containment, mains safety |
+| **Main PCB — Zone A (analog)** | 3.5 mm jack, its RF filter and +6 dB gain stage (PROP: front panel, DEC-24), K-ANA and K-SRC relay contacts, Stage 1 Z-buffer, Stage 2 preamp, K-EQ relay contacts, 10-band graphic EQ, 3-band parametric EQ, −12 dB pad, volume pot, output buffer, K-MUTE, local ±17 V post-regulators | CR-01; sliders mount on the board, so EQ networks sit under their controls with no panel wiring |
+| **Main PCB — Zone D (control)** | MCU, display connector, sense multiplexers and ADC reference, relay drivers, LEDs, monitoring inputs, SWD/UART headers, local 3.3 V regulator | MCU next to the controls it reads and the display it drives, outside Zone A |
+| **Main PCB — Zone S (digital audio)** | RCA input pair and RF filters, TOSLINK receiver, CS8416, I²S mux, PCM5102A DAC, output filter and level pad, local LDOs; the I²S input for the Bluetooth part | I²S and clock traces stay short and inside one zone; only line-level analog signals and slow control lines leave it |
+| **Main PCB — Zone P (power amplifier)** | Stage 4 L and R, one schematic sheet per channel (circuit per §8), speaker protection (§8.2), one 2-pole screw terminal block per channel for the speaker wiring (binding posts on the rear panel), the power-supply connectors and the star point (§2.3); output devices on the shared heatsink at the board edge (§8.1) | High currents stay at one edge, away from Zone A; both channels share the heatsink |
+| **Power-supply PCB** | SMPS (§9) in a grounded steel compartment, linked to Zone P by cables: screw terminal blocks or PC-style power connectors (Molex Mini-Fit class), chosen in the power-supply stage | Mains safety (the main PCB carries no mains voltage), EMI containment, the riskiest block can be revised alone |
+| **Bluetooth RF section** (deferred) | Bluetooth receiver part with its RF matching and antenna (§3.2, current candidate IS2083BM) | Deferred: the part may change (DEC-11 reopened); its board and layer count are decided with the part |
 
-Analog pairs leaving the rear board: RCA (L/R) and DAC output (L/R), both as shielded twisted pairs to Zone A. If DEC-24 moves the jack to the rear panel, it joins the RCA pair on the rear board and nothing else changes.
+Zone S feeds Zone A with the RCA (L/R) and DAC output (L/R) pairs as traces on the main PCB. If DEC-24 moves the jack to the rear panel, it joins the RCA pair in Zone S and nothing else changes.
 
 ### 2.2 Zone A placement and routing
 
-1. Signal flow runs one way: input relays (K-ANA, K-SRC) → Stage 1 → Stage 2 → EQ split → GEQ and PEQ side by side → K-EQ merge → pad → volume → output buffer → K-MUTE → power-amp connector. No trace doubles back past an earlier stage.
+1. Signal flow runs one way: input relays (K-ANA, K-SRC) → Stage 1 → Stage 2 → EQ split → GEQ and PEQ side by side → K-EQ merge → pad → volume → output buffer → K-MUTE → Stage 4 input in Zone P. No trace doubles back past an earlier stage.
 2. Each multi-gang control carries the L and R networks for its band directly beside it; L and R networks mirror about the slider row (HW-PCB-002).
 3. Relay contacts sit in Zone A; coils and drivers are fed and returned from Zone D (HW-PCB-003). Coil wiring does not run parallel to audio traces.
 4. Each control's sense gang is biased from the 3.0 V reference and routed on dedicated traces with an RC filter at the pot, along the Zone A/D boundary (HW-PCB-004).
-5. Inter-board audio uses shielded twisted pair, shield bonded at the receiving end only (HW-PCB-005).
+5. Audio between zones stays on the main PCB; any audio that leaves it (to a future Bluetooth RF board, if the deferred section becomes one) uses shielded twisted pair, shield bonded at the receiving end only (HW-PCB-005).
 6. Crosstalk target L↔R ≥ 70 dB at 10 kHz, and between unselected and selected inputs ≥ 80 dB at 10 kHz (PROP, DEC-08).
 
 ### 2.3 Grounding (extends the Rev. 2.0 star ground, CONF)
 
-- Zone A has a continuous ground plane; Zone D its own plane region; they join at one bridge at the zone boundary, and no digital trace crosses elsewhere. On the rear board the DAC's analog and digital grounds meet under the DAC per its datasheet layout guidance.
-- The front-panel PCB returns to the Rev. 2.0 star point on a dedicated conductor; power-amp load returns and SMPS returns use separate conductors.
-- Both analog input connectors' grounds (RCA sleeve, jack sleeve) go to Zone A / rear-board signal ground, not to chassis. Chassis bonds to protective earth at the mains inlet; signal ground meets chassis at one point; the network at that point is designed in the power-supply stage with the safety review (DEC-01, DEC-26).
+- Zone A has a continuous ground plane; Zone D its own plane region; they join at one bridge at the zone boundary, and no digital trace crosses elsewhere. In Zone S the DAC's analog and digital grounds meet under the DAC per its datasheet layout guidance.
+- **Star point (MOD, CR-26):** on the main PCB in Zone P, beside the power-supply connectors. Each zone's return (Zone A / Stage 4 signal ground `SGND`, the load return `PGND`, Zone D, Zone S) reaches it on its own copper path, and each converter's 0 V arrives on its own cable conductor (§9.4). Load currents (±V\_PA, speakers) stay in Zone P and never flow through another zone's ground.
+- Both analog input connectors' grounds (RCA sleeve, jack sleeve) go to the signal ground of their zone (Zone S / Zone A), not to chassis. Chassis bonds to protective earth at the mains inlet; signal ground meets chassis at one point; the network at that point is designed in the power-supply stage with the safety review (DEC-01, DEC-26).
 - Relay coil, LED and display return currents flow in Zone D ground only.
 
 ### 2.4 Power distribution
 
 - Zone A receives pre-regulated ±20 V from the SMPS auxiliary converter and makes ±17 V locally with low-noise LDOs (3 V of LDO headroom; ±17 V is the highest practical rail under the ±18 V op-amp rating, HW-PSU-013), so no SMPS ripple crosses the board on the final analog rails.
 - Every op-amp package gets 100 nF plus 10 µF per rail; each EQ block gets a ferrite-plus-capacitor branch filter.
-- Zone D and the rear board each receive +6.5 V and make 3.3 V locally (a separate LDO for the DAC analog supply, another for the IS2083BM BAT\_IN at 3.8 V); relay coils run from the +6.5 V branch, never from an analog rail.
+- Zone D and Zone S each receive +6.5 V and make 3.3 V locally (a separate LDO for the DAC analog supply; the Bluetooth part's supply, 3.8 V for the IS2083BM BAT\_IN, is set with that part); relay coils run from the +6.5 V branch, never from an analog rail.
+- Zone P receives ±V\_PA and the +12 V protection line on the power-supply connectors, and ±17 V from Zone A's LDOs over the main PCB (for the Stage 4 DC servo). Sources, returns and on/off states of every network: Power Tree; currents: Power Budget.
 
 ### 2.5 Shielding
 
-- SMPS in a grounded steel compartment, magnetics oriented and spaced away from Zone A (distance DEC-08).
+- SMPS on its own PCB in a grounded steel compartment, magnetics oriented and spaced away from Zone A (distance DEC-08).
 - Optional grounded shield can over Stage 1/Stage 2 if prototype noise measurements need it.
-- Speaker and rail wiring twisted and routed along the chassis floor, away from the front-panel PCB.
-- The Bluetooth antenna sits behind a non-metallic window, clear of the steel chassis and of Zone A, with the keep-out from Microchip's IS2083 reference design (DEC-07).
+- Speaker and rail cables twisted and routed along the chassis floor, away from Zone A.
+- The Bluetooth antenna (deferred section, DEC-11) sits behind a non-metallic window, clear of the steel chassis and of Zone A, with the keep-out from Microchip's IS2083 reference design (DEC-07).
 
 ## 3. Input circuits and source selection
 
@@ -154,7 +162,7 @@ Four sources reach one analog front end. Two relays choose them: K-ANA picks the
 | --- | --- | --- |
 | Requirement | HW-IN-001 | HW-IN-004 |
 | Connector | RCA pair, rear panel, gold-plated, insulated from chassis | 3.5 mm TRS, panel mount, insulated; tip = L, ring = R, sleeve = ground |
-| Location | Rear digital-audio board | Front panel, Zone A (PROP, DEC-24) |
+| Location | Main PCB, Zone S (rear panel) | Front panel, Zone A (PROP, DEC-24) |
 | Input impedance | R\_in = 100 kΩ to signal ground per channel (Rev. 2.0) | Same, 100 kΩ per channel |
 | RF filter | 1 kΩ series + 220 pF C0G shunt, f\_c ≈ 723 kHz (Rev. 2.0) | Same network, placed at the jack |
 | Typical sources | CD player, external DAC, streamer | Phone, laptop, portable player |
@@ -166,9 +174,11 @@ The jack's built-in switch contacts (if the chosen part has them) are not used: 
 
 **K-ANA relay (HW-IN-013):** DPDT signal relay, both channels; de-energized = RCA, energized = jack. Its common contacts feed the "analog" throw of K-SRC. The unselected connector is left open (its own 100 kΩ keeps it defined). Relay type as K-SRC (§10.3).
 
-### 3.2 Bluetooth receiver chip — Microchip IS2083BM (NEW, confirmed)
+### 3.2 Bluetooth receiver chip — Microchip IS2083BM (NEW, current candidate; section deferred)
 
-The IS2083BM is a single Bluetooth audio chip soldered directly on the rear board, with discrete RF matching and a PCB antenna. It is **not** the BM83 module (which is built around it) and no module or carrier board is used, per the product owner's decision (DEC-11 resolved).
+**Rev. 0.5.54 (CR-26):** the Bluetooth RF section is deferred because the part may change (DEC-11 reopened). This section describes the current candidate and is kept as reference; nothing that depends on it is designed until the part is chosen. Whatever part is chosen still delivers I²S to the mux in Zone S and is controlled by the MCU over UART.
+
+The IS2083BM is a single Bluetooth audio chip soldered directly on the PCB, with discrete RF matching and a PCB antenna. It is **not** the BM83 module (which is built around it) and no module or carrier board is used (HW-CMP-001).
 
 | Item | Specification |
 | --- | --- |
@@ -185,7 +195,7 @@ The IS2083BM is a single Bluetooth audio chip soldered directly on the rear boar
 | Supporting parts | Crystal, decoupling and any external passives exactly as the IS2083 reference design and data sheet list them (to be copied, not invented) |
 | Configuration | Profiles, I²S mode, device name and UART settings are set with Microchip's configuration tool and written to the chip's flash through test pads (DEC-10) |
 
-**PCB consequences:** the fine-pitch BGA sets the rear board's technology. Check the ball pitch in the package drawing; it will likely need a 4-layer board with via-in-pad or microvias under the chip, professional assembly and X-ray inspection (RISK-09). Using a bare chip instead of a pre-certified module also makes the product responsible for its own radio type-approval (RISK-03).
+**PCB consequences:** the fine-pitch BGA sets the technology of the board that carries it, which is why the RF section is kept off the two-layer main PCB until the part is chosen (DEC-30). Check the ball pitch in the package drawing; it will likely need a 4-layer board with via-in-pad or microvias under the chip, professional assembly and X-ray inspection (RISK-09). Using a bare chip instead of a pre-certified module also makes the product responsible for its own radio type-approval (RISK-03).
 
 ### 3.3 Optical S/PDIF input (NEW)
 
@@ -402,7 +412,7 @@ The initial design has no audio ADC and no DSP (HW-ADC-001/002). Both analog inp
 | I²S-DAC | BCK, LRCK, DATA | mux → PCM5102A | Selected stream; future DSP insertion point (0 Ω links) |
 | DAC-AOUT | Line level, ground-centred L/R | PCM5102A → pad → K-SRC | Analog result |
 
-The I²S lines are kept short on the rear board; only the 3.3 V select and mute lines from the MCU cross to it.
+The I²S lines are kept short inside Zone S; only the 3.3 V select and mute lines from the MCU in Zone D cross into it.
 
 ### 6.3 Future digital-processing path (FUT, not fitted)
 
@@ -591,8 +601,29 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | Build | Fitted | Bypass link fitted | Detector outputs used |
 | --- | --- | --- | --- |
 | **Hybrid (specified)** | Relay + MOSFET switch | None | EN\_RLY, EN\_SW |
-| Relay only (two contacts in series) | Relay | Across the MOSFET-switch footprint | EN\_RLY |
-| MOSFET only (no galvanic isolation) | MOSFET switch | Across the relay footprint | EN\_SW |
+| Relay only (two contacts in series) | Relay | JP101 / JP201, across the MOSFET-switch footprint | EN\_RLY |
+| MOSFET only (no galvanic isolation) | MOSFET switch | JP102 / JP202, across the relay footprint | EN\_SW |
+
+**Switch parts (NEW, Rev. 0.5.54; per channel, designators L / R).** Every part checked against its datasheet in `docs/datasheets/`; figures in Calculations §13.5; pin-by-pin connections in the Stage 4 Connection Table Rev. 0.2.
+
+| Ref (L / R) | Part | Function | Key figures |
+| --- | --- | --- | --- |
+| Q113, Q114 / Q213, Q214 | TI CSD19531Q5A, SON 5 × 6 mm | MOSFET switch: sources joined, gates joined; Q113's drain on the amplifier side (`SPK_PRE_x`), Q114's on the relay side (`SW_OUT_x`); blocks both polarities when off | 100 V; R\_DS(on) ≤ 7.8 mΩ at V\_GS = 6 V; Q\_g 37 nC |
+| U102 / U202 | Vishay VOM1271, SOP-4 | Photovoltaic gate driver with integrated turn-off; its output floats with the sources, so no isolated supply is needed | V\_OC ≥ 7.8 V and I\_SC ≥ 6 µA at I\_F = 10 mA |
+| R132 / R232 | 10 MΩ | Gate–source resistor: holds the switch off when the driver is dark | 0.8 µA at 8.4 V |
+| R133 / R233 | 1 kΩ 1 %, 0.5 W | Driver LED current from +12 V, ≈ 10.6 mA | — |
+| Q115 / Q215 | 2N7002, SOT-23 | Switches the driver LED; gate on `EN_SW` | 60 V, 115 mA |
+| R134 / R234 | 100 kΩ | Pull-down on `EN_SW`: an unpowered detector leaves the MOSFET switch open (HW-PROT-006) | — |
+| K101 / K201 | Omron G2RL-2-DC12 | Relay, 12 V coil; both contacts in series (COM 1 → NO 1 → COM 2 → NO 2), NC contacts unused | 33.3 mA, 400 mW; 8 A carry at 70 °C; ≤ 100 mΩ per contact |
+| Q116 / Q216 | 2N7002, SOT-23 | Switches the relay coil; gate on `EN_RLY` | — |
+| R135 / R235 | 100 kΩ | Pull-down on `EN_RLY` (HW-PROT-006) | — |
+| D107 / D207 | 1N4148, SOD-723 | Coil flyback diode (the relay opens with no current, so its slower release does not matter) | 80 V, 100 mA |
+| D108 / D208 | Vishay SMBJ30CA, SMB, bidirectional | TVS from `SW_OUT_x` to `PGND`: when the MOSFETs break a fault current, the speaker's inductance drives the switch output negative or positive; the TVS gives that current a path and holds the MOSFETs at ≤ 77 V (80 % rule, Calculations §13.5) | V\_WM 30 V, V\_C 48.4 V at 12.4 A, 600 W (10/1000 µs) |
+| JP101, JP102 / JP201, JP202 | Wire links, ≥ 1 mm², not fitted | Build-option bypasses (table above) | — |
+
+- **Enable inputs:** `EN_SW` and `EN_RLY` come from the timing and latch logic (block 4, to be designed): active high, 0 / 12 V, shared by both channels.
+- **Supply:** +12 V protection line (Power Tree N3); every return of the switch (coil, LED, TVS) is `PGND`.
+- **Turn-off time:** the VOM1271 datasheet gives 65 µs typical into 200 pF; the two gates present ≈ 6 nF, so the < 1 ms disconnection (HW-PROT-005 order) is a **bench check**. If it is too slow, a discrete gate-discharge transistor is added.
 
 **Detector and timing.**
 
@@ -604,7 +635,7 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | Disconnection order | MOSFET switch off in **< 1 ms**, relay open **30 ms** later | HW-PROT-005 |
 | After a trip | **DC fault:** latched, both channels disconnected, until a full power cycle (the detector's supply goes away); hardware reset only. **Under-voltage:** automatic reconnection through the 3 s delay | HW-PROT-004 |
 | Channels | Detection per channel; any trip disconnects **both** channels | HW-PROT-002 |
-| Supply | Auxiliary supply (stays on while ±V\_PA is off); relay coils on a **12 V** line; normally-open switching, so an unpowered detector leaves the speakers disconnected; ≈ 1.0–1.2 W while connected (two ≈ 0.45 W coils, photovoltaic-driver LEDs, detector) | HW-PROT-006, HW-PSU-014 |
+| Supply | Auxiliary supply (stays on while ±V\_PA is off); relay coils on a **12 V** line; normally-open switching, so an unpowered detector leaves the speakers disconnected; ≈ 93 mA, 1.1 W while connected (two 0.4 W G2RL-2 coils, two 10.6 mA driver LEDs, detector; Calculations §13.4) | HW-PROT-006, HW-PSU-014 |
 | Status to the MCU | Open-drain, pulled up to 3.3 V on the MCU side: **SPK\_ON** (high = connected), **SPK\_FAULT\_L**, **SPK\_FAULT\_R** (low = DC fault latched on that channel; a broken line reads as a fault). Read-only | HW-PROT-007 |
 
 **Stage 4 protection items still under review** (CR-25 list): output over-current and short circuit, MOSFET gate–source clamp, rail fuses, confirmation of the 65 °C cut-off, the bias fail-safe and the output body diodes, an idle-current measurement point, servo input over-voltage, and ESD/RF protection of the speaker terminals.
@@ -620,7 +651,7 @@ The linear toroidal supply is replaced by two isolated converters: a **resonant 
 | ±V\_PA | Stage 4, both channels | ±28 V nominal (see §9.6) | 2.0 A average per rail at rated 20 W into 4 Ω, both channels; 10 A peak per rail at full swing | ≈ 113 W + idle |
 | — idle | Class A bias | — | 0.45 A per channel (DEC-04) | ≈ 50 W |
 | ±20 V → ±17 V | Front-end op-amps, servos, jack gain stage | LDO | ≤ 150 mA per rail | ≈ 6 W |
-| +12 V (auxiliary) | Speaker-protection relays and detector (§8.2); stays on while ±V\_PA is off | Regulated | ≈ 100 mA | ≈ 1.2 W |
+| +12 V (auxiliary) | Speaker-protection relays and detector (§8.2); stays on while ±V\_PA is off | Regulated | ≈ 93 mA (HW-PSU-014: ≥ 100 mA) | ≈ 1.1 W |
 | +6.5 V → 3.3 / 3.8 V | MCU, display, IS2083BM, CS8416, DAC, relays, LEDs | LDOs | ≤ 0.6 A | ≈ 4 W |
 | **Total** |  |  |  | **≈ 175 W** at rated power (idle counted on top, conservative) |
 
@@ -632,14 +663,14 @@ Rating per HW-PSU-001: ≥ 1.25 × total (≈ 220 W); ±V\_PA delivers 10 A peak
 2. **PFC (conditional, DEC-19):** CCM boost PFC only if the input power and target region bring IEC 61000-3-2 harmonic limits into force (> 75 W equipment).
 3. **Main converter:** LLC half-bridge, ZVS, minimum switching frequency ≥ 100 kHz at all loads, centre-tapped secondary with soft-recovery or synchronous rectification. Candidate controller: TI UCC25640x family (datasheet check required). Its enable/brown-in input is wired through the 65 °C heatsink thermostat (§8.1, HW-THM-005).
 4. **Auxiliary converter:** small quasi-resonant flyback producing ±20 V and +6.5 V; starts before the main converter.
-5. **Post-regulation:** ±17 V by low-noise LDOs on the front-panel PCB (TPS7A4701 / TPS7A3301 candidates); 3.3 V and 3.8 V by low-noise LDOs on each digital board; a separate LDO for the DAC analog supply.
+5. **Post-regulation:** ±17 V by low-noise LDOs in Zone A of the main PCB (TPS7A4701 / TPS7A3301 candidates); 3.3 V by low-noise LDOs in Zone D and Zone S; a separate LDO for the DAC analog supply.
 
 Why LLC: soft switching means low dV/dt and di/dt, so less conducted and radiated EMI than a hard-switched converter at this power, typically with > 90 % efficiency. Why a separate auxiliary converter: bass-transient loading of the main rails does not modulate the analog rails, and control rails come up first.
 
 ### 9.3 Noise, ripple and EMI
 
-- ±V\_PA: damped second-stage LC filter, then bulk capacitance sized from HW-PSU-001; ripple ≤ 50 mV p-p at the amplifier board (HW-PSU-010).
-- ±17 V: ≤ 10 µV RMS, 10 Hz–100 kHz, at the front-panel PCB (HW-PSU-011).
+- ±V\_PA: damped second-stage LC filter, then bulk capacitance sized from HW-PSU-001; ripple ≤ 50 mV p-p at the power-supply connectors in Zone P (HW-PSU-010).
+- ±17 V: ≤ 10 µV RMS, 10 Hz–100 kHz, at the LDO outputs in Zone A (HW-PSU-011).
 - No switching component below 20 kHz at any load, including light-load burst modes (HW-PSU-012).
 - Common-mode chokes on secondary outputs, RC snubbers on rectifiers, steel compartment, Y-capacitor return kept inside the compartment.
 - Pre-compliance conducted and radiated scans on the first prototype (CISPR 32 as working reference, pending DEC-01).
@@ -748,10 +779,10 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 
 | Element | Qty | Location / rail |
 | --- | --- | --- |
-| RCA input pair | 1 pair | Rear board |
+| RCA input pair | 1 pair | Main PCB, Zone S |
 | 3.5 mm stereo jack | 1 | Front panel, Zone A (DEC-24) |
-| TOSLINK receptacle | 1 | Rear board, 3.3 V |
-| Bluetooth antenna | 1 | Rear board, behind non-metallic window |
+| TOSLINK receptacle | 1 | Main PCB, Zone S, 3.3 V |
+| Bluetooth antenna | 1 | Deferred RF section (DEC-11), behind non-metallic window |
 | Source selector, 4-position | 1 | MCU GPIO |
 | EQ mode selector, 4-position | 1 | MCU GPIO |
 | Graphic EQ sliders, 3-gang | 10 | Zone A + sense |
@@ -760,7 +791,8 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | TFT display | 1 | 3.3 V |
 | LEDs | 4 | 3.3 V |
 | Buttons | None (service button optional, DEC-23) | — |
-| Speaker terminals | 2 pairs of 5-way binding posts, rear panel | Wired to the power-amp board's terminal blocks (§11) |
+| Speaker terminals | 2 pairs of 5-way binding posts, rear panel | Wired to the terminal blocks J101 / J201 in Zone P (§11) |
+| Power-supply connectors | ±V\_PA with `PGND`, ±20 V, +12 V, +6.5 V and their returns, by cable from the power-supply PCB | Zone P, beside the star point; type chosen in the power-supply stage (terminal blocks or PC-style power connectors) |
 | Mains inlet, fuse, switch | 1 | Primary |
 
 ### 10.6 GPIO budget
@@ -831,8 +863,11 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Drivers | TTC004B / TTA004B (Toshiba), on the PCB (DEC-28) | hFE 140–280 at 0.1 A, Cob 12 pF (TTC) / 17 pF (TTA) typ, fT 100 MHz typ | Checked (`docs/datasheets/`); SOA at the standing current to verify | MJE15032 / MJE15033 dropped (slower rising edge, overshoot; Stage 4 round-2 report §5) |
 | Stage 4 small-signal parts (CR-24) | DMMT5401 (input pair) and DMMT5551 (mirror), matched duals; 2N5551 / 2N5401 (VAS, cascodes, current sources); 1N4148W (bias strings); C0G capacitors for the two-pole network (2 × 100 pF), Clead (3.3 pF) and input filter (2.7 nF); feedback resistor Rf 1 kΩ metal film ≥ 0.6 W | DMMT matching (hFE, V\_BE) | DMMT datasheet to add (simulated with MMDT models and an assumed 2 mV / 10 % mismatch) | — |
 | Thiele resistor | 4.7 Ω / 5 W non-inductive, across the 1.5 µH coil (MOD, CR-24; was 10 Ω) | Pulse rating for capacitive loads | To verify | — |
-| Speaker-protection relay (CR-25) | DPDT, 12 V coil (≈ 0.45 W), silver-alloy contacts, ≥ 5 A carry, both contacts in series per channel; one per channel | Switches without current in the hybrid build; DC breaking rating checked if the relay-only build is used | To select | — |
-| Speaker-protection MOSFET switch (CR-25) | Two N-MOSFETs per channel, source to source, ≥ 100 V, low R\_DS(on) (≈ 10–20 mΩ), pulse rating for fault currents; photovoltaic gate driver with active discharge | Off in < 1 ms; withstand the fault current until switch-off | To select | — |
+| Speaker-protection relay (CR-25; selected Rev. 0.5.54) | **Omron G2RL-2-DC12**: DPDT, 12 V coil 33.3 mA / 400 mW, Ag-alloy contacts, 8 A carry at 70 °C (5 A at 85 °C), ≤ 100 mΩ per contact; both contacts in series per channel; one per channel | Switches without current in the hybrid build; 8 A at 30 V DC switching rating if the relay-only build is used | Checked (`docs/datasheets/` en-g2rl) | Finder 40.52 (12 V DC; not checked) |
+| Speaker-protection MOSFET switch (CR-25; selected Rev. 0.5.54) | **TI CSD19531Q5A** ×2 per channel, source to source: 100 V, R\_DS(on) ≤ 7.8 mΩ at V\_GS = 6 V, Q\_g 37 nC, E\_AS 180 mJ, SON 5 × 6 mm | V\_DS ≤ 80 % with the TVS clamp; full enhancement from the photovoltaic driver | Checked (`docs/datasheets/` csd19531q5a) | — |
+| Speaker-protection gate driver (CR-25; NEW, Rev. 0.5.54) | **Vishay VOM1271**: photovoltaic MOSFET driver with integrated turn-off, SOP-4, V\_OC ≥ 7.8 V and I\_SC ≥ 6 µA at I\_F = 10 mA | Floating gate drive without an isolated supply; turn-off with the ≈ 6 nF gate load to confirm on the bench (< 1 ms) | Checked (`docs/datasheets/` vom1271) | — |
+| Speaker-switch TVS (CR-25; NEW, Rev. 0.5.54) | **Vishay SMBJ30CA**, bidirectional, SMB: V\_WM 30 V, V\_BR 33.3–36.8 V, V\_C 48.4 V at 12.4 A, 600 W (10/1000 µs) | Clamps the speaker's inductive kick at switch-off; no conduction up to the 28.5 V rail | Checked (`docs/datasheets/` smbj) | — |
+| Speaker-switch small parts (CR-25; NEW, Rev. 0.5.54) | **2N7002** (onsemi, SOT-23: 60 V, 115 mA, ≤ 7.5 Ω at V\_GS = 10 V) for coil and driver-LED switching; **1N4148** (SLKOR, SOD-723: 80 V, 100 mA) coil flyback | Ratings against coil 33.3 mA and LED 10.6 mA (Calculations §13.5) | Checked (`docs/datasheets/` NDS7002A-D, 1N4148 SOD-723) | 1N4148W (SOD-123), easier to hand-solder |
 | Speaker-protection detector (CR-25) | Dual comparators (LM393 class), 0.5 % reference, 0.1 % rail-divider resistors, 2.2 µF film capacitors | — | To select | — |
 | Speaker terminal block, board (NEW, Rev. 0.5.53) | 2-pole PCB screw terminal block per channel (J101 / J201), 5.0 / 5.08 mm pitch, ≥ 10 A continuous, ≥ 36 V, accepts 1.5–2.5 mm²; a pluggable header type (Phoenix Contact MSTB class) lets the board come out without unscrewing wires | Current and voltage per Calculations §14.8 | To select | Fixed screw terminal block |
 | Speaker binding posts, rear panel (NEW, Rev. 0.5.53) | 5-way binding posts, red/black pair per channel, 4 mm banana, 19 mm (¾") spacing between + and −, ≥ 25 mm between the pairs; ≥ 10 A, ≥ 36 V; insulating bushings (− is PGND and must not touch a metal panel); wired to J101 / J201 with ≥ 1.5 mm² twisted pairs, as short as possible | Current and voltage per Calculations §14.8; check banana-socket rules for the target market | To select | — |

@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54
 
-Nov 9, 2026 · @Cristian Camilo Osorio Mesa
+Nov 11, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -10,13 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.51 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.51 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.51 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.54 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.54 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.54 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.54 (Nov 11, 2026):** CR-26 board partition: new DEC-30 (resolved): the power supply on its own PCB, linked by cables; every other circuit on one main PCB of two layers (four at most) with components on the top side; the Bluetooth RF section deferred. DEC-11 reopened (the Bluetooth part may change); the "Blocks" entries of DEC-07, DEC-10 and DEC-12 renamed for the new boards. DEC-25 brought in line with Hardware Specifications Rev. 0.5.52 (coarse bias trimmer instead of the select-on-test resistor; pending since then). No requirement text changes. The firmware documents are unchanged (their rear-board and IS2083BM references wait for the Bluetooth decision).
 
 **Rev. 0.5.51 (Nov 9, 2026):** CR-25 Stage 4 speaker protection: new HW-PROT-001 … 007 (3 s power-on delay from both rails ≥ 27 V, DC detection at ±1.5 V latched until a power cycle, disconnection below 24 V with automatic reconnection, galvanic isolation without contact arcing, fail-safe normally-open switching, read-only status to the MCU); power-supply interface requirements HW-PSU-014 (12 V auxiliary line) and HW-PSU-021 (rails 28 V ± 0.5 V); DEC-26 partly resolved. The firmware documents are unchanged (the three new status inputs are a pending follow-up).
 
@@ -86,6 +89,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-23 | Stage 4 design from simulation rounds 1 and 2: input-pair degeneration (two options), mirror resistors, simple tail current source, driver pair, DC handling | REQ-05 (F-04), REQ-07, REQ-08, HW-DIST-001 … 003, DEC-27, DEC-28, DEC-29 |
 | CR-24 | Complete the Stage 4 design from simulation round 3: compensation and input-pair degeneration, input filter, input and feedback network, driver resistor, bias network and its set-up, output networks, servo op-amp; restate REQ-05 and the REQ-06 test condition | REQ-05, REQ-06, REQ-07, REQ-08, REQ-11, HW-PA-004, HW-PA-005, HW-DIST-001 … 005, HW-THM-006, DEC-25, DEC-27, RISK-06 |
 | CR-25 | Stage 4 speaker protection: power-on delay, DC detection, rail monitoring, hybrid relay + MOSFET switch, status to the MCU | HW-PROT-001 … 007, HW-PSU-014, HW-PSU-021, DEC-26 |
+| CR-26 | Board partition: power supply on its own PCB; every other circuit on one two-layer main PCB; Bluetooth RF section deferred (the part may change) | DEC-30, DEC-11, HW-PCB-001 … 006 |
 
 ## 1. Product definition and intended use
 
@@ -438,10 +442,11 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-23 | REQ-05 (F-04), REQ-07, REQ-08, HW-DIST-001 … 003 | — | — | Stage 4 simulation, rounds 1–3 (A); output offset, THD+N and square-wave response on the bench (M) |
 | CR-24 | REQ-05, REQ-06, REQ-07, REQ-08, REQ-11, HW-PA-004, HW-PA-005, HW-DIST-001 … 005, HW-THM-006 | — | — | Stage 4 simulation, round 3 (A); bench experiment 3 (M, T) |
 | CR-25 | HW-PROT-001 … 007, HW-PSU-014, HW-PSU-021 | Pending: three read-only status inputs (SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R) and their display messages; the firmware documents are updated in a later issue | Pending (new interface) | Stage 4 protection simulation (A); bench: power-up, DC fault, rail loss, thermal trip (T) |
+| CR-26 | HW-PCB-001 … 006 (DEC-30) | Pending: the Bluetooth driver and its interface follow the part chosen under DEC-11 | IF-01, IF-04, IF-10 (Bluetooth; pending DEC-11) | Layout inspection (I) |
 
 ## 6. Decisions, risks and first experiments
 
-Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the IS2083BM chip on the PCB (DEC-11), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21), the TL431-class reference in the bias network (DEC-25), and for Stage 4 the compensation and input-pair degeneration (DEC-27), the driver pair (DEC-28) and the DC servo (DEC-29). The protection layer was removed in Rev. 0.4 and is being redesigned from zero (DEC-26). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
+Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03), the Class A idle current (DEC-04), the noise and distortion targets (DEC-18), cooling without a fan (DEC-21), the TL431-class reference in the bias network (DEC-25), for Stage 4 the compensation and input-pair degeneration (DEC-27), the driver pair (DEC-28) and the DC servo (DEC-29), and the board partition (DEC-30). The Bluetooth part (DEC-11) was reopened in Rev. 0.5.54. The protection layer was removed in Rev. 0.4 and is being redesigned from zero (DEC-26). The SMPS safety and EMI route (DEC-01, RISK-01/02) still blocks the most work; multi-gang control sourcing (RISK-05) is the most likely to force a design change.
 
 ### 6.1 Decisions
 
@@ -453,12 +458,12 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-04 | Class A idle current | **Resolved:** 450 mA per channel (Class A to ≈ 3.2 W / 8 Ω, CR-18) | — |
 | DEC-05 | Thermal cut-off and µPC1237 status to the MCU; speaker-relay action on a thermal trip | **Superseded (Rev. 0.4):** the µPC1237, the speaker relay and the status lines were removed; status signals are redefined in the protection redesign (DEC-26) | — |
 | DEC-06 | Position-4 behaviour | Open — bypass + explicit "not implemented" notice | FW-EQ-004 |
-| DEC-07 | Antenna placement | Open — rear-panel non-metallic window | Mechanical |
+| DEC-07 | Antenna placement | Open — rear-panel non-metallic window | Mechanical, Bluetooth RF section (deferred, DEC-11) |
 | DEC-08 | Crosstalk and separation targets | Open — 70 dB L↔R, 80 dB input-to-input at 10 kHz | Layout |
 | DEC-09 | AVRCP absolute-volume handling | Open — ignore (analog volume is master) | IS2083BM configuration |
-| DEC-10 | IS2083BM configuration and programming method, test pads | Open — per Microchip tools | Rear board |
-| DEC-11 | Bluetooth implementation | **Resolved:** IS2083BM chip soldered on the PCB; no module | — |
-| DEC-12 | CS8416 software (I²C) vs hardware mode | Open — software mode | Firmware, rear board |
+| DEC-10 | IS2083BM configuration and programming method, test pads | Open — per Microchip tools; follows DEC-11 | Bluetooth RF section (deferred) |
+| DEC-11 | Bluetooth implementation | **Reopened (Rev. 0.5.54, CR-26):** the Bluetooth part may change; the RF section is deferred and nothing that depends on the part is designed until it is chosen. Current candidate: IS2083BM chip soldered on the PCB, no module (resolved in Rev. 0.1; HW-CMP-001 still applies) | Bluetooth RF section, DEC-10, firmware Bluetooth driver |
+| DEC-12 | CS8416 software (I²C) vs hardware mode | Open — software mode | Firmware, main PCB Zone S |
 | DEC-13 | Relay routing vs multi-pole rotary switching | Open — relays | Zone A |
 | DEC-14 | Multi-gang pot sourcing / parametric frequency method | Open — confirm supplier before layout | PEQ |
 | DEC-15 | E12 vs E24 EQ capacitors | Open — E24 | GEQ |
@@ -471,11 +476,12 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-22 | K-MUTE default = muted | Open — yes. K-MUTE, the DAC soft mute and the safe-state pull resistors are kept but reconsidered in the protection redesign (DEC-26) | Firmware, Zone A |
 | DEC-23 | Service button | Open — none; console only | Panel |
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
-| DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5). Rev. 0.5.5 (CR-24): the part is the TLA431 (industrial grade, stable with any capacitive load), with the BD139 on the MOSFET body and a warm trim | — |
+| DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5). Rev. 0.5.5 (CR-24): the part is the TLA431 (industrial grade, stable with any capacitive load), with the BD139 on the MOSFET body and a warm trim. Spec Rev. 0.5.52: Rb is a 10 kΩ 25-turn coarse trimmer in series with 3.3 kΩ instead of a select-on-test resistor | — |
 | DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. **Stage 4 speaker protection resolved (CR-25):** discrete detector, hybrid relay + MOSFET switch, HW-PROT-001 … 007. Remaining Stage 4 items under review (§4.13). The UPC1237 alternative was not chosen (no SPICE model, transformer-AC sensing ill-suited to the SMPS) | Stage 4 output, Zone D, PSU |
 | DEC-27 | Stage 4 input-pair emitter degeneration R\_E and compensation | **Resolved (CR-24):** R\_E = 100 Ω with two-pole compensation (100 pF + 100 pF, RTP 2.2 kΩ, Rz 330 Ω). Round 3: no Miller setting meets HW-DIST-002 at 20 kHz (and R\_E 220 Ω with Miller fails SMPTE IMD); the chosen design gives 0.0032 % at 20 kHz, 59.7° of phase margin, 27 dB of gain margin and +43 V/µs with the input filter bypassed (Spec §8) | — |
 | DEC-28 | Stage 4 driver pair: TTC004B/TTA004B or MJE15032/MJE15033 | **Resolved (CR-23):** TTC004B/TTA004B. In simulation the MJE pair's ≈ 90 pF base–collector capacitance slows the rising edge (21 against 32 V/µs), overshoots 18 % on a square wave and gives the smallest stability margins (Spec §8) | — |
 | DEC-29 | Stage 4 DC handling: DC servo or coupling capacitors | **Resolved (CR-23):** ESP non-inverting DC servo. Coupling capacitors gave 7–163 mV of output offset in every simulated variant (REQ-08: ±5 mV); with the servo the offset is the servo op-amp's own Vos. The Rev. 2.0 servo is positive feedback at DC (polarity error) and is not used (Spec §8) | — |
+| DEC-30 | Board partition (CR-26) | **Resolved (Rev. 0.5.54):** the power supply on its own PCB in its steel compartment, linked to the main PCB by cables (screw terminal blocks or PC-style power connectors, chosen in the power-supply stage); every other circuit on **one main PCB**, two layers (four at most), components on the top side, divided into zones (Spec §2.1); the Bluetooth RF section deferred (DEC-11). Rejected: the power supply on the main PCB (the whole board would carry mains voltage, the converter's fields would sit beside the 47–100 kΩ EQ nodes on a board without a solid ground plane, and a revision of the riskiest block would mean remaking the whole board) | Layout, power-supply stage |
 
 ### 6.2 Technical risks (prioritized)
 

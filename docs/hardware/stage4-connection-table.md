@@ -1,20 +1,21 @@
-# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.1
+# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.2
 
-**Date:** Nov 10, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
+**Date:** Nov 11, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
 
-**Source:** Hardware Specifications Rev. 0.5.53 §8 and §8.1 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
+**Source:** Hardware Specifications Rev. 0.5.54 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
 
 **Change history**
 
+- Rev. 0.2 (Nov 11, 2026): new §11, the speaker-protection switch of both channels (CR-25 block 1; Hardware Specifications Rev. 0.5.54 §8.2, ratings from Calculations Rev. 0.5.54 §13.5); J101 / J201 pin 1 moves from `SPK_PRE_x` to `SPK_x` (after the switch); new global nets `+12V`, `EN_SW`, `EN_RLY`; OPA2141 library part letters matched to the user's Altium part (B = supply pins, C = op-amp B); the board is the main PCB, Zone P (DEC-30). Sections 11–15 renumbered 12–16. Open points 1 and 5 closed.
 - Rev. 0.1 (Nov 9, 2026; Drawn column Nov 11, 2026): first issue; Stage 4 without the protection additions, for drawing the schematic; ratings from Hardware Design Calculations Rev. 0.5.52 §14; bias coarse setting by trimmer RV102 / RV202 in series with R119 / R219 = 3.3 kΩ (Hardware Specifications Rev. 0.5.52, replaces the select-on-test R119); speaker output J101 / J201 is a 2-pole PCB screw terminal block wired to rear-panel binding posts (Hardware Specifications Rev. 0.5.53, Calculations §14.8).
 
 ## 0. How to read this table
 
-- **Scope:** Stage 4 only, as designed in simulation rounds 1–3 (CR-23, CR-24). The protection additions (CR-25 speaker protection and the items still under review) are **not** included; they are added step by step after the schematic.
-- **Sheets:** both channels on one board, one schematic sheet per channel. Designators: **1xx = left**, **2xx = right**; shared parts **3xx** (the OPA2141 dual: unit A on the L sheet, unit B on the R sheet, supply pins and decoupling on the L sheet).
-- **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `+VPA`, `-VPA` (±28 V main rails), `+17V`, `-17V` (front-end rails, for the servo), `SGND` (signal ground), `PGND` (load return: Zobel, speaker −). SGND and PGND meet only at the star point (§2.3: load returns on separate conductors).
-- **Pin numbers** are the package pins from the datasheets: TO-92 2N5551/2N5401 1 E, 2 B, 3 C; TO-225 BD139 1 E, 2 C, 3 B; TO-126N TTC004B/TTA004B 1 E, 2 C, 3 B; TO-247 IRFP240/IRFP9240 1 G, 2 D, 3 S; SOT-23 TLA431 1 K, 2 REF, 3 A; SOT-363 duals 1 E1, 2 B1, 6 C1 / 4 E2, 5 B2, 3 C2; SOIC-8 OPA2141 standard dual pinout; SOD-123 1N4148W 1 K, 2 A; polarised capacitors 1 +, 2 −. Check each against your Altium library symbol and footprint.
-- **Ratings** (power, voltage, tolerance, TC) come from Hardware Design Calculations Rev. 0.5.53 §14, where each one is checked against its stress and traced to a requirement. Hardware Specifications §11 still lists the earlier ratings; it is brought in line in a later revision.
+- **Scope:** Stage 4, as designed in simulation rounds 1–3 (CR-23, CR-24), plus the speaker-protection switch (CR-25 block 1, §11). The rest of the speaker protection (DC detector, rail monitor, timing and latch, status lines) and the protection items still under review are added step by step as they are designed.
+- **Sheets:** both channels in Zone P of the main PCB (DEC-30), one schematic sheet per channel. Designators: **1xx = left**, **2xx = right**; shared parts **3xx** (the OPA2141 dual, as in your Altium library: part A = op-amp A on the L sheet, part C = op-amp B on the R sheet, part B = supply pins, placed with the decoupling on the L sheet).
+- **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `+VPA`, `-VPA` (±28 V main rails), `+17V`, `-17V` (front-end rails, for the servo), `SGND` (signal ground), `PGND` (load return: Zobel, speaker −, and the +12 V return), `+12V` (speaker-protection supply, Power Tree N3), `EN_SW`, `EN_RLY` (switch and relay enables from the protection's timing and latch logic, block 4, not designed yet: active high, 0 / 12 V, shared by both channels). SGND and PGND meet only at the star point (Spec §2.3). Draw only these as power ports; every `_x` net is a net label.
+- **Pin numbers** are the package pins from the datasheets: TO-92 2N5551/2N5401 1 E, 2 B, 3 C; TO-225 BD139 1 E, 2 C, 3 B; TO-126N TTC004B/TTA004B 1 E, 2 C, 3 B; TO-247 IRFP240/IRFP9240 1 G, 2 D, 3 S; SOT-23 TLA431 1 K, 2 REF, 3 A; SOT-363 duals 1 E1, 2 B1, 6 C1 / 4 E2, 5 B2, 3 C2; SOIC-8 OPA2141 standard dual pinout; SOD-123 1N4148W 1 K, 2 A; polarised capacitors 1 +, 2 −. Switch (§11): SON 5 × 6 CSD19531Q5A 1–3 S, 4 G, 5–8 and the pad D (one row per group); SOP-4 VOM1271 1 LED anode, 2 LED cathode, 3 output −, 4 output +; SOT-23 2N7002 1 G, 2 S, 3 D; SOD-723 1N4148 1 K, 2 A; G2RL-2 relay 1 and 8 coil (no polarity), 3 COM 1, 4 NO 1, 2 NC 1, 6 COM 2, 5 NO 2, 7 NC 2; SMBJ30CA bidirectional, no polarity. Check each against your Altium library symbol and footprint.
+- **Ratings** (power, voltage, tolerance, TC) come from Hardware Design Calculations Rev. 0.5.54 §14 (§13.5 for the switch), where each one is checked against its stress and traced to a requirement. Hardware Specifications §11 still lists the earlier ratings; it is brought in line in a later revision.
 - **Connects to** lists the other pins of the same net on the L sheet (the R sheet is the same with 2xx).
 - **L / R columns** (the CSV's *Drawn* column): ticked when that pin is drawn on the L or R sheet; "—" when the pin does not exist on that sheet. The CSV's *Checked* column is for the review of the drawn sheet.
 
@@ -193,13 +194,60 @@
 | C106 / C206 | Film capacitor (Zobel) | 100 nF polypropylene film, 100 V, dV/dt ≥ 20 V/µs | 1 | 1 | `ZOB_x` | R125.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [x] | [ ] |
 | L101 / L201 | Inductor (Thiele) | 1.5 µH | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, R126.1, R127.1, C107.1, R129.1 | [x] | [ ] |
-|  |  |  | 2 | 2 | `SPK_PRE_x` | R126.2, J101.1 | [x] | [ ] |
+|  |  |  | 2 | 2 | `SPK_PRE_x` | R126.2, Q113.5–8, JP101.1 | [x] | [ ] |
 | R126 / R226 | Resistor (Thiele, across L101) | 4.7 Ω 5 %, 5 W non-inductive | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R127.1, C107.1, R129.1 | [x] | [ ] |
-|  |  |  | 2 | 2 | `SPK_PRE_x` | L101.2, J101.1 | [x] | [ ] |
-| J101 / J201 | PCB screw terminal block, 2-pole, to the rear-panel binding posts | 5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8) | 1 | + | `SPK_PRE_x` | L101.2, R126.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `SPK_PRE_x` | L101.2, Q113.5–8, JP101.1 | [x] | [ ] |
+| J101 / J201 | PCB screw terminal block, 2-pole, to the rear-panel binding posts | 5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8) | 1 | + | `SPK_x` | K101.5, JP102.2 | [ ] | [ ] |
 |  |  |  | 2 | − | `PGND` | global net (see net index) | [ ] | [ ] |
 
-## 11. Feedback network
+## 11. Speaker-protection switch (CR-25, block 1)
+
+Between the Thiele network (`SPK_PRE_x`) and the speaker terminal (`SPK_x`): the MOSFET switch, then the relay with both contacts in series (Spec §8.2). The relay-only and MOSFET-only build options use the not-fitted links JP101 / JP102. `EN_SW` and `EN_RLY` come from block 4 (not designed yet).
+
+| Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Q113 / Q213 | N-MOSFET, amplifier side of the switch | TI CSD19531Q5A, SON 5 × 6 mm: 100 V, ≤ 7.8 mΩ at V\_GS 6 V; drain pad to copper (Calc §13.5) | 1, 2, 3 | S | `SW_S_x` | Q114.1–3, U102.3, R132.2 | [ ] | [ ] |
+|  |  |  | 4 | G | `SW_G_x` | Q114.4, U102.4, R132.1 | [ ] | [ ] |
+|  |  |  | 5–8, pad | D | `SPK_PRE_x` | L101.2, R126.2, JP101.1 | [ ] | [ ] |
+| Q114 / Q214 | N-MOSFET, relay side of the switch | TI CSD19531Q5A, as Q113 | 1, 2, 3 | S | `SW_S_x` | Q113.1–3, U102.3, R132.2 | [ ] | [ ] |
+|  |  |  | 4 | G | `SW_G_x` | Q113.4, U102.4, R132.1 | [ ] | [ ] |
+|  |  |  | 5–8, pad | D | `SW_OUT_x` | K101.3, D108.1, JP101.2, JP102.1 | [ ] | [ ] |
+| U102 / U202 | Photovoltaic MOSFET driver | Vishay VOM1271, SOP-4; keep away from the heatsink edge (Calc §13.5) | 1 | LED A | `SW_LED_A_x` | R133.2 | [ ] | [ ] |
+|  |  |  | 2 | LED K | `SW_LED_K_x` | Q115.3 | [ ] | [ ] |
+|  |  |  | 3 | OUT − | `SW_S_x` | Q113.1–3, Q114.1–3, R132.2 | [ ] | [ ] |
+|  |  |  | 4 | OUT + | `SW_G_x` | Q113.4, Q114.4, R132.1 | [ ] | [ ] |
+| R132 / R232 | Resistor (gate–source, holds the switch off) | 10 MΩ 5 %, any size (7 µW) | 1 | 1 | `SW_G_x` | Q113.4, Q114.4, U102.4 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `SW_S_x` | Q113.1–3, Q114.1–3, U102.3 | [ ] | [ ] |
+| R133 / R233 | Resistor (driver LED current, ≈ 10.5 mA) | 1 kΩ 1 %, 0.5 W (0.13 W max, Calc §13.5) | 1 | 1 | `+12V` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `SW_LED_A_x` | U102.1 | [ ] | [ ] |
+| Q115 / Q215 | N-MOSFET (driver LED switch) | 2N7002, SOT-23: 60 V, 115 mA | 1 | G | `EN_SW` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | S | `PGND` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 3 | D | `SW_LED_K_x` | U102.2 | [ ] | [ ] |
+| R134 / R234 | Resistor (pull-down on EN_SW, switch open when unpowered) | 100 kΩ 1 %, any size (1.6 mW) | 1 | 1 | `EN_SW` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | [ ] |
+| K101 / K201 | Relay, DPDT, both contacts in series | Omron G2RL-2-DC12: 12 V coil 33.3 mA; 8 A carry at 70 °C | 1 | Coil | `+12V` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 8 | Coil | `K_COIL_x` | D107.2, Q116.3 | [ ] | [ ] |
+|  |  |  | 3 | COM 1 | `SW_OUT_x` | Q114.5–8, D108.1, JP101.2, JP102.1 | [ ] | [ ] |
+|  |  |  | 4 | NO 1 | `K_MID_x` | K101.6 | [ ] | [ ] |
+|  |  |  | 2 | NC 1 | (no connect) | — (place a no-connect mark) | [ ] | [ ] |
+|  |  |  | 6 | COM 2 | `K_MID_x` | K101.4 | [ ] | [ ] |
+|  |  |  | 5 | NO 2 | `SPK_x` | J101.1, JP102.2 | [ ] | [ ] |
+|  |  |  | 7 | NC 2 | (no connect) | — (place a no-connect mark) | [ ] | [ ] |
+| D107 / D207 | Diode (coil flyback) | 1N4148, SOD-723: 80 V, 100 mA | 1 | K | `+12V` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | A | `K_COIL_x` | K101.8, Q116.3 | [ ] | [ ] |
+| Q116 / Q216 | N-MOSFET (relay coil switch) | 2N7002, SOT-23: 60 V, 115 mA | 1 | G | `EN_RLY` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | S | `PGND` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 3 | D | `K_COIL_x` | K101.8, D107.2 | [ ] | [ ] |
+| R135 / R235 | Resistor (pull-down on EN_RLY, relay open when unpowered) | 100 kΩ 1 %, any size (1.6 mW) | 1 | 1 | `EN_RLY` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | [ ] |
+| D108 / D208 | TVS, bidirectional (clamps the inductive kick at switch-off) | Vishay SMBJ30CA, SMB: V\_WM 30 V, V\_C 48.4 V at 12.4 A, 600 W | 1 | 1 | `SW_OUT_x` | Q114.5–8, K101.3, JP101.2, JP102.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | [ ] |
+| JP101 / JP201 | Wire link, NOT FITTED (fit only for the relay-only build: bypasses the MOSFET switch) | ≥ 1 mm² wire, ≥ 10 A | 1 | 1 | `SPK_PRE_x` | L101.2, R126.2, Q113.5–8 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `SW_OUT_x` | Q114.5–8, K101.3, D108.1, JP102.1 | [ ] | [ ] |
+| JP102 / JP202 | Wire link, NOT FITTED (fit only for the MOSFET-only build: bypasses the relay) | ≥ 1 mm² wire, ≥ 10 A | 1 | 1 | `SW_OUT_x` | Q114.5–8, K101.3, D108.1, JP101.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `SPK_x` | K101.5, J101.1 | [ ] | [ ] |
+
+## 12. Feedback network
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -210,7 +258,7 @@
 | R128 / R228 | Resistor (Ri) | 52.3 Ω 1 % (E96), 0.25 W | 1 | 1 | `FB_x` | Q102B.5, R127.2, C107.2, R131.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [x] | [ ] |
 
-## 12. DC servo (ESP non-inverting integrator)
+## 13. DC servo (ESP non-inverting integrator)
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -224,10 +272,10 @@
 |  |  |  | 2 | 2 | `SRV_N_x` | R130.1, U301.2 | [x] | [ ] |
 | R131 / R231 | Resistor (injection into the feedback node) | 10 kΩ 1 %, 0.25 W | 1 | 1 | `SRV_OUT_x` | C109.1, U301.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `FB_x` | Q102B.5, R127.2, C107.2, R128.1 | [x] | [ ] |
-| U301A | OPA2141 (SOIC-8) unit A, shared dual | op-amp | 3 | +IN A | `SRV_P_L` | R129.2, C108.1 | [x] | — |
+| U301A | OPA2141 (SOIC-8) op-amp A (library part A), shared dual | op-amp | 3 | +IN A | `SRV_P_L` | R129.2, C108.1 | [x] | — |
 |  |  |  | 2 | −IN A | `SRV_N_L` | R130.1, C109.2 | [x] | — |
 |  |  |  | 1 | OUT A | `SRV_OUT_L` | C109.1, R131.1 | [x] | — |
-| U301C | OPA2141 supply pins (place on the L sheet) | ±17 V | 8 | V+ | `+17V` | global net (see net index) | [x] | — |
+| U301B | OPA2141 supply pins (library part B; place on the L sheet) | ±17 V | 8 | V+ | `+17V` | global net (see net index) | [x] | — |
 |  |  |  | 4 | V− | `-17V` | global net (see net index) | [x] | — |
 | C301 | Capacitor (U301 V+ decoupling, §2.4) | 100 nF X7R, 50 V | 1 | 1 | `+17V` | global net (see net index) | [x] | — |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [x] | — |
@@ -237,11 +285,11 @@
 |  |  |  | 2 | 2 | `-17V` | global net (see net index) | [x] | — |
 | C304 | Capacitor (U301 V− decoupling, §2.4) | 10 µF, 35 V (50 V if ceramic) | 1 | + | `SGND` | global net (see net index) | [x] | — |
 |  |  |  | 2 | − | `-17V` | global net (see net index) | [x] | — |
-| U301B | OPA2141 (SOIC-8) unit B, shared dual | op-amp | 5 | +IN B | `SRV_P_R` | R229.2, C208.1 | — | [ ] |
+| U301C | OPA2141 (SOIC-8) op-amp B (library part C), shared dual | op-amp | 5 | +IN B | `SRV_P_R` | R229.2, C208.1 | — | [ ] |
 |  |  |  | 6 | −IN B | `SRV_N_R` | R230.1, C209.2 | — | [ ] |
 |  |  |  | 7 | OUT B | `SRV_OUT_R` | C209.1, R231.1 | — | [ ] |
 
-## 13. Net index (L sheet; R identical with 2xx and `_R`)
+## 14. Net index (L sheet; R identical with 2xx and `_R`)
 
 | Net | Pins |
 | --- | --- |
@@ -288,29 +336,41 @@
 | `SRC_LO_L` | Q112.3, R124.1 |
 | `OUT_L` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1 |
 | `ZOB_L` | R125.2, C106.1 |
-| `PGND` | C106.2, J101.2 |
-| `SPK_PRE_L` | L101.2, R126.2, J101.1 |
+| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2 |
+| `SPK_PRE_L` | L101.2, R126.2, Q113.5–8, JP101.1 |
+| `SW_S_L` | Q113.1–3, Q114.1–3, U102.3, R132.2 |
+| `SW_G_L` | Q113.4, Q114.4, U102.4, R132.1 |
+| `SW_OUT_L` | Q114.5–8, K101.3, D108.1, JP101.2, JP102.1 |
+| `K_MID_L` | K101.4, K101.6 |
+| `SPK_L` | K101.5, J101.1, JP102.2 |
+| `SW_LED_A_L` | R133.2, U102.1 |
+| `SW_LED_K_L` | U102.2, Q115.3 |
+| `K_COIL_L` | K101.8, D107.2, Q116.3 |
 | `SRV_P_L` | R129.2, C108.1, U301.3 |
 | `SRV_N_L` | R130.1, C109.2, U301.2 |
 | `SRV_OUT_L` | C109.1, R131.1, U301.1 |
 | `+17V` | U301.8, C301.1, C302.1 |
 | `-17V` | U301.4, C303.2, C304.2 |
+| `+12V` | R133.1, K101.1, D107.1 |
+| `EN_SW` | Q115.1, R134.1 (both channels; from block 4) |
+| `EN_RLY` | Q116.1, R135.1 (both channels; from block 4) |
 
-Global nets also reached from the R sheet: `+VPA` (Q209.2, Q211.2, R201.1), `-VPA` (Q210.2, Q212.2, R202.2), `SGND` and `PGND` (the same parts with 2xx).
+Global nets also reached from the R sheet: `+VPA` (Q209.2, Q211.2, R201.1), `-VPA` (Q210.2, Q212.2, R202.2), `SGND`, `PGND`, `+12V`, `EN_SW` and `EN_RLY` (the same parts with 2xx).
 
-## 14. Mechanical (no nets)
+## 15. Mechanical (no nets)
 
 - One finned heatsink for both channels (≤ 0.40 °C/W, §8.1): Q111, Q112, Q211, Q212 on insulating pads (tabs are drains at ±28 V).
 - Q108 / Q208 (BD139, tab = collector) on an insulating pad, clamped to the plastic body of Q111 / Q211 (its own channel's IRFP240).
 - Drivers Q109, Q110, Q209, Q210 on the PCB, not on the heatsink (DEC-28).
 - Speaker binding posts, rear panel (one red/black pair per channel, 4 mm banana, 19 mm spacing, insulated): wired to J101 / J201 with ≥ 1.5 mm² twisted pairs, red to pin 1 (+), black to pin 2 (−, PGND). Not part of the schematic's nets (Spec §11).
+- The VOM1271 drivers U102 / U202 away from the heatsink edge: their output voltage falls with temperature (Calc §13.5).
 - The 65 °C thermostat is on the heatsink but wired into the main converter's enable line (§8.1, power-supply stage), not into Stage 4.
 
-## 15. Open points found while making this table (not decided here)
+## 16. Open points found while making this table (not decided here)
 
-1. **Board partitioning:** Specifications §2.1 still lists "Power-amplifier boards ×2" (CONF, carried from Rev. 2.0). Decided Nov 9, 2026: both channels on one board (also required by the shared heatsink of §8.1); §2.1 is updated in the next hardware revision. Whether the rest of the system shares this board is decided in the next stages.
+1. **Board partitioning:** closed (Rev. 0.2). Stage 4 is Zone P of the main PCB, which carries every circuit except the power supply (DEC-30, Specifications Rev. 0.5.54 §2.1).
 2. **Local ±VPA decoupling at the output stage:** no capacitors are specified between `+VPA` / `-VPA` and `PGND` near the drivers and MOSFETs (the simulations used ideal rails; §9.3 only sets ≤ 50 mV p-p ripple at the amplifier). To decide before the layout.
 3. **Ratings:** derived in Calculations §14 under derating rules that are still assumptions (no derating requirement yet, Calculations §14.7).
 4. **DMMT5401 / DMMT5551 pinout:** taken from the MMDT5401 / MMDT5551 datasheets in `docs/datasheets/`; the DMMT datasheet is still to add (§11).
-5. **Speaker terminal J101 / J201** (PCB terminal block, decided Nov 10, 2026): pin 1 is on `SPK_PRE_x` for now; the CR-25 speaker-protection switch is inserted between `SPK_PRE_x` and the terminal in the protection step (net `SPK_x` then).
+5. **Speaker terminal J101 / J201:** closed (Rev. 0.2). The speaker-protection switch (§11) sits between `SPK_PRE_x` and the terminal, whose pin 1 is now on `SPK_x`.
 6. **`PA_IN_x`:** comes from the front-end output buffer, whose 47 Ω series resistor belongs to the front end (Spec §7.3).
