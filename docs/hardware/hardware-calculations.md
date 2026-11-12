@@ -1,23 +1,25 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.55
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.551
 
-Nov 11, 2026 · @Cristian Camilo Osorio Mesa
+Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.55* (what) and *Hardware Specifications Rev. 0.5.55* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.551* (what) and *Hardware Specifications Rev. 0.5.551* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D)) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.551:** §13.2 rewritten for the rail monitor as designed (block 3): TLA431B reference at ≈ 1 mA, +V\_PA divider, −V\_PA divider referred to the reference, hysteresis from the shared open-drain output `RAILS_OK`, worst-case thresholds including the reference's temperature drift and its lower operating current (left out in Rev. 0.5.51), which led to the connect threshold being stated as ≥ 26.5 V (Hardware Requirements Rev. 0.5.551).
 
 **Changes in Rev. 0.5.55:** §13.1 rewritten for the DC detector as designed (block 2): level-shifted window on +12 V (three-resistor network, 3.3 µF film, τ = 0.381 s, shared threshold ladder, TLV1824), the single-half-wave music check that the Rev. 0.5.51 design (τ = 0.22 s) nearly failed, worst-case tolerances, trip times against HW-PROT-002's new ≤ 25 ms, speaker power with the voice-coil resistance R\_e instead of the nominal impedance, the DC-servo failure case, the power-up arming requirement for block 4 (≥ 2 s), the filtered `+12V_DET` branch against +12 V disturbances. §13.3 fault energy and §13.4 detector note updated (Hardware Requirements and Specifications Rev. 0.5.55).
 
@@ -575,19 +577,29 @@ R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (
 
 **Ratings.** R136: ≤ 28 V across it, 1.1 mW; R137 / R138, ladder: < 1 mW; R304: 22 µW. C110: ≤ 10.0 V on a 50 V film part (20 %, D2). C306: 12.6 V on 25 V (50 %, D2). Block 2 draws ≈ 0.14 mA from +12 V: ladder 50 µA, 2 × (12 − 5.3) V / 261 kΩ = 51 µA, TLV1824 ≤ 4 × 10 µA (DS).
 
-### 13.2 Rail thresholds (HW-PROT-001, HW-PROT-003, HW-PSU-021)
+### 13.2 Rail monitor (HW-PROT-001, HW-PROT-003, HW-PSU-021; block 3, Rev. 0.5.551)
 
-Each rail is divided down to a 2.5 V reference (divider ratio k = 2.5 / 27 = 0.093) and compared.
+**Rev. 0.5.551 replaces the Rev. 0.5.51 estimate**, which counted only the reference's 0.5 % initial tolerance (27 V ± 0.18 V). The TLA431B's drift over temperature and its lower operating current roughly double that, so a threshold between 27.0 V and the rails' 27.5 V low end cannot be guaranteed. HW-PROT-001 / 003 now ask for connection at **≥ 26.5 V** (nominal 27 V; Hardware Requirements Rev. 0.5.551).
 
-- **Tolerance of the 27 V connect threshold:** the divider's ratio error is ≈ (1 − k) × (sum of the two resistors' tolerances); the reference adds its own.
+**Circuit (shared by both channels; Spec §8.2).**
 
-| Divider resistors | Reference | Threshold, worst case | Statistical (RSS) |
-| --- | --- | --- | --- |
-| 1 % | 0.5 % | 27 V ± 0.63 V | ± 0.37 V |
-| **0.1 %** | **0.5 %** | **27 V ± 0.18 V** | **± 0.14 V** |
+- Reference: U304, TLA431B (cathode and REF tied), fed from +12 V through R305 = 8.25 kΩ: `VREF_RM`. DS: 2.483–2.507 V at 25 °C and I\_KA = 10 mA; deviation over −40 … 85 °C ≤ 17 mV; |Z\_KA| ≤ 0.5 Ω, so running at ≈ 1 mA instead of 10 mA lowers it by up to 9 mA × 0.5 Ω = 4.5 mV. Band used: **2.4615 … 2.524 V** (centre 2.4928 V). Cathode current 0.85 … 1.23 mA after the dividers' 0.22 mA (minimum 0.2 mA, DS).
+- +V\_PA: R306 = 237 kΩ to `VPA_P_SNS`, R307 = 24.9 kΩ to `PGND`; comparator 1 of U303 (TLV1822) releases its output while `VPA_P_SNS` > `VREF_RM`.
+- −V\_PA: R309 = 12.7 kΩ from `VREF_RM` to `VPA_N_SNS`, R310 = 174 kΩ to `-VPA`, so the tap stays positive: V\_N = (V\_REF / R309 − V\_rail / R310) / (1/R309 + 1/R310) = 2.32 V (rail at 0 V), 0.69 V (24 V), 0.38 V (28.5 V). Comparator 2 compares it with `VREF_M` = V\_REF × R312 / (R311 + R312) = 0.487 V (R311 = 35.7 kΩ, R312 = 8.87 kΩ) and releases its output while V\_N < `VREF_M`. A low compare level keeps the comparator offset small at the rail: the threshold moves by (V\_th + V\_M) / (V\_REF − V\_M) ≈ 14 times the offset, against ≈ 24 times at V\_REF / 2.
+- Output and hysteresis: both open-drain outputs are tied as `RAILS_OK`, pulled up by R314 = 47.5 kΩ to +12 V (high ≈ 10.2 V, low ≤ 0.05 V), to block 4. R308 = 750 kΩ from `RAILS_OK` to `VPA_P_SNS` and R313 = 348 kΩ to `VREF_M` inject current while the output is high, which moves both thresholds down to ≈ 24 V. While the output is low the two resistors only load their nodes by a fixed amount, so the connect threshold is set precisely by the 0.1 % resistors and the reference. Tied outputs: a rail below its lower threshold pulls `RAILS_OK` low, which also removes the other comparator's hysteresis, so reconnection needs **both** rails above the connect threshold (HW-PROT-003).
+- Noise: C309, C310 = 10 nF on the two taps (τ = 0.22 ms and 0.12 ms) against switching noise on the rails; the 3 V hysteresis already prevents chatter.
 
-- The rails sit at 28 V ± 0.5 V (HW-PSU-021), so their low end is 27.5 V. With 1 % resistors the threshold could reach 27.63 V and the amplifier might never connect; **0.1 % resistors** keep it at ≤ 27.18 V.
-- **24 V disconnect:** the lowest legitimate rail is 27.5 V − 1 V of droop at current peaks (HW-PSU-001) = 26.5 V, so 2.5 V above the disconnect level; tolerance there is not critical.
+**Thresholds** (nominal: V\_REF = 2.4928 V; worst case: every corner of V\_REF 2.4615 … 2.524 V, all eight 0.1 % resistors, comparator offset ±4 mV (DS), output low 0 … 50 mV, +12 V ± 5 % (Assumption), R314 ± 1 %):
+
+| Threshold | +V\_PA nominal | −V\_PA nominal | Worst case, both rails | Requirement |
+| --- | --- | --- | --- | --- |
+| Connect (rising) | 27.00 V | 27.00 V | **26.53 … 27.47 V** | ≥ 26.5 V (HW-PROT-001), and ≤ 27.5 V so the lowest legitimate rail always connects (HW-PSU-021) |
+| Disconnect (falling) | 23.78 V | 24.00 V | **23.19 … 24.62 V** | ≈ 24 V (HW-PROT-003); not critical |
+
+- **Margin to normal operation:** the lowest legitimate rail is 27.5 V − 1 V of droop at current peaks (HW-PSU-001) = 26.5 V, 1.9 V above the highest disconnect threshold, so bass peaks never disconnect the speakers.
+- **Loads:** the +V\_PA divider draws 0.11 mA, the −V\_PA divider 0.17 mA; the largest dissipation is 4.8 mW (R310) and 2.8 mW (R306): 0.125 W parts are far inside D1. Block 3 draws ≈ 1.5 mA from +12 V (reference bias 1.1–1.2 mA, pull-up ≤ 0.25 mA, TLV1822 ≈ 20 µA), inside the ≈ 5 mA detector estimate of §13.4.
+- **With +12 V off** while the rails decay: `VPA_P_SNS` reaches ≈ 2.9 V and `VPA_N_SNS` ≈ −2 V on the unpowered comparator; both are current-limited by the 237 kΩ / 174 kΩ resistors to ≈ 0.12–0.17 mA, inside the TLV1822's 10 mA input clamp rating (DS). The TLA431's cathode, pulled below its anode through R309, conducts through its internal diode at the same current. The speakers are disconnected anyway (HW-PROT-006).
+- **Follow-up for the power-supply stage (option C):** rails at 28.2 V ± 0.3 V would put the lowest rail (27.9 V) 0.43 V above the highest connect threshold, instead of 0.03 V.
 
 ### 13.3 Switching timing (HW-PROT-001, HW-PROT-005)
 

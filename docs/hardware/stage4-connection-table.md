@@ -1,22 +1,23 @@
-# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.3
+# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.4
 
-**Date:** Nov 11, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
+**Date:** Nov 12, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
 
-**Source:** Hardware Specifications Rev. 0.5.55 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
+**Source:** Hardware Specifications Rev. 0.5.551 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
 
 **Change history**
 
+- Rev. 0.4 (Nov 12, 2026): new §13, the speaker-protection rail monitor (CR-25 block 3, shared by both channels, L sheet; Hardware Specifications Rev. 0.5.551 §8.2, figures from Calculations Rev. 0.5.551 §13.2): TLA431B reference, ±V\_PA dividers, TLV1822 dual comparator, `RAILS_OK` output with hysteresis; sections 13–17 renumbered 14–18.
 - Rev. 0.3 (Nov 11, 2026): new §12, the speaker-protection DC detector of both channels (CR-25 block 2; Hardware Specifications Rev. 0.5.55 §8.2, figures from Calculations Rev. 0.5.55 §13.1): level-shift network and filter per channel, shared threshold ladder, `+12V_DET` filter and TLV1824 quad comparator; new global nets `+12V_DET`, `DCD_HI`, `DCD_LO`; `SPK_PRE_x` also feeds R136; sections 12–16 renumbered 13–17. Drawn column ticked for the L sheet of the speaker-protection switch (§11, except the not-fitted links JP101 / JP102, not drawn) and DC detector (§12); both reviewed against the author's schematic on Nov 11, 2026 (CSV Checked column).
 - Rev. 0.2 (Nov 11, 2026): new §11, the speaker-protection switch of both channels (CR-25 block 1; Hardware Specifications Rev. 0.5.54 §8.2, ratings from Calculations Rev. 0.5.54 §13.5); J101 / J201 pin 1 moves from `SPK_PRE_x` to `SPK_x` (after the switch); new global nets `+12V`, `EN_SW`, `EN_RLY`; OPA2141 library part letters matched to the user's Altium part (B = supply pins, C = op-amp B); the board is the main PCB, Zone P (DEC-30). Sections 11–15 renumbered 12–16. Open points 1 and 5 closed.
 - Rev. 0.1 (Nov 9, 2026; Drawn column Nov 11, 2026): first issue; Stage 4 without the protection additions, for drawing the schematic; ratings from Hardware Design Calculations Rev. 0.5.52 §14; bias coarse setting by trimmer RV102 / RV202 in series with R119 / R219 = 3.3 kΩ (Hardware Specifications Rev. 0.5.52, replaces the select-on-test R119); speaker output J101 / J201 is a 2-pole PCB screw terminal block wired to rear-panel binding posts (Hardware Specifications Rev. 0.5.53, Calculations §14.8).
 
 ## 0. How to read this table
 
-- **Scope:** Stage 4, as designed in simulation rounds 1–3 (CR-23, CR-24), plus the speaker-protection switch (CR-25 block 1, §11) and DC detector (block 2, §12). The rest of the speaker protection (rail monitor, timing and latch, status lines) and the protection items still under review are added step by step as they are designed.
+- **Scope:** Stage 4, as designed in simulation rounds 1–3 (CR-23, CR-24), plus the speaker-protection switch (CR-25 block 1, §11) DC detector (block 2, §12) and rail monitor (block 3, §13). The rest of the speaker protection (timing and latch, status lines) and the protection items still under review are added step by step as they are designed.
 - **Sheets:** both channels in Zone P of the main PCB (DEC-30), one schematic sheet per channel. Designators: **1xx = left**, **2xx = right**; shared parts **3xx** (the OPA2141 dual, as in your Altium library: part A = op-amp A on the L sheet, part C = op-amp B on the R sheet, part B = supply pins, placed with the decoupling on the L sheet; the TLV1824 quad U302: comparators 1–2 (A, B) on the L sheet, 3–4 (C, D) on the R sheet, supply pins with the decoupling, the ladder and the `+12V_DET` filter on the L sheet. Match the part letters to your Altium library).
 - **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `+VPA`, `-VPA` (±28 V main rails), `+17V`, `-17V` (front-end rails, for the servo), `SGND` (signal ground), `PGND` (load return: Zobel, speaker −, and the +12 V return), `+12V` (speaker-protection supply, Power Tree N3), `+12V_DET` (filtered +12 V for the DC detector), `DCD_HI`, `DCD_LO` (DC-detector thresholds, shared by both channels), `EN_SW`, `EN_RLY` (switch and relay enables from the protection's timing and latch logic, block 4, not designed yet: active high, 0 / 12 V, shared by both channels). SGND and PGND meet only at the star point (Spec §2.3). Draw only these as power ports; every `_x` net is a net label.
-- **Pin numbers** are the package pins from the datasheets: TO-92 2N5551/2N5401 1 E, 2 B, 3 C; TO-225 BD139 1 E, 2 C, 3 B; TO-126N TTC004B/TTA004B 1 E, 2 C, 3 B; TO-247 IRFP240/IRFP9240 1 G, 2 D, 3 S; SOT-23 TLA431 1 K, 2 REF, 3 A; SOT-363 duals 1 E1, 2 B1, 6 C1 / 4 E2, 5 B2, 3 C2; SOIC-8 OPA2141 standard dual pinout; SOD-123 1N4148W 1 K, 2 A; polarised capacitors 1 +, 2 −. Switch (§11): SON 5 × 6 CSD19531Q5A 1–3 S, 4 G, 5–8 and the pad D (one row per group); SOP-4 VOM1271 1 LED anode, 2 LED cathode, 3 output −, 4 output +; SOT-23 2N7002 1 G, 2 S, 3 D; SOD-723 1N4148 1 K, 2 A; G2RL-2 relay 1 and 8 coil (no polarity), 3 COM 1, 4 NO 1, 2 NC 1, 6 COM 2, 5 NO 2, 7 NC 2; SMBJ30CA bidirectional, no polarity. DC detector (§12): SOIC-14 TLV1824 1 OUT2, 2 OUT1, 3 V+, 4 IN1−, 5 IN1+, 6 IN2−, 7 IN2+, 8 IN3−, 9 IN3+, 10 IN4−, 11 IN4+, 12 V−, 13 OUT4, 14 OUT3. Check each against your Altium library symbol and footprint.
-- **Ratings** (power, voltage, tolerance, TC) come from Hardware Design Calculations Rev. 0.5.55 §14 (§13.5 for the switch, §13.1 for the DC detector), where each one is checked against its stress and traced to a requirement. Hardware Specifications §11 still lists the earlier ratings; it is brought in line in a later revision.
+- **Pin numbers** are the package pins from the datasheets: TO-92 2N5551/2N5401 1 E, 2 B, 3 C; TO-225 BD139 1 E, 2 C, 3 B; TO-126N TTC004B/TTA004B 1 E, 2 C, 3 B; TO-247 IRFP240/IRFP9240 1 G, 2 D, 3 S; SOT-23 TLA431 1 K, 2 REF, 3 A; SOT-363 duals 1 E1, 2 B1, 6 C1 / 4 E2, 5 B2, 3 C2; SOIC-8 OPA2141 standard dual pinout; SOD-123 1N4148W 1 K, 2 A; polarised capacitors 1 +, 2 −. Switch (§11): SON 5 × 6 CSD19531Q5A 1–3 S, 4 G, 5–8 and the pad D (one row per group); SOP-4 VOM1271 1 LED anode, 2 LED cathode, 3 output −, 4 output +; SOT-23 2N7002 1 G, 2 S, 3 D; SOD-723 1N4148 1 K, 2 A; G2RL-2 relay 1 and 8 coil (no polarity), 3 COM 1, 4 NO 1, 2 NC 1, 6 COM 2, 5 NO 2, 7 NC 2; SMBJ30CA bidirectional, no polarity. Rail monitor (§13): SOIC-8 TLV1822 1 OUT1, 2 IN1−, 3 IN1+, 4 V−, 5 IN2+, 6 IN2−, 7 OUT2, 8 V+; TLA431B as above. DC detector (§12): SOIC-14 TLV1824 1 OUT2, 2 OUT1, 3 V+, 4 IN1−, 5 IN1+, 6 IN2−, 7 IN2+, 8 IN3−, 9 IN3+, 10 IN4−, 11 IN4+, 12 V−, 13 OUT4, 14 OUT3. Check each against your Altium library symbol and footprint.
+- **Ratings** (power, voltage, tolerance, TC) come from Hardware Design Calculations Rev. 0.5.551 §14 (§13.5 for the switch, §13.1 for the DC detector, §13.2 for the rail monitor), where each one is checked against its stress and traced to a requirement. Hardware Specifications §11 still lists the earlier ratings; it is brought in line in a later revision.
 - **Connects to** lists the other pins of the same net on the L sheet (the R sheet is the same with 2xx).
 - **L / R columns** (the CSV's *Drawn* column): ticked when that pin is drawn on the L or R sheet; "—" when the pin does not exist on that sheet. The CSV's *Checked* column is for the review of the drawn sheet.
 
@@ -289,7 +290,53 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 |  |  |  | 10 | IN4− | `DCD_LO` | R302.2, R303.1, U302.6 | — | [ ] |
 |  |  |  | 13 | OUT4 | `DCF_R_N` | U302.14 (to block 4: latch, pull-up) | — | [ ] |
 
-## 13. Feedback network
+## 13. Speaker-protection rail monitor (CR-25, block 3)
+
+Shared by both channels; all parts on the L sheet. U304 makes the 2.49 V reference `VREF_RM`; each rail is divided down (−V\_PA through a divider referred to `VREF_RM`, so its tap stays positive) and compared by one half of U303. Both open-drain outputs are tied as `RAILS_OK` (high ≈ 10.2 V only while both rails are above the connect threshold, 27 V nominal; low below ≈ 24 V), with hysteresis through R308 / R313; it goes to block 4 (timing and latch, not designed yet): put a port on it until then. `RAILS_OK`, `VREF_RM`, `VREF_M`, `VPA_P_SNS`, `VPA_N_SNS` are single nets of the L sheet (net labels).
+
+| Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| U304 | Shunt reference (rail monitor), cathode and REF tied | TI TLA431B, SOT-23, 0.5 % | 1 | K | `VREF_RM` | U304.2, R305.2, C307.1, R309.1, R311.1, U303.2 | [ ] | — |
+|  |  |  | 2 | REF | `VREF_RM` | U304.1, R305.2, C307.1, R309.1, R311.1, U303.2 | [ ] | — |
+|  |  |  | 3 | A | `PGND` | global net (see net index) | [ ] | — |
+| R305 | Resistor (reference bias, ≈ 1.1 mA) | 8.25 kΩ 1 %, 0.125 W (12 mW) | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 | `VREF_RM` | U304.1, U304.2, C307.1, R309.1, R311.1, U303.2 | [ ] | — |
+| C307 | Capacitor (reference decoupling) | 100 nF X7R, 50 V | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, R309.1, R311.1, U303.2 | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+| R306 | Resistor (+V\_PA divider, top) | 237 kΩ 0.1 %, 0.125 W (2.8 mW) | 1 | 1 | `+VPA` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 | `VPA_P_SNS` | R307.1, R308.2, C309.1, U303.3 | [ ] | — |
+| R307 | Resistor (+V\_PA divider, bottom) | 24.9 kΩ 0.1 %, 0.125 W | 1 | 1 | `VPA_P_SNS` | R306.2, R308.2, C309.1, U303.3 | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+| R308 | Resistor (+V\_PA hysteresis) | 750 kΩ 0.1 %, 0.125 W | 1 | 1 | `RAILS_OK` | R313.1, R314.2, U303.1, U303.7 (to block 4) | [ ] | — |
+|  |  |  | 2 | 2 | `VPA_P_SNS` | R306.2, R307.1, C309.1, U303.3 | [ ] | — |
+| C309 | Capacitor (+V\_PA tap noise filter) | 10 nF X7R, 50 V | 1 | 1 | `VPA_P_SNS` | R306.2, R307.1, R308.2, U303.3 | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+| R309 | Resistor (−V\_PA divider, from the reference) | 12.7 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R311.1, U303.2 | [ ] | — |
+|  |  |  | 2 | 2 | `VPA_N_SNS` | R310.1, C310.1, U303.6 | [ ] | — |
+| R310 | Resistor (−V\_PA divider, to the rail) | 174 kΩ 0.1 %, 0.125 W (4.8 mW) | 1 | 1 | `VPA_N_SNS` | R309.2, C310.1, U303.6 | [ ] | — |
+|  |  |  | 2 | 2 | `-VPA` | global net (see net index) | [ ] | — |
+| C310 | Capacitor (−V\_PA tap noise filter) | 10 nF X7R, 50 V | 1 | 1 | `VPA_N_SNS` | R309.2, R310.1, U303.6 | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+| R311 | Resistor (compare level VREF_M, top) | 35.7 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, U303.2 | [ ] | — |
+|  |  |  | 2 | 2 | `VREF_M` | R312.1, R313.2, U303.5 | [ ] | — |
+| R312 | Resistor (compare level VREF_M, bottom) | 8.87 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_M` | R311.2, R313.2, U303.5 | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+| R313 | Resistor (−V\_PA hysteresis) | 348 kΩ 0.1 %, 0.125 W | 1 | 1 | `RAILS_OK` | R308.1, R314.2, U303.1, U303.7 (to block 4) | [ ] | — |
+|  |  |  | 2 | 2 | `VREF_M` | R311.2, R312.1, U303.5 | [ ] | — |
+| R314 | Resistor (RAILS_OK pull-up) | 47.5 kΩ 1 %, 0.125 W | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 | `RAILS_OK` | R308.1, R313.1, U303.1, U303.7 (to block 4) | [ ] | — |
+| U303A | TLV1822 (SOIC-8) comparator 1: +V\_PA | TI TLV1822, dual, open-drain | 3 | IN1+ | `VPA_P_SNS` | R306.2, R307.1, R308.2, C309.1 | [ ] | — |
+|  |  |  | 2 | IN1− | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1 | [ ] | — |
+|  |  |  | 1 | OUT1 | `RAILS_OK` | R308.1, R313.1, R314.2, U303.7 (to block 4) | [ ] | — |
+| U303B | TLV1822 comparator 2: −V\_PA | — | 5 | IN2+ | `VREF_M` | R311.2, R312.1, R313.2 | [ ] | — |
+|  |  |  | 6 | IN2− | `VPA_N_SNS` | R309.2, R310.1, C310.1 | [ ] | — |
+|  |  |  | 7 | OUT2 | `RAILS_OK` | R308.1, R313.1, R314.2, U303.1 (to block 4) | [ ] | — |
+| U303 supply | TLV1822 supply pins | +12 V | 8 | V+ | `+12V` | global net (see net index) | [ ] | — |
+|  |  |  | 4 | V− | `PGND` | global net (see net index) | [ ] | — |
+| C308 | Capacitor (U303 decoupling) | 100 nF X7R, 50 V | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+
+## 14. Feedback network
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -300,7 +347,7 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 | R128 / R228 | Resistor (Ri) | 52.3 Ω 1 % (E96), 0.25 W | 1 | 1 | `FB_x` | Q102B.5, R127.2, C107.2, R131.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [x] | [ ] |
 
-## 14. DC servo (ESP non-inverting integrator)
+## 15. DC servo (ESP non-inverting integrator)
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -331,15 +378,15 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 |  |  |  | 6 | −IN B | `SRV_N_R` | R230.1, C209.2 | — | [ ] |
 |  |  |  | 7 | OUT B | `SRV_OUT_R` | C209.1, R231.1 | — | [ ] |
 
-## 15. Net index (L sheet; R identical with 2xx and `_R`)
+## 16. Net index (L sheet; R identical with 2xx and `_R`)
 
 | Net | Pins |
 | --- | --- |
-| `+VPA` | R101.1, Q109.2, Q111.2 |
+| `+VPA` | R101.1, Q109.2, Q111.2, R306.1 |
 | `+VPA_F_L` | R101.2, C101.1, D101.2, R107.1, R113.1 |
 | `SGND` | C101.2, C102.1, R103.2, C103.2, R105.2, R106.1, R114.2, R128.2, C108.2, R130.2, C301.2, C302.2, C303.1, C304.1 |
 | `-VPA_F_L` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2 |
-| `-VPA` | R102.2, Q110.2, Q112.2 |
+| `-VPA` | R102.2, Q110.2, Q112.2, R310.2 |
 | `PA_IN_L` | R103.1, R104.1 |
 | `LTP_B_L` | R104.2, C103.1, Q102A.2 |
 | `DSU_L` | D101.1, D102.2 |
@@ -378,7 +425,7 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 | `SRC_LO_L` | Q112.3, R124.1 |
 | `OUT_L` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1 |
 | `ZOB_L` | R125.2, C106.1 |
-| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, C306.2, R303.2, U302.12, C305.2 |
+| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.4, C308.2 |
 | `SPK_PRE_L` | L101.2, R126.2, Q113.5–8, JP101.1, R136.1 |
 | `SW_S_L` | Q113.1–3, Q114.1–3, U102.3, R132.2 |
 | `SW_G_L` | Q113.4, Q114.4, U102.4, R132.1 |
@@ -395,16 +442,21 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 | `SRV_OUT_L` | C109.1, R131.1, U301.1 |
 | `+17V` | U301.8, C301.1, C302.1 |
 | `-17V` | U301.4, C303.2, C304.2 |
-| `+12V` | R133.1, K101.1, D107.1, R304.1, U302.3, C305.1 |
+| `+12V` | R133.1, K101.1, D107.1, R304.1, U302.3, C305.1, R305.1, R314.1, U303.8, C308.1 |
 | `+12V_DET` | R304.2, C306.1, R137.1, R301.1 (and R237.1 on the R sheet) |
 | `DCD_HI` | R301.2, R302.1, U302.5, U302.9 |
 | `DCD_LO` | R302.2, R303.1, U302.6, U302.10 |
+| `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.2 |
+| `VPA_P_SNS` | R306.2, R307.1, R308.2, C309.1, U303.3 |
+| `VPA_N_SNS` | R309.2, R310.1, C310.1, U303.6 |
+| `VREF_M` | R311.2, R312.1, R313.2, U303.5 |
+| `RAILS_OK` | R308.1, R313.1, R314.2, U303.1, U303.7 (to block 4) |
 | `EN_SW` | Q115.1, R134.1 (both channels; from block 4) |
 | `EN_RLY` | Q116.1, R135.1 (both channels; from block 4) |
 
 Global nets also reached from the R sheet: `+VPA` (Q209.2, Q211.2, R201.1), `-VPA` (Q210.2, Q212.2, R202.2), `SGND`, `PGND`, `+12V`, `+12V_DET`, `DCD_HI`, `DCD_LO`, `EN_SW` and `EN_RLY` (the same parts with 2xx; U302's comparators 3–4 on the R sheet use pins 8–11, 13, 14).
 
-## 16. Mechanical (no nets)
+## 17. Mechanical (no nets)
 
 - One finned heatsink for both channels (≤ 0.40 °C/W, §8.1): Q111, Q112, Q211, Q212 on insulating pads (tabs are drains at ±28 V).
 - Q108 / Q208 (BD139, tab = collector) on an insulating pad, clamped to the plastic body of Q111 / Q211 (its own channel's IRFP240).
@@ -413,7 +465,7 @@ Global nets also reached from the R sheet: `+VPA` (Q209.2, Q211.2, R201.1), `-VP
 - The VOM1271 drivers U102 / U202 away from the heatsink edge: their output voltage falls with temperature (Calc §13.5).
 - The 65 °C thermostat is on the heatsink but wired into the main converter's enable line (§8.1, power-supply stage), not into Stage 4.
 
-## 17. Open points found while making this table (not decided here)
+## 18. Open points found while making this table (not decided here)
 
 1. **Board partitioning:** closed (Rev. 0.2). Stage 4 is Zone P of the main PCB, which carries every circuit except the power supply (DEC-30, Specifications Rev. 0.5.54 §2.1).
 2. **Local ±VPA decoupling at the output stage:** no capacitors are specified between `+VPA` / `-VPA` and `PGND` near the drivers and MOSFETs (the simulations used ideal rails; §9.3 only sets ≤ 50 mV p-p ripple at the amplifier). To decide before the layout.
