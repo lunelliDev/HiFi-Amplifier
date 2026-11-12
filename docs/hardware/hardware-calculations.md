@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.551
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.552
 
 Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.551* (what) and *Hardware Specifications Rev. 0.5.551* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552* (what) and *Hardware Specifications Rev. 0.5.552* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D)) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.552:** new §13.6, the speaker protection's timing and latch logic (block 4): CD4093B Schmitt thresholds at 12 V, the arming, 3 s, 50 ms and 30 ms RC timers with their worst-case spread, the fast switch-off paths, clamp currents, power-up behaviour (Hardware Requirements and Specifications Rev. 0.5.552).
 
 **Changes in Rev. 0.5.551:** §13.2 rewritten for the rail monitor as designed (block 3): TLA431B reference at ≈ 1 mA, +V\_PA divider, −V\_PA divider referred to the reference, hysteresis from the shared open-drain output `RAILS_OK`, worst-case thresholds including the reference's temperature drift and its lower operating current (left out in Rev. 0.5.51), which led to the connect threshold being stated as ≥ 26.5 V (Hardware Requirements Rev. 0.5.551).
 
@@ -569,7 +571,7 @@ R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (
 
 **Load on the amplifier:** ≤ (21.3 + 5.3) V / 698 kΩ = **38 µA**.
 
-**Power-up (requirement on block 4).** When +12 V comes up, C110 starts at 0 V and the node rises as x\_0 · (1 − e^(−t/τ)); it is below `DCD_LO` (a "negative DC" indication) until t = −τ · ln(1 − 5.058 / 5.306) = **1.17 s** (1.23 s with τ +5 %). The TLV1824's power-on reset only covers the first ≈ 200 µs (DS). **Block 4 must therefore not arm the DC-fault latch until ≥ 2 s after +12 V is up.** This hides no real fault: the speakers connect only 3 s after both rails reach 27 V (HW-PROT-001), and once armed the detector trips a ±28 V fault in ≤ 25 ms.
+**Power-up (requirement on block 4).** When +12 V comes up, C110 starts at 0 V and the node rises as x\_0 · (1 − e^(−t/τ)); it is below `DCD_LO` (a "negative DC" indication) until t = −τ · ln(1 − 5.058 / 5.306) = **1.17 s** (1.23 s with τ +5 %). The TLV1824's power-on reset only covers the first ≈ 200 µs (DS). **Block 4 must therefore not arm the DC-fault latch until the node has settled, ≥ 1.23 s after +12 V is up** (Rev. 0.5.552: block 4 arms after 1.9–5.3 s, §13.6; Rev. 0.5.55 asked ≥ 2 s as a margin). This hides no real fault: the speakers connect only 3 s after both rails reach 27 V (HW-PROT-001), and once armed the detector trips a ±28 V fault in ≤ 25 ms.
 
 **+12 V disturbances.** The node is filtered (0.381 s) but the ladder would not be: a fast change ΔV on +12 V moves `DCD_HI` by 0.463 · ΔV and `DCD_LO` by 0.421 · ΔV at once, while the node stays; a 0.54 V dip would push `DCD_HI` below the node and trip falsely. The ladder and R137 / R237 are therefore fed from `+12V_DET`, a branch filtered by R304 = 1 kΩ and C306 = 47 µF (τ = 47 ms, 0.15 V drop at 0.15 mA, which the ratiometric design ignores). A 1 ms dip then reaches the thresholds at 2 % of its depth; the worst step response (≈ 0.31 · ΔV at ≈ 0.12 s) needs a sustained step of ≥ **0.8 V** on +12 V to trip falsely; slow drifts (seconds) move node and thresholds together. Follow-up: give the +12 V line a tolerance and a transient limit (no step > 0.5 V) when HW-PSU-014 is revised (Power Budget PB-2).
 
@@ -677,6 +679,31 @@ Per channel: two CSD19531Q5A source to source (Q113, Q114), VOM1271 driver (U102
 | D108 (SMBJ30CA) | See above | 600 W | — |
 | R132 (10 MΩ) | 8.4² V² / 10 MΩ = 7 µW | Any size | — |
 | R134, R135 (100 kΩ) | 12.6² V² / 100 kΩ = 1.6 mW | Any size | — |
+
+### 13.6 Timing and latch logic (HW-PROT-001 … 006; block 4, Rev. 0.5.552)
+
+CMOS logic on +12 V, shared by both channels (Spec §8.2): two CD4093B quad Schmitt NAND gates (U305, U306), each gate used as an inverter with the signal on its "a" input (pins 1, 5, 8, 12) and the other input tied to +12 V; one CD4013B (U307) as two set/reset latches (D and CLK tied to `PGND`); a 2N7002 (Q301). Designators and nets: Stage 4 Connection Table §14.
+
+**Thresholds.** CD4093B, single-input switching, DS table at V\_DD = 10 V and 15 V, interpolated to 12 V (Assumption: linear between the two): positive-going V\_P = 5.48 … 8.58 V (typical 7.06 V), negative-going V\_N = 3.10 … 6.08 V. As fractions of V\_DD, k\_P = 0.457 … 0.715. Every timer charges from the same +12 V that supplies the gates, so the +12 V tolerance cancels; the threshold spread dominates.
+
+**Timers.** A capacitor charging through R from V\_0 toward V\_DD reaches V\_P after t = R · C · ln((V\_DD − V\_0) / (V\_DD − V\_P)). Worst case: k\_P 0.457 … 0.715, capacitors ±5 % (film or C0G), resistors ±1 %, and for the long timer the CD4093B's maximum input leakage (1 µA, DS, a test limit at 18 V and full temperature) through 1 MΩ.
+
+| Timer | R, C | Start | Result | Requirement |
+| --- | --- | --- | --- | --- |
+| Arming: `LATCH_RST` high after +12 V comes up (U305A) | R315 1.00 MΩ, C311 3.3 µF | 0 V | **1.89 … 5.31 s** (2.93 s typical) | ≥ 1.23 s, the DC detector's settling time (§13.1) ✔ |
+| Power-on delay: rails OK → `CONN` (U305D, U306A) | R316 1.00 MΩ, C312 3.3 µF | ≈ 0.7 V (clamped) | **1.71 … 5.08 s** (2.73 s typical) | 3 s nominal, 1.5–5.5 s (HW-PROT-001) ✔ |
+| `EN_SW` on-delay after `CONN` (U306C, U306D) | R318 620 kΩ, C313 100 nF | ≈ 0.7 V | **32 … 88 ms** (51 ms typical) | > relay operate time, ≤ 15 ms (§13.5) ✔ |
+| `EN_RLY` off-delay after `CONN_N` rises (U306B) | R320 383 kΩ, C314 100 nF | ≈ 0.7 V | **20 … 52 ms** (32 ms typical) | > MOSFET-switch turn-off, < 1 ms ✔ |
+
+**Arming before connection.** While `LATCH_RST` is high, Q301 holds the power-on timer at zero through the clamp node, so the speakers can never connect before the DC latches are armed, whatever the order in which +12 V and the rails come up.
+
+**Fast switch-off.** On a latched DC fault (`OK_L` / `OK_R` low) or a rail loss (`RAILS_OK` low), the `EN_SW` timer node is discharged through R319 = 2.2 kΩ and a diode: τ ≈ (2.2 kΩ + ≈ 1 kΩ output) × 100 nF = 0.32 ms, below V\_N min (3.1 V) after ≈ **0.42 ms**, then two gate delays (< 1 µs): within the < 1 ms of §13.3. The power-on timer is discharged through R317 = 3.3 kΩ: τ ≈ 12–14 ms, below V\_N in 7.5 … 18.5 ms; `CONN_N` then rises and the `EN_RLY` off-delay starts, so the relay opens ≈ **27 … 71 ms** after `EN_SW` fell, always with no current through it.
+
+**Clamp currents.** When `RAILS_OK` goes low it absorbs both discharges at once: (11.4 − 0.6) V / 3.3 kΩ + (11.4 − 0.6) V / 2.2 kΩ ≈ 8.2 mA peak, inside the TLV1822's 10 mA output rating (DS). The CD4013B outputs see at most ≈ 5 mA for the same few milliseconds.
+
+**Power-up and power-down.** C311, C312 and C313 start at 0 V, so the latches are reset, the speakers stay disconnected and `EN_SW` stays low while +12 V ramps; C314 is returned to +12 V, so its node starts high and `EN_RLY` cannot pulse. D301 and D302 discharge C311 and C312 into the collapsing +12 V, so a short power cycle re-arms and restarts the 3 s delay. While both latch inputs are high during arming (DC detector still settling, §13.1), the CD4013B drives Q and Q̄ high (DS function table): `FAULT_L` / `FAULT_R` may read high for up to ≈ 1.2 s after power-up, so the status logic (block 5) and the firmware must ignore them during boot. Q̄ high keeps the connection path free, but Q301 holds it off until arming ends anyway.
+
+**Loads.** Static CMOS current is negligible; the `DCF_x_N` pull-ups (R321, R322, 100 kΩ) draw 0.12 mA each only during a fault; the enable outputs drive the 2N7002 gates and two 100 kΩ pull-downs each (already in §13.4).
 
 ## 14. Stage 4 component ratings (power, voltage, tolerance)
 

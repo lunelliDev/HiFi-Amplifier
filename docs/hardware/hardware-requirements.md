@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.551
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552
 
 Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.551 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.551 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.551 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.552 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.552 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.552 (Nov 12, 2026):** CR-25 timing and latch logic (block 4): the power-on delay of HW-PROT-001 is stated as **3 s nominal (1.5–5.5 s)**. It is set by RC timers and CMOS Schmitt-trigger gates whose thresholds spread widely between parts (Hardware Design Calculations Rev. 0.5.552 §13.6); no requirement depended on its exact value. The firmware documents are unchanged.
 
 **Rev. 0.5.551 (Nov 12, 2026):** CR-25 rail monitor (block 3): the connect threshold of HW-PROT-001 and HW-PROT-003 is stated as **≥ 26.5 V** (nominal 27 V) instead of ≥ 27 V. With a TLA431B reference over its temperature range, 0.1 % dividers and the comparator offset, the threshold lies within 26.53–27.47 V; a literal 27.0 V minimum could not be guaranteed below the rails' 27.5 V low end (Hardware Design Calculations Rev. 0.5.551 §13.2). HW-PSU-021 updated to match, with a follow-up for the power-supply stage: consider 28.2 V ± 0.3 V for more margin above the connect threshold. The firmware documents are unchanged.
 
@@ -407,7 +409,7 @@ The protection layer carried from earlier revisions (µPC1237 speaker protector 
 
 | ID | Requirement | Status | Verify |
 | --- | --- | --- | --- |
-| HW-PROT-001 | Connect the speakers only 3 s after both ±V\_PA have reached ≥ 26.5 V in magnitude (nominal threshold 27 V), and never while an output carries DC above the HW-PROT-002 limit | NEW (CR-25); MOD Rev. 0.5.551 (was ≥ 27 V) | T, M |
+| HW-PROT-001 | Connect the speakers only after a delay of 3 s nominal (1.5–5.5 s) once both ±V\_PA have reached ≥ 26.5 V in magnitude (nominal threshold 27 V), and never while an output carries DC above the HW-PROT-002 limit | NEW (CR-25); MOD Rev. 0.5.551 (was ≥ 27 V), Rev. 0.5.552 (delay tolerance) | T, M |
 | HW-PROT-002 | Disconnect the speakers of both channels when either channel's output carries a DC component above ±1.5 V: within ≤ 25 ms for a ±28 V fault; never on rated program down to 20 Hz at full swing | NEW (CR-25); MOD Rev. 0.5.55 (was ≤ 20 ms) | A, T |
 | HW-PROT-003 | Disconnect the speakers when either ±V\_PA falls below 24 V in magnitude (mains loss, thermal cut-off, converter fault, loss of one rail), and reconnect automatically through HW-PROT-001 when both are back at ≥ 26.5 V (nominal 27 V) | NEW (CR-25); MOD Rev. 0.5.551 | T |
 | HW-PROT-004 | Latch a DC-fault disconnection (HW-PROT-002) until a full power cycle, reset by hardware only | NEW (CR-25) | T |
