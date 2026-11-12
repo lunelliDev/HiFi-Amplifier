@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.552
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.553
 
 Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552* (what) and *Hardware Specifications Rev. 0.5.552* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553* (what) and *Hardware Specifications Rev. 0.5.553* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.553:** new §13.7, the status lines to the MCU (block 5): 2N7002 open-drain stages driven by `EN_SW`, `OK_L`, `OK_R`, logic levels against the STM32G0 input thresholds, leakage, edge times of the MCU-side network, fail-safe reading, the over-voltage limit of the MCU's FT pins. §13.6: the boot note now says block 5 uses Q̄ (`OK_x`), so the latches' boot state gives no false fault. §13.4: the detector line covers blocks 2–5.
 
 **Changes in Rev. 0.5.552:** new §13.6, the speaker protection's timing and latch logic (block 4): CD4093B Schmitt thresholds at 12 V, the arming, 3 s, 50 ms and 30 ms RC timers with their worst-case spread, the fast switch-off paths, clamp currents, power-up behaviour (Hardware Requirements and Specifications Rev. 0.5.552).
 
@@ -616,7 +618,7 @@ R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (
 | Relay coils, 2 × G2RL-2-DC12 (DS: 33.3 mA, 400 mW) | 2 × 33.3 mA | 0.80 W |
 | Photovoltaic-driver LEDs, 2 × 10.5 mA (§13.5) | 21 mA | 0.25 W |
 | Enable pull-downs, 4 × 100 kΩ at 12 V (only while enabled) | 0.5 mA | 0.01 W |
-| Detector (comparators, reference, dividers, latch; Assumption until blocks 3–5 are designed; block 2 itself draws ≈ 0.14 mA, §13.1) | ≈ 5 mA | 0.06 W |
+| Detector (comparators, reference, dividers, latch, status gate pull-downs; Assumption; block 2 itself draws ≈ 0.14 mA, §13.1, and block 5 ≈ 0.24 mA, §13.7) | ≈ 5 mA | 0.06 W |
 | **Total while connected** | **≈ 93 mA** | **≈ 1.1 W** |
 
 (Rev. 0.5.51 estimated 2 × 0.45 W coils and 2 × 10 mA LEDs: ≈ 100 mA, 1.2 W.) With the coil resistance at its −10 % tolerance (DS) each coil draws 37 mA and the total reaches ≈ 100 mA, the whole of HW-PSU-014's ≥ 100 mA (follow-up PB-2 in the Power Budget).
@@ -701,9 +703,49 @@ CMOS logic on +12 V, shared by both channels (Spec §8.2): two CD4093B quad Schm
 
 **Clamp currents.** When `RAILS_OK` goes low it absorbs both discharges at once: (11.4 − 0.6) V / 3.3 kΩ + (11.4 − 0.6) V / 2.2 kΩ ≈ 8.2 mA peak, inside the TLV1822's 10 mA output rating (DS). The CD4013B outputs see at most ≈ 5 mA for the same few milliseconds.
 
-**Power-up and power-down.** C311, C312 and C313 start at 0 V, so the latches are reset, the speakers stay disconnected and `EN_SW` stays low while +12 V ramps; C314 is returned to +12 V, so its node starts high and `EN_RLY` cannot pulse. D301 and D302 discharge C311 and C312 into the collapsing +12 V, so a short power cycle re-arms and restarts the 3 s delay. While both latch inputs are high during arming (DC detector still settling, §13.1), the CD4013B drives Q and Q̄ high (DS function table): `FAULT_L` / `FAULT_R` may read high for up to ≈ 1.2 s after power-up, so the status logic (block 5) and the firmware must ignore them during boot. Q̄ high keeps the connection path free, but Q301 holds it off until arming ends anyway.
+**Power-up and power-down.** C311, C312 and C313 start at 0 V, so the latches are reset, the speakers stay disconnected and `EN_SW` stays low while +12 V ramps; C314 is returned to +12 V, so its node starts high and `EN_RLY` cannot pulse. D301 and D302 discharge C311 and C312 into the collapsing +12 V, so a short power cycle re-arms and restarts the 3 s delay. While both latch inputs are high during arming (DC detector still settling, §13.1), the CD4013B drives Q and Q̄ high (DS function table): `FAULT_L` / `FAULT_R` may read high for up to ≈ 1.2 s after power-up; for that reason the status lines (block 5, §13.7) are driven from Q̄ (`OK_L` / `OK_R`), which reads "no fault" in that state, and Q is left unused. Q̄ high keeps the connection path free, but Q301 holds it off until arming ends anyway.
 
 **Loads.** Static CMOS current is negligible; the `DCF_x_N` pull-ups (R321, R322, 100 kΩ) draw 0.12 mA each only during a fault; the enable outputs drive the 2N7002 gates and two 100 kΩ pull-downs each (already in §13.4).
+
+### 13.7 Status lines to the MCU (HW-PROT-007; block 5, Rev. 0.5.553)
+
+Three open-drain lines, each a 2N7002 on the L sheet with its source on `PGND`, pulled up to +3.3 V on the MCU side (Zone D). Each transistor conducts while its condition is good, so "high" means disconnected or fault, and a broken line, a missing part or an unpowered protection reads the same way.
+
+| Line | Transistor, gate | Low | High |
+| --- | --- | --- | --- |
+| SPK\_OFF | Q302, `EN_SW` | Speakers connected (MOSFET switch on) | Disconnected |
+| SPK\_FAULT\_L | Q303, `OK_L` | No DC fault latched on L | Fault latched, or +12 V off |
+| SPK\_FAULT\_R | Q304, `OK_R` | No DC fault latched on R | Fault latched, or +12 V off |
+
+| Input | Value | Source |
+| --- | --- | --- |
+| MCU supply | 3.3 V, ≤ 3.6 V | Assumption (Zone D LDO); STM32G0 V\_DDIO 1.62–3.6 V (DS) |
+| MCU-side network per line | R\_PU = 10 kΩ to +3.3 V on the line; R\_S = 4.7 kΩ in series into the GPIO; C\_F = 10 nF at the GPIO | Choice (Nov 12, 2026), to be built in the MCU stage |
+| 2N7002 R\_DS(on) | ≤ 7.5 Ω at V\_GS = 10 V (25 °C); ≤ 13.5 Ω at 100 °C | DS |
+| 2N7002 V\_GS(th) | 1.0–2.5 V | DS |
+| 2N7002 I\_DSS | ≤ 1 µA at V\_DS = 60 V, 25 °C (≤ 0.5 mA at 125 °C) | DS |
+| 2N7002 I\_GSS; ratings | ≤ 100 nA at V\_GS = 20 V; V\_DS 60 V, V\_GS ±20 V | DS |
+| Gate drive | `EN_SW`, `OK_x` high ≈ +12 V (CMOS outputs, CD4013B I\_OH ≥ 1.1 mA at V\_O = V\_DD − 0.5 V, 85 °C) | §13.6, DS |
+| GPIO thresholds | V\_IL ≤ 0.3 V\_DDIO = 0.99 V; V\_IH ≥ 0.7 V\_DDIO = 2.31 V (at 3.3 V); hysteresis 200 mV | DS (DS13564 Table 55) |
+| GPIO leakage | ≤ ±70 nA (FT pins, 0 < V\_IN ≤ V\_DDIO) | DS |
+| GPIO maximum input | FT pins: V\_DD + 4.0 V (FT\_c: 5.5 V); positive current injection not possible (no clamp to V\_DD) | DS (Tables 21, 22) |
+| Ground offset, `PGND` to the Zone D ground | ≤ 0.1 V (both meet at the star point, §2.3 of the Specifications; the sources join `PGND` at the logic, not on the speaker return) | Assumption |
+
+**Low level.** I = 3.6 V / 10 kΩ = 0.36 mA; V\_DS ≤ 0.36 mA × 13.5 Ω = **4.9 mV** (hot, worst case). No DC current flows through R\_S, so the GPIO sees the same, plus the ground offset: ≤ 0.11 V against V\_IL 0.99 V (**≥ 0.88 V margin**). V\_GS ≈ 11.4 V minimum, far above V\_GS(th) 2.5 V, so the 10 V R\_DS(on) figure applies.
+
+**High level.** The line drops by (I\_DSS + I\_lkg) × R\_PU. At 25 °C: (1 µA + 0.07 µA) × 10 kΩ ≈ 11 mV. I\_DSS is given only at 60 V; at V\_DS ≤ 3.6 V it is lower. Hot board (70 °C, leakage doubling every 10 °C from the 25 °C maximum, Assumption): ≈ 23 µA, drop ≈ 0.23 V, line ≥ **3.0 V** against V\_IH 2.31 V (≥ 0.7 V margin). The 125 °C figure (0.5 mA) would pull the line low, but Zone P logic does not reach 125 °C.
+
+**Edges.** Falling (transistor on): C\_F discharges through R\_S, τ = 4.7 kΩ × 10 nF = **47 µs**. Rising: C\_F charges through R\_PU + R\_S, τ = 14.7 kΩ × 10 nF = **147 µs**; settled (5τ) in ≈ 0.7 ms. Both edges are far faster than any change the MCU needs to show; the filter removes fast noise coupled along the line across the board. `SPK_OFF` goes high within ≈ 0.4 ms + 0.15 ms of a fault (§13.6) and low 32–88 ms after the relay closes.
+
+**Gate pull-downs (R323, R324, 100 kΩ).** With +12 V off, the CD4013B is unpowered; the pull-downs hold Q303 / Q304 off, so the fault lines read high (protection unpowered). `EN_SW` already has R134 / R234. Load on `OK_x` while high: 12 V / 100 kΩ = **0.12 mA**, against ≥ 1.1 mA (DS): the output drops < 0.05 V. Gate leakage ≤ 100 nA × 100 kΩ = 10 mV: no effect.
+
+**Boot and power-off.** During arming the CD4013B drives Q and Q̄ high (§13.6): `OK_x` high, fault lines low ("no fault"); `SPK_OFF` high ("waiting"). No false fault at power-up. With the MCU off and +12 V on, a conducting transistor only pulls an unpowered pull-up to ground: no current into the MCU. With +12 V off and the MCU on, all three lines read high.
+
+**Part stress.** V\_DS ≤ 3.6 V (6 % of 60 V); V\_GS ≤ 12.6 V (63 % of 20 V); I\_D ≤ 0.36 mA; power < 2 µW.
+
+**Over-voltage on the GPIO (follow-up for the MCU stage).** If a 2N7002 failed with its gate shorted to its drain, the line would follow the +12 V gate drive. The FT pins have no clamp diode to V\_DD (DS), so R\_S = 4.7 kΩ does not limit the pin voltage: it would exceed the V\_DD + 4 V maximum. A clamp at the pin (e.g. a Schottky to +3.3 V: (12.6 − 3.6) V / 4.7 kΩ ≈ 1.9 mA into the +3.3 V rail, below the MCU's own load) is decided with the MCU stage. The failure is unlikely at these stresses.
+
+**Supply currents.** +3.3 V: 0.36 mA per line held low, ≤ **1.1 mA** with all three low (normal operation). +12 V: ≈ 0.24 mA in the two gate pull-downs while no fault is latched; already inside the ≈ 5 mA detector estimate of §13.4.
 
 ## 14. Stage 4 component ratings (power, voltage, tolerance)
 

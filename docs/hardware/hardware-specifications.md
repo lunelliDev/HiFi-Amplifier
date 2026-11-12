@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.552
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.553
 
 Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,9 +6,9 @@ Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.552 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.5 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.553 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.6 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,12 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.553** (CR-25 speaker protection, block 5: status lines to the MCU):
+
+- §8.2: the status lines as designed: three 2N7002 open-drain stages in Zone P (Q302 gate on `EN_SW`, Q303 / Q304 gates on `OK_L` / `OK_R`, 100 kΩ gate pull-downs R323 / R324), sources on `PGND`. Each transistor conducts while its condition is good, so the lines are renamed **SPK\_OFF**, **SPK\_FAULT\_L**, **SPK\_FAULT\_R** (was SPK\_ON high = connected, SPK\_FAULT\_x low = fault) and all read high for "disconnected" or "fault": a broken line, a missing part or an unpowered protection reads as a problem (the earlier statement that a broken line reads as a fault was not true with the old polarity), and the boot state of the latches (Q and Q̄ both high while arming) gives no false fault. MCU-side network recorded for the MCU stage (Zone D): 10 kΩ pull-up to +3.3 V, 4.7 kΩ series, 10 nF at the pin; it is not part of the Stage 4 Connection Table. U307 Q outputs (`FAULT_L` / `FAULT_R`) are no longer used. The "Enable inputs" note of the switch no longer says block 4 is to be designed.
+- §10 (MCU interface, GPIO budget) and §11: signal names and parts updated.
+- Pending follow-ups (documents not edited in this revision): Power Budget and Power Tree still name the lines SPK\_ON / SPK\_FAULT\_x (the pull-up current, 0.33 mA per line held low, is unchanged); the firmware documents have no status inputs yet.
 
 **Changes in Rev. 0.5.552** (CR-25 speaker protection, block 4: timing and latch):
 
@@ -606,7 +612,7 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
                                   └─ 698 kΩ ─┬─ window comparator ±1.5 V ─┐
                                    level shift, 3.3 µF film                ├─ detector logic ─ EN_SW, EN_RLY
  +V_PA, −V_PA ─ dividers ─ comparators 27 V (connect) / 24 V (disconnect) ─┘        │   (RAILS_OK)
-                                                                           SPK_ON, SPK_FAULT_L, SPK_FAULT_R → MCU
+                                                                           SPK_OFF, SPK_FAULT_L, SPK_FAULT_R → MCU
 ```
 
 **Switch (per channel).** A hybrid: a DPDT relay with both contacts in series (double gap) and a MOSFET switch (two N-MOSFETs source to source, photovoltaic gate driver, active gate discharge) in series with it, between the Thiele network and the speaker terminal. The relay gives galvanic isolation when off (HW-PROT-005); the MOSFET switch makes and breaks the current, so the relay always switches with no current and a DC fault is interrupted without arcing. Ordinary silver-alloy relay contacts suffice.
@@ -636,7 +642,7 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | D108 / D208 | Vishay SMBJ30CA, SMB, bidirectional | TVS from `SW_OUT_x` to `PGND`: when the MOSFETs break a fault current, the speaker's inductance drives the switch output negative or positive; the TVS gives that current a path and holds the MOSFETs at ≤ 77 V (80 % rule, Calculations §13.5) | V\_WM 30 V, V\_C 48.4 V at 12.4 A, 600 W (10/1000 µs) |
 | JP101, JP102 / JP201, JP202 | Wire links, ≥ 1 mm², not fitted | Build-option bypasses (table above) | — |
 
-- **Enable inputs:** `EN_SW` and `EN_RLY` come from the timing and latch logic (block 4, to be designed): active high, 0 / 12 V, shared by both channels.
+- **Enable inputs:** `EN_SW` and `EN_RLY` come from the timing and latch logic (block 4): active high, 0 / 12 V, shared by both channels.
 - **Supply:** +12 V protection line (Power Tree N3); every return of the switch (coil, LED, TVS) is `PGND`.
 - **Turn-off time:** the VOM1271 datasheet gives 65 µs typical into 200 pF; the two gates present ≈ 6 nF, so the < 1 ms disconnection (HW-PROT-005 order) is a **bench check**. If it is too slow, a discrete gate-discharge transistor is added.
 
@@ -652,7 +658,7 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | DC-latch arming (NEW, Rev. 0.5.55; MOD Rev. 0.5.552) | The DC-fault latches are held reset for **1.9–5.3 s after +12 V is up** (the detector needs ≥ 1.23 s to settle and reads as "negative DC" until then), and the speakers cannot connect before that, whatever the order in which +12 V and the rails come up. No real fault is hidden: once armed, a ±28 V fault trips in ≤ 25 ms | HW-PROT-002, HW-PROT-004 |
 | Channels | Detection per channel; any trip disconnects **both** channels | HW-PROT-002 |
 | Supply | Auxiliary supply (stays on while ±V\_PA is off); relay coils on a **12 V** line; normally-open switching, so an unpowered detector leaves the speakers disconnected; ≈ 93 mA, 1.1 W while connected (two 0.4 W G2RL-2 coils, two 10.6 mA driver LEDs, detector; Calculations §13.4) | HW-PROT-006, HW-PSU-014 |
-| Status to the MCU | Open-drain, pulled up to 3.3 V on the MCU side: **SPK\_ON** (high = connected), **SPK\_FAULT\_L**, **SPK\_FAULT\_R** (low = DC fault latched on that channel; a broken line reads as a fault). Read-only | HW-PROT-007 |
+| Status to the MCU (MOD, Rev. 0.5.553) | Three open-drain lines, pulled up to 3.3 V on the MCU side, each held **low while its condition is good**: **SPK\_OFF** (low = speakers connected, i.e. the MOSFET switch is on; high = disconnected), **SPK\_FAULT\_L**, **SPK\_FAULT\_R** (low = no DC fault latched on that channel; high = fault latched). A broken line, a missing part or an unpowered protection reads high, i.e. as a problem, never as "connected, no fault". Read-only; parts below (block 5) | HW-PROT-007 |
 
 **DC detector parts (NEW, Rev. 0.5.55; block 2).** Figures in Calculations §13.1; connections in the Stage 4 Connection Table Rev. 0.5. Designators L / R; shared parts 3xx.
 
@@ -690,7 +696,7 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | --- | --- | --- | --- |
 | U305 | TI CD4093B, SOIC-14 | A: arming (`ARM_RC` → `LATCH_RST`); B, C: invert `DCF_L_N` / `DCF_R_N` into `SET_L` / `SET_R`; D: power-on timer (`T3_RC` → `CONN_N`) | V\_P 5.5–8.6 V, V\_N 3.1–6.1 V at 12 V |
 | U306 | TI CD4093B, SOIC-14 | A: `CONN_N` → `CONN`; B: relay off-delay (`Y_RC` → `EN_RLY`); C, D: switch on-delay (`Z_RC` → `EN_SW`) | — |
-| U307 | TI CD4013B, SOIC-14 | Two set/reset latches (D, CLK to `PGND`): Q = `FAULT_L` / `FAULT_R` (to block 5), Q̄ = `OK_L` / `OK_R` | Set and reset asynchronous, active high |
+| U307 | TI CD4013B, SOIC-14 | Two set/reset latches (D, CLK to `PGND`): Q = `FAULT_L` / `FAULT_R` (not used since Rev. 0.5.553), Q̄ = `OK_L` / `OK_R` (also to block 5) | Set and reset asynchronous, active high |
 | Q301 | 2N7002, SOT-23 | Holds the power-on timer at zero while `LATCH_RST` is high | — |
 | R315, C311, D301 | 1.00 MΩ 1 %; 3.3 µF ±5 % PET film; 1N4148 | Arming timer, 1.9–5.3 s; D301 discharges C311 at power-off | — |
 | R316, C312, D302 | 1.00 MΩ 1 %; 3.3 µF ±5 % PET film; 1N4148 | Power-on timer, 1.7–5.1 s; D302 discharges C312 at power-off | — |
@@ -700,6 +706,26 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | R320, C314, D310 | 383 kΩ 1 %; 100 nF ±5 % C0G, **returned to `+12V`**; 1N4148 | Relay off-delay, 20–52 ms; D310 holds the node low while `CONN_N` is low; the +12 V return keeps `EN_RLY` low at power-up | — |
 | R321, R322 | 100 kΩ 1 % | Pull-ups of the open-drain `DCF_L_N` / `DCF_R_N` | 0.12 mA each during a fault |
 | C315, C316, C317 | 100 nF X7R, 50 V | Decoupling of U305, U306, U307 | — |
+
+**Status-line parts (NEW, Rev. 0.5.553; block 5; shared, on the L sheet).** Figures in Calculations §13.7; connections in the Stage 4 Connection Table Rev. 0.6. Every source on `PGND`; the drains run across the main PCB to the MCU in Zone D.
+
+| Ref | Part | Function | Key figures |
+| --- | --- | --- | --- |
+| Q302 | 2N7002, SOT-23 | Gate on `EN_SW` (pull-downs R134 / R234 already there); drain = **SPK\_OFF**: low while the MOSFET switch is on, i.e. the speakers are connected (on last, off first, in all three build options) | V\_DS ≤ 3.6 V, I\_D ≤ 0.36 mA |
+| Q303, Q304 | 2N7002, SOT-23 | Gates on `OK_L` / `OK_R` (U307 Q̄); drains = **SPK\_FAULT\_L** / **SPK\_FAULT\_R**: low while no DC fault is latched on that channel. During arming Q̄ is high (Calculations §13.6), so no false fault at power-up | — |
+| R323, R324 | 100 kΩ 1 % | Gate pull-downs of Q303 / Q304: with +12 V off the lines read high (protection unpowered) | 0.12 mA from `OK_x` while high |
+
+**MCU side (noted for the MCU stage, Zone D; not in the Stage 4 Connection Table).** Per line: **10 kΩ** pull-up to +3.3 V on the line, **4.7 kΩ** in series into the GPIO, **10 nF** from the GPIO to the Zone D ground (falling edge τ 47 µs, rising 147 µs; Calculations §13.7). The pins are 5 V-tolerant (FT) inputs with no clamp to V\_DD, so the series resistor does not protect them if a failed 2N7002 put +12 V on the line: whether to add a clamp (e.g. a Schottky to +3.3 V) is decided with the MCU stage.
+
+| SPK\_OFF | SPK\_FAULT\_L | SPK\_FAULT\_R | Reading |
+| --- | --- | --- | --- |
+| low | low | low | Connected, normal |
+| high | low | low | Waiting: power-on delay, arming, or rail under-voltage (includes the 65 °C cut-off) |
+| high | high | low | DC fault latched on L; both channels off until a power cycle |
+| high | low | high | DC fault latched on R |
+| high | high | high | Both faults, or the +12 V protection supply off, or the lines open |
+| low | high | any | Not possible in operation: wiring or part fault |
+| low | any | high | Not possible in operation: wiring or part fault |
 
 **Stage 4 protection items still under review** (CR-25 list): output over-current and short circuit, MOSFET gate–source clamp, rail fuses, confirmation of the 65 °C cut-off, the bias fail-safe and the output body diodes, an idle-current measurement point, servo input over-voltage, and ESD/RF protection of the speaker terminals.
 
@@ -798,7 +824,7 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 | 19 EQ sense gangs | Essential for the display | Ratiometric dividers → RC → 3 × 8:1 mux → ADC |
 | ±17 V, 3.3 V rails | Essential | Dividers → ADC |
 | ±V\_PA | Optional (DEC-20) | High-ratio dividers or power-good comparator |
-| Speaker protection: SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R (CR-25) | Display only (read-only; protection is hardware) | 3 GPIO, open-drain from the detector, pull-ups to 3.3 V |
+| Speaker protection: SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R (CR-25) | Display only (read-only; protection is hardware) | 3 GPIO, open-drain from Zone P, high = disconnected / fault; 10 kΩ pull-ups to 3.3 V, 4.7 kΩ + 10 nF at the pin (§8.2) |
 | PSU power-good | Optional (DEC-20) | Opto → GPIO |
 | IS2083BM status, CS8416 lock/error | Essential | UART events; I²C + interrupt |
 | Jack-insertion detect, mains, current, humidity, microphones | Not needed | Not fitted |
@@ -871,7 +897,7 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | Analog mux address (3) + ADC inputs (3) | 6 |
 | LEDs | 4 |
 | PSU power-good (optional, DEC-20) | 1 |
-| Speaker-protection status (SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R) | 3 |
+| Speaker-protection status (SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R) | 3 |
 | SWD + console UART | 4 |
 | **Total** | **49** |
 
@@ -935,6 +961,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Speaker-protection DC-detector network (CR-25; Rev. 0.5.55) | 0.1 % resistors 698 kΩ, 261 kΩ, 294 kΩ per channel and 130 / 10.0 / 102 kΩ ladder; 3.3 µF ±5 % PET film 50 V per channel; 1 kΩ + 47 µF 25 V supply filter | Trip-point accuracy (Calculations §13.1) | To select (values fixed) | — |
 | Speaker-protection rail monitor (CR-25; selected Rev. 0.5.551) | **TI TLV1822** dual comparator (open-drain, SOIC-8) and **TI TLA431B** reference (SOT-23); 0.1 % dividers 237 k / 24.9 k, 12.7 k / 174 k, 35.7 k / 8.87 k; hysteresis 750 k, 348 k; pull-up 47.5 kΩ 1 %; 8.25 kΩ reference bias; 10 nF / 100 nF X7R | Connect threshold 26.53–27.47 V worst case (Calculations §13.2) | Checked (`docs/datasheets/` tlv1824, tla431) | REF5025 precision reference, if the literal 27.0–27.5 V window is ever needed |
 | Speaker-protection timing and latch logic (CR-25; selected Rev. 0.5.552) | **TI CD4093B** ×2 (quad 2-input NAND Schmitt trigger) and **TI CD4013B** (dual D flip-flop with set/reset), SOIC-14, on +12 V; 2N7002; 10 × 1N4148 (SOD-723); 3.3 µF PET film ±5 % ×2, 100 nF C0G ±5 % ×2; 1 % resistors | Schmitt inputs for the RC timers, asynchronous active-high set/reset, 3–18 V supply | Checked (`docs/datasheets/` cd4093b, cd4013b) | Comparator-based timers (≈ ±10 %), not needed |
+| Speaker-protection status lines (CR-25; selected Rev. 0.5.553) | **2N7002** (onsemi NDS7002A/D) ×3, open drain, sources on `PGND`; 2 × 100 kΩ 1 % gate pull-downs. MCU side (MCU stage): 10 kΩ pull-up, 4.7 kΩ series, 10 nF per line | V\_DS ≤ 3.6 V of 60 V, V\_GS ≤ 12.6 V of 20 V, I\_D ≤ 0.36 mA; low level ≤ 5 mV, high level ≥ 3.0 V against the STM32G0 0.99 V / 2.31 V input thresholds (Calculations §13.7) | Checked (`docs/datasheets/` NDS7002A-D, STM32G0C1 DS13564 as the family reference) | — |
 | Speaker terminal block, board (NEW, Rev. 0.5.53) | 2-pole PCB screw terminal block per channel (J101 / J201), 5.0 / 5.08 mm pitch, ≥ 10 A continuous, ≥ 36 V, accepts 1.5–2.5 mm²; a pluggable header type (Phoenix Contact MSTB class) lets the board come out without unscrewing wires | Current and voltage per Calculations §14.8 | To select | Fixed screw terminal block |
 | Speaker binding posts, rear panel (NEW, Rev. 0.5.53) | 5-way binding posts, red/black pair per channel, 4 mm banana, 19 mm (¾") spacing between + and −, ≥ 25 mm between the pairs; ≥ 10 A, ≥ 36 V; insulating bushings (− is PGND and must not touch a metal panel); wired to J101 / J201 with ≥ 1.5 mm² twisted pairs, as short as possible | Current and voltage per Calculations §14.8; check banana-socket rules for the target market | To select | — |
 

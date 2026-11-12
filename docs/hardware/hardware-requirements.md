@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553
 
 Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.552 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.552 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.552 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.553 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.553 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.553 (Nov 12, 2026):** CR-25 status lines (block 5): the three read-only lines to the MCU are named **SPK\_OFF**, **SPK\_FAULT\_L** and **SPK\_FAULT\_R** (were SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R) and all read **high** for "disconnected" or "fault", so a broken line or an unpowered protection reads as a problem, never as "connected, no fault" (Hardware Specifications Rev. 0.5.553 §8.2). Traceability §5 (CR-25 row) updated. No requirement text changes. The firmware documents are unchanged (the three status inputs remain a pending follow-up).
 
 **Rev. 0.5.552 (Nov 12, 2026):** CR-25 timing and latch logic (block 4): the power-on delay of HW-PROT-001 is stated as **3 s nominal (1.5–5.5 s)**. It is set by RC timers and CMOS Schmitt-trigger gates whose thresholds spread widely between parts (Hardware Design Calculations Rev. 0.5.552 §13.6); no requirement depended on its exact value. The firmware documents are unchanged.
 
@@ -447,7 +449,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-22 | §4.13, HW-PA-002 (superseded), HW-PA-003, HW-MCU-004 | FW-SCOPE-004, FW-BOOT-011, FW-MON (protection status inputs removed in firmware Rev. 0.2) | IF-07 | — (protection requirements and their tests are written in the redesign, DEC-26) |
 | CR-23 | REQ-05 (F-04), REQ-07, REQ-08, HW-DIST-001 … 003 | — | — | Stage 4 simulation, rounds 1–3 (A); output offset, THD+N and square-wave response on the bench (M) |
 | CR-24 | REQ-05, REQ-06, REQ-07, REQ-08, REQ-11, HW-PA-004, HW-PA-005, HW-DIST-001 … 005, HW-THM-006 | — | — | Stage 4 simulation, round 3 (A); bench experiment 3 (M, T) |
-| CR-25 | HW-PROT-001 … 007, HW-PSU-014, HW-PSU-021 | Pending: three read-only status inputs (SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R) and their display messages; the firmware documents are updated in a later issue | Pending (new interface) | Stage 4 protection simulation (A); bench: power-up, DC fault, rail loss, thermal trip (T) |
+| CR-25 | HW-PROT-001 … 007, HW-PSU-014, HW-PSU-021 | Pending: three read-only status inputs (SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R; high = disconnected / fault, Rev. 0.5.553) and their display messages; the firmware documents are updated in a later issue | Pending (new interface) | Stage 4 protection simulation (A); bench: power-up, DC fault, rail loss, thermal trip (T) |
 | CR-26 | HW-PCB-001 … 006 (DEC-30) | Pending: the Bluetooth driver and its interface follow the part chosen under DEC-11 | IF-01, IF-04, IF-10 (Bluetooth; pending DEC-11) | Layout inspection (I) |
 
 ## 6. Decisions, risks and first experiments
