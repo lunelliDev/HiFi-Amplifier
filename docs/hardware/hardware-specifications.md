@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.553
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.554
 
-Nov 12, 2026 · @Cristian Camilo Osorio Mesa
+Nov 13, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -8,7 +8,7 @@ Nov 12, 2026 · @Cristian Camilo Osorio Mesa
 
 This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.553 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.6 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.554 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.7 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,14 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.554** (CR-25 speaker protection: findings F1–F3 from the block 4 state review, decided one by one):
+
+- §8.2, DC detector (block 2): R137 / R237 and the threshold ladder are fed from a 7.49 V reference, `VREF_DCD` (new U308 TLA431B with R325 / R326; R304 becomes its 1.8 kΩ bias, C306 its 100 nF decoupling), instead of +12 V filtered by 47 ms (`+12V_DET`). Before, a sustained +12 V step of ≈ 0.7–0.8 V, or the slow +12 V fall at every power-off, latched a false DC fault, because the thresholds followed +12 V faster than the filtered node. New values R137 162 kΩ, R138 953 kΩ, ladder 39.2 / 10.2 / 105 kΩ; trip points **1.40–1.60 V** worst case (was 1.33–1.68 V), ±28 V fault ≤ 23.5 ms, 20 Hz half-wave margin 36 % worst case; immune to +12 V changes down to 8.9 V. Block 2 now draws ≈ 2.5 mA from +12 V, still inside the ≈ 5 mA detector figure of the "Supply" row.
+- §8.2, timing and latch (block 4): Q301 moves from the power-on timer to the `EN_SW` timer. Arming and the power-on delay now overlap, so the speakers connect **1.74–5.40 s** after the rails are OK in every power-up order (HW-PROT-001: 1.5–5.5 s), typically ≈ 3.1 s after +12 V; before, with the rails OK before arming ended, the two added up to 3.6–10.4 s after +12 V. The relay may now close before arming ends, with no current; the MOSFET switch still cannot turn on before the latches are armed. "Power-on delay", "DC detection" and "DC-latch arming" rows and the part tables updated; §11 detector-network row updated.
+- Figures in Calculations Rev. 0.5.554 §13.1–§13.4, §13.6, §13.8; connections in the Stage 4 Connection Table Rev. 0.7. Hardware Requirements unchanged (Rev. 0.5.553); its document table still names Specifications / Calculations Rev. 0.5.553 (pending cross-reference update at its next revision).
+- §8.2, rail monitor (block 3): U303 becomes a TLV1824 (quad); its third comparator watches +12 V against `VREF_RM` (R327 / R328 divider, R329 hysteresis, C318 filter) and its output joins `RAILS_OK`, so a falling +12 V (§8.2 sketch updated) disconnects the speakers in the right order (MOSFET switch first, relay with no current) like a rail loss: below **10.4 V** (10.23–10.56 V worst case), back above **10.9 V** (10.71–11.05 V), no latch. New C319, 220 µF, at the +12 V entry of Zone P: ≥ 3.2 ms from the +12 V threshold to 8.4 V, where the relay could first drop out, against ≈ 1.6 ms needed. R329 moves the rail disconnect points to 23.3–24.7 V worst case. Not covered: a short on +12 V itself (double fault with a DC fault), and a false DC-fault latch when +12 V goes below ≈ 8.2 V (speakers already off; it stays latched after a deep dip that recovers: follow-up). Follow-up for the Hardware Requirements: HW-PSU-014 should state the +12 V tolerance (±5 % assumed; the reconnect point needs ≥ 11.05 V).
+- Pending: the remaining block 4 findings (a short rail glitch reconnects without the power-on delay; the loss of one rail may latch a DC fault) and the block 4 state diagram for this section.
 
 **Changes in Rev. 0.5.553** (CR-25 speaker protection, block 5: status lines to the MCU):
 
@@ -611,7 +619,8 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
                                   │
                                   └─ 698 kΩ ─┬─ window comparator ±1.5 V ─┐
                                    level shift, 3.3 µF film                ├─ detector logic ─ EN_SW, EN_RLY
- +V_PA, −V_PA ─ dividers ─ comparators 27 V (connect) / 24 V (disconnect) ─┘        │   (RAILS_OK)
+ +V_PA, −V_PA ─ dividers ─ comparators 27 V (connect) / 24 V (disconnect) ─┤        │   (RAILS_OK)
+ +12 V ─ divider ─ comparator 10.9 V (connect) / 10.4 V (disconnect) ──────┘        │
                                                                            SPK_OFF, SPK_FAULT_L, SPK_FAULT_R → MCU
 ```
 
@@ -650,30 +659,33 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 
 | Function | Specification | Req. |
 | --- | --- | --- |
-| Power-on delay (MOD, Rev. 0.5.552) | Starts when `RAILS_OK` goes high (both ±V\_PA ≥ 26.5 V; nominal threshold 27 V); after **3 s nominal (1.7–5.1 s)** the relay closes, the MOSFET switch turns on **≈ 50 ms (32–88 ms)** later | HW-PROT-001 |
-| DC detection (MOD, Rev. 0.5.55) | Per channel: single-pole low-pass on the amplifier side of the switch, level-shifted into the +12 V range (parts below), **τ = 0.381 s** (corner 0.42 Hz), then a window comparator at **±1.5 V** (1.33–1.68 V worst case). A single full-swing 20 Hz half-wave of program reaches 0.86 V (43 % margin, 32 % worst case); a steady 20 Hz tone 0.44 V (70 %). A ±28 V fault trips in 21 ms (≤ 24.7 ms worst case), a 3 V fault in ≈ 0.26 s. Load on the amplifier ≤ 38 µA | HW-PROT-002 |
-| Rail monitoring (MOD, Rev. 0.5.551) | Both rails, one circuit for both channels: connect at **27.0 V** nominal (**26.53–27.47 V** worst case, inside 26.5 V and the rails' 27.5 V low end), disconnect at **≈ 24 V** (23.2–24.6 V), by hysteresis; output `RAILS_OK` high only while both rails are OK, to the timing and latch logic (block 4). TLA431B reference, **0.1 % divider resistors**. Covers mains loss, the 65 °C cut-off, a converter fault and the loss of one rail | HW-PROT-001, HW-PROT-003, HW-PSU-021 |
+| Power-on delay (MOD, Rev. 0.5.554) | Starts when `RAILS_OK` goes high (both ±V\_PA ≥ 26.5 V; nominal threshold 27 V); after **3 s nominal (1.7–5.3 s)** the relay closes, the MOSFET switch turns on **≈ 50 ms (32–92 ms)** later, but never before the DC latches are armed (row "DC-latch arming"). The speakers connect **1.74–5.40 s after the rails are OK**, in every order in which +12 V and the rails come up; typically ≈ 3.1 s after +12 V | HW-PROT-001 |
+| DC detection (MOD, Rev. 0.5.554) | Per channel: single-pole low-pass on the amplifier side of the switch, level-shifted into the +12 V range, with offset and thresholds from a 7.49 V reference so that +12 V changes do not move them down to +12 V = 8.9 V (parts below), **τ = 0.381 s** (corner 0.42 Hz), then a window comparator at **±1.5 V** (1.40–1.60 V worst case). A single full-swing 20 Hz half-wave of program reaches 0.86 V (43 % margin, 36 % worst case); a steady 20 Hz tone 0.44 V (70 %). A ±28 V fault trips in 21 ms (≤ 23.5 ms worst case), a 3 V fault in ≈ 0.26 s. Load on the amplifier ≤ 38 µA | HW-PROT-002 |
+| Rail monitoring (MOD, Rev. 0.5.554) | Both rails, one circuit for both channels: connect at **27.0 V** nominal (**26.53–27.47 V** worst case, inside 26.5 V and the rails' 27.5 V low end), disconnect at **≈ 24 V** (23.3–24.7 V), by hysteresis; output `RAILS_OK` high only while both rails **and +12 V** are OK, to the timing and latch logic (block 4). TLA431B reference, **0.1 % divider resistors**. Covers mains loss, the 65 °C cut-off, a converter fault and the loss of one rail | HW-PROT-001, HW-PROT-003, HW-PSU-021 |
 | Disconnection order | MOSFET switch off in **< 1 ms** (≈ 0.4 ms), relay open **≈ 30 ms** later (27–71 ms) | HW-PROT-005 |
+| +12 V watch (NEW, Rev. 0.5.554) | Third comparator of the rail monitor: +12 V below **10.4 V** (10.23–10.56 V) pulls `RAILS_OK` low, so the speakers disconnect in the order above while the logic still runs; above **10.9 V** (10.71–11.05 V) they reconnect through the power-on delay. Nothing latches. The 220 µF hold-up capacitor C319 keeps +12 V above the relay's 8.4 V must-operate level for ≥ 3.2 ms after the threshold (≈ 1.6 ms needed). A short on +12 V itself is not covered | HW-PROT-005, HW-PROT-006 |
 | After a trip | **DC fault:** latched, both channels disconnected, until a full power cycle (the detector's supply goes away); hardware reset only. **Under-voltage:** automatic reconnection through the 3 s delay | HW-PROT-004 |
-| DC-latch arming (NEW, Rev. 0.5.55; MOD Rev. 0.5.552) | The DC-fault latches are held reset for **1.9–5.3 s after +12 V is up** (the detector needs ≥ 1.23 s to settle and reads as "negative DC" until then), and the speakers cannot connect before that, whatever the order in which +12 V and the rails come up. No real fault is hidden: once armed, a ±28 V fault trips in ≤ 25 ms | HW-PROT-002, HW-PROT-004 |
+| DC-latch arming (NEW, Rev. 0.5.55; MOD Rev. 0.5.552, Rev. 0.5.554) | The DC-fault latches are held reset for **1.9–5.3 s after +12 V is up** (the detector needs ≥ 1.23 s to settle and reads as "negative DC" until then), and the MOSFET switch, which connects the speakers, cannot turn on before that, whatever the order in which +12 V and the rails come up (Q301 holds the `EN_SW` timer, Rev. 0.5.554). The power-on delay runs meanwhile, so the relay may close earlier, with no current; if a DC fault is present when arming ends, it opens again 27–71 ms later. No real fault is hidden: once armed, a ±28 V fault trips in ≤ 25 ms | HW-PROT-002, HW-PROT-004 |
 | Channels | Detection per channel; any trip disconnects **both** channels | HW-PROT-002 |
 | Supply | Auxiliary supply (stays on while ±V\_PA is off); relay coils on a **12 V** line; normally-open switching, so an unpowered detector leaves the speakers disconnected; ≈ 93 mA, 1.1 W while connected (two 0.4 W G2RL-2 coils, two 10.6 mA driver LEDs, detector; Calculations §13.4) | HW-PROT-006, HW-PSU-014 |
 | Status to the MCU (MOD, Rev. 0.5.553) | Three open-drain lines, pulled up to 3.3 V on the MCU side, each held **low while its condition is good**: **SPK\_OFF** (low = speakers connected, i.e. the MOSFET switch is on; high = disconnected), **SPK\_FAULT\_L**, **SPK\_FAULT\_R** (low = no DC fault latched on that channel; high = fault latched). A broken line, a missing part or an unpowered protection reads high, i.e. as a problem, never as "connected, no fault". Read-only; parts below (block 5) | HW-PROT-007 |
 
-**DC detector parts (NEW, Rev. 0.5.55; block 2).** Figures in Calculations §13.1; connections in the Stage 4 Connection Table Rev. 0.5. Designators L / R; shared parts 3xx.
+**DC detector parts (NEW, Rev. 0.5.55; MOD Rev. 0.5.554; block 2).** Figures in Calculations §13.1; connections in the Stage 4 Connection Table Rev. 0.7. Designators L / R; shared parts 3xx.
 
 | Ref | Part | Function | Key figures |
 | --- | --- | --- | --- |
 | R136 / R236 | 698 kΩ 0.1 % | From `SPK_PRE_x` to the detector node `DCD_X_x` | Load on the amplifier ≤ 38 µA |
-| R137 / R237 | 261 kΩ 0.1 % | From `+12V_DET` to `DCD_X_x`: shifts the node to 5.31 V at 0 V output | — |
-| R138 / R238 | 294 kΩ 0.1 % | From `DCD_X_x` to `PGND` | Node 0.59–10.02 V for a ±28.5 V output |
+| R137 / R237 | 162 kΩ 0.1 % | From `VREF_DCD` to `DCD_X_x`: shifts the node to 5.35 V at 0 V output | 13 µA |
+| R138 / R238 | 953 kΩ 0.1 % | From `DCD_X_x` to `PGND` | Node 0.63–10.06 V for a ±28.5 V output |
 | C110 / C210 | 3.3 µF ±5 % film (PET), 50 V | From `DCD_X_x` to `PGND`: the filter, τ = 0.381 s | ≤ 10 V across it |
-| R301, R302, R303 | 130 kΩ, 10.0 kΩ, 102 kΩ, 0.1 % | Threshold ladder from `+12V_DET` to `PGND`: `DCD_HI` = 5.554 V, `DCD_LO` = 5.058 V, shared by both channels | 50 µA |
-| R304, C306 | 1 kΩ 1 %; 47 µF 25 V electrolytic | Filter making `+12V_DET` from `+12V` (τ = 47 ms), so fast +12 V dips do not move the thresholds | — |
+| R301, R302, R303 | 39.2 kΩ, 10.2 kΩ, 105 kΩ, 0.1 % | Threshold ladder from `VREF_DCD` to `PGND`: `DCD_HI` = 5.591 V, `DCD_LO` = 5.096 V, shared by both channels; trip points +1.489 / −1.502 V nominal | 49 µA |
+| U308 | TI TLA431B, SOT-23 | Detector reference `VREF_DCD` = 7.49 V (7.34–7.63 V worst case), REF on R325 / R326; shared by both channels | 0.26–2.3 mA, ≤ 17 mW; regulates while +12 V ≥ 8.9 V |
+| R325, R326 | 10.0 kΩ, 4.99 kΩ, 0.1 % | Sets `VREF_DCD` = 2.49 V × (1 + R325 / R326) | 0.5 mA |
+| R304, C306 | 1.8 kΩ 1 %; 100 nF X7R 50 V | Bias from `+12V` and decoupling of `VREF_DCD` (the TLA431 is stable with any capacitive load, DS) | ≤ 15 mW; ≈ 2.5 mA from +12 V |
 | U302 | TI TLV1824, SOIC-14 | Quad comparator, open-drain: comparators 1–2 for L, 3–4 for R; each channel's two outputs tied as `DCF_x_N` (low = DC fault), to block 4, which provides the pull-ups | V\_OS ±4 mV, I\_B ≤ 1.2 nA, rail-to-rail input, power-on reset (outputs off during power-up), ≈ 40 µA |
 | C305 | 100 nF X7R, 50 V | U302 decoupling | — |
 
-**Rail-monitor parts (NEW, Rev. 0.5.551; block 3; shared, on the L sheet).** Figures in Calculations §13.2; connections in the Stage 4 Connection Table Rev. 0.5.
+**Rail-monitor parts (NEW, Rev. 0.5.551; MOD Rev. 0.5.554; block 3; shared, on the L sheet).** Figures in Calculations §13.2 and §13.8; connections in the Stage 4 Connection Table Rev. 0.7.
 
 | Ref | Part | Function | Key figures |
 | --- | --- | --- | --- |
@@ -685,24 +697,28 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | R309, R310 | 12.7 kΩ, 174 kΩ, 0.1 % | −V\_PA divider from `VREF_RM` to `-VPA`, tap `VPA_N_SNS` (0.38–2.32 V) | 0.17 mA from the rail |
 | R311, R312 | 35.7 kΩ, 8.87 kΩ, 0.1 % | Compare level `VREF_M` = 0.487 V for the −V\_PA comparator | — |
 | R313 | 348 kΩ 0.1 % | − hysteresis, from `RAILS_OK` to `VREF_M` | — |
-| R314 | 47.5 kΩ 1 % | `RAILS_OK` pull-up to `+12V` (high ≈ 10.2 V) | — |
+| R314 | 47.5 kΩ 1 % | `RAILS_OK` pull-up to `+12V` (high ≈ 9.9 V with R329; 10.2 V before Rev. 0.5.554) | — |
 | C309, C310 | 10 nF X7R | Noise filters on `VPA_P_SNS` and `VPA_N_SNS` | τ 0.22 / 0.12 ms |
-| U303 | TI TLV1822, SOIC-8 (dual, open-drain) | Comparator 1: +V\_PA; comparator 2: −V\_PA; outputs tied as `RAILS_OK` | Same family and datasheet as the TLV1824 |
+| U303 | TI TLV1824, SOIC-14 (quad, open-drain; TLV1822 dual before Rev. 0.5.554) | Comparator 1: +V\_PA; comparator 2: −V\_PA; comparator 3: +12 V watch; outputs 1–3 tied as `RAILS_OK`; comparator 4 unused (IN4+ on `VREF_RM`, IN4− and OUT4 on `PGND`, DS) | Same part as U302 |
 | C308 | 100 nF X7R | U303 decoupling | — |
+| R327, R328 | 53.6 kΩ, 16.2 kΩ, 0.1 % | +12 V watch divider, tap `V12_SNS` | 0.17 mA |
+| R329 | 953 kΩ 0.1 % | +12 V watch hysteresis, from `RAILS_OK` to `V12_SNS` (0.49 V) | ≤ 8 µA |
+| C318 | 10 nF X7R | `V12_SNS` noise filter | τ 0.12 ms |
+| C319 | 220 µF ±20 % 25 V electrolytic, 105 °C | +12 V hold-up at the +12 V entry of Zone P, to `PGND` | ≥ 3.2 ms from 10.23 V to 8.4 V at 0.1 A |
 
-**Timing and latch parts (NEW, Rev. 0.5.552; block 4; shared, on the L sheet).** Figures in Calculations §13.6; connections in the Stage 4 Connection Table Rev. 0.5. Each CD4093B gate is used as an inverter: signal on input "a" (pins 1, 5, 8, 12), other input tied to `+12V`.
+**Timing and latch parts (NEW, Rev. 0.5.552; MOD Rev. 0.5.554; block 4; shared, on the L sheet).** Figures in Calculations §13.6; connections in the Stage 4 Connection Table Rev. 0.7. Each CD4093B gate is used as an inverter: signal on input "a" (pins 1, 5, 8, 12), other input tied to `+12V`.
 
 | Ref | Part | Function | Key figures |
 | --- | --- | --- | --- |
 | U305 | TI CD4093B, SOIC-14 | A: arming (`ARM_RC` → `LATCH_RST`); B, C: invert `DCF_L_N` / `DCF_R_N` into `SET_L` / `SET_R`; D: power-on timer (`T3_RC` → `CONN_N`) | V\_P 5.5–8.6 V, V\_N 3.1–6.1 V at 12 V |
 | U306 | TI CD4093B, SOIC-14 | A: `CONN_N` → `CONN`; B: relay off-delay (`Y_RC` → `EN_RLY`); C, D: switch on-delay (`Z_RC` → `EN_SW`) | — |
 | U307 | TI CD4013B, SOIC-14 | Two set/reset latches (D, CLK to `PGND`): Q = `FAULT_L` / `FAULT_R` (not used since Rev. 0.5.553), Q̄ = `OK_L` / `OK_R` (also to block 5) | Set and reset asynchronous, active high |
-| Q301 | 2N7002, SOT-23 | Holds the power-on timer at zero while `LATCH_RST` is high | — |
+| Q301 | 2N7002, SOT-23 | Holds the `EN_SW` timer (`Z_CLAMP`) at zero while `LATCH_RST` is high, so the MOSFET switch cannot turn on before the latches are armed (Rev. 0.5.554; before, it held the power-on timer) | ≤ 20 µA |
 | R315, C311, D301 | 1.00 MΩ 1 %; 3.3 µF ±5 % PET film; 1N4148 | Arming timer, 1.9–5.3 s; D301 discharges C311 at power-off | — |
-| R316, C312, D302 | 1.00 MΩ 1 %; 3.3 µF ±5 % PET film; 1N4148 | Power-on timer, 1.7–5.1 s; D302 discharges C312 at power-off | — |
+| R316, C312, D302 | 1.00 MΩ 1 %; 3.3 µF ±5 % PET film; 1N4148 | Power-on timer, 1.7–5.3 s; D302 discharges C312 at power-off | — |
 | R317, D303–D305 | 3.3 kΩ 1 %; 3 × 1N4148 | Clamp the power-on timer while `RAILS_OK`, `OK_L` or `OK_R` is low | ≤ 3.3 mA |
-| R318, C313 | 620 kΩ 1 %; 100 nF ±5 % C0G | Switch on-delay, 32–88 ms | — |
-| R319, D306–D309 | 2.2 kΩ 1 %; 4 × 1N4148 | Pull the switch on-delay node low while `CONN`, `RAILS_OK`, `OK_L` or `OK_R` is low: `EN_SW` off in ≈ 0.4 ms | ≤ 4.9 mA |
+| R318, C313 | 620 kΩ 1 %; 100 nF ±5 % C0G | Switch on-delay, 32–92 ms | — |
+| R319, D306–D309 | 2.2 kΩ 1 %; 4 × 1N4148 | Pull the switch on-delay node low while `CONN`, `RAILS_OK`, `OK_L` or `OK_R` is low (and Q301 holds it while `LATCH_RST` is high): `EN_SW` off in ≈ 0.4 ms | ≤ 4.9 mA (≈ 4–7 mA into one `OK_x` output together with R317, Calculations §13.6) |
 | R320, C314, D310 | 383 kΩ 1 %; 100 nF ±5 % C0G, **returned to `+12V`**; 1N4148 | Relay off-delay, 20–52 ms; D310 holds the node low while `CONN_N` is low; the +12 V return keeps `EN_RLY` low at power-up | — |
 | R321, R322 | 100 kΩ 1 % | Pull-ups of the open-drain `DCF_L_N` / `DCF_R_N` | 0.12 mA each during a fault |
 | C315, C316, C317 | 100 nF X7R, 50 V | Decoupling of U305, U306, U307 | — |
@@ -720,7 +736,7 @@ Every Stage 4 output reaches its speaker terminal through a protection switch co
 | SPK\_OFF | SPK\_FAULT\_L | SPK\_FAULT\_R | Reading |
 | --- | --- | --- | --- |
 | low | low | low | Connected, normal |
-| high | low | low | Waiting: power-on delay, arming, or rail under-voltage (includes the 65 °C cut-off) |
+| high | low | low | Waiting: power-on delay, arming, rail under-voltage (includes the 65 °C cut-off) or +12 V under-voltage |
 | high | high | low | DC fault latched on L; both channels off until a power cycle |
 | high | low | high | DC fault latched on R |
 | high | high | high | Both faults, or the +12 V protection supply off, or the lines open |
@@ -958,8 +974,8 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Speaker-switch TVS (CR-25; NEW, Rev. 0.5.54) | **Vishay SMBJ30CA**, bidirectional, SMB: V\_WM 30 V, V\_BR 33.3–36.8 V, V\_C 48.4 V at 12.4 A, 600 W (10/1000 µs) | Clamps the speaker's inductive kick at switch-off; no conduction up to the 28.5 V rail | Checked (`docs/datasheets/` smbj) | — |
 | Speaker-switch small parts (CR-25; NEW, Rev. 0.5.54) | **2N7002** (onsemi, SOT-23: 60 V, 115 mA, ≤ 7.5 Ω at V\_GS = 10 V) for coil and driver-LED switching; **1N4148** (SLKOR, SOD-723: 80 V, 100 mA) coil flyback | Ratings against coil 33.3 mA and LED 10.6 mA (Calculations §13.5) | Checked (`docs/datasheets/` NDS7002A-D, 1N4148 SOD-723) | 1N4148W (SOD-123), easier to hand-solder |
 | Speaker-protection DC-detector comparator (CR-25; selected Rev. 0.5.55) | **TI TLV1824**, quad, open-drain, SOIC-14: 2.4–40 V supply, rail-to-rail input, V\_OS ±4 mV and I\_B ±1.2 nA over −40 … 125 °C, power-on reset | Single +12 V supply, inputs from 0 V, wired-OR outputs, no false output at power-up | Checked (`docs/datasheets/` tlv1824) | LM2901B (TI; rejected: V\_OS ±5.5 mV, no power-on reset) |
-| Speaker-protection DC-detector network (CR-25; Rev. 0.5.55) | 0.1 % resistors 698 kΩ, 261 kΩ, 294 kΩ per channel and 130 / 10.0 / 102 kΩ ladder; 3.3 µF ±5 % PET film 50 V per channel; 1 kΩ + 47 µF 25 V supply filter | Trip-point accuracy (Calculations §13.1) | To select (values fixed) | — |
-| Speaker-protection rail monitor (CR-25; selected Rev. 0.5.551) | **TI TLV1822** dual comparator (open-drain, SOIC-8) and **TI TLA431B** reference (SOT-23); 0.1 % dividers 237 k / 24.9 k, 12.7 k / 174 k, 35.7 k / 8.87 k; hysteresis 750 k, 348 k; pull-up 47.5 kΩ 1 %; 8.25 kΩ reference bias; 10 nF / 100 nF X7R | Connect threshold 26.53–27.47 V worst case (Calculations §13.2) | Checked (`docs/datasheets/` tlv1824, tla431) | REF5025 precision reference, if the literal 27.0–27.5 V window is ever needed |
+| Speaker-protection DC-detector network (CR-25; Rev. 0.5.55, MOD Rev. 0.5.554) | 0.1 % resistors 698 kΩ, 162 kΩ, 953 kΩ per channel, 39.2 / 10.2 / 105 kΩ ladder and 10.0 / 4.99 kΩ reference divider; 3.3 µF ±5 % PET film 50 V per channel; **TI TLA431B** reference (SOT-23) with 1.8 kΩ 1 % bias and 100 nF X7R | Trip-point accuracy and immunity to +12 V changes (Calculations §13.1) | To select (values fixed); TLA431 checked (`docs/datasheets/` tla431) | — |
+| Speaker-protection rail monitor and +12 V watch (CR-25; selected Rev. 0.5.551, MOD Rev. 0.5.554) | **TI TLV1824** quad comparator (open-drain, SOIC-14; was the TLV1822 dual) and **TI TLA431B** reference (SOT-23); 0.1 % dividers 237 k / 24.9 k, 12.7 k / 174 k, 35.7 k / 8.87 k, +12 V watch 53.6 k / 16.2 k; hysteresis 750 k, 348 k, 953 k; pull-up 47.5 kΩ 1 %; 8.25 kΩ reference bias; 10 nF / 100 nF X7R; **220 µF 25 V 105 °C electrolytic** +12 V hold-up | Connect threshold 26.53–27.47 V worst case; +12 V watch 10.23–10.56 V / 10.71–11.05 V (Calculations §13.2, §13.8) | Checked (`docs/datasheets/` tlv1824, tla431) | REF5025 precision reference, if the literal 27.0–27.5 V window is ever needed |
 | Speaker-protection timing and latch logic (CR-25; selected Rev. 0.5.552) | **TI CD4093B** ×2 (quad 2-input NAND Schmitt trigger) and **TI CD4013B** (dual D flip-flop with set/reset), SOIC-14, on +12 V; 2N7002; 10 × 1N4148 (SOD-723); 3.3 µF PET film ±5 % ×2, 100 nF C0G ±5 % ×2; 1 % resistors | Schmitt inputs for the RC timers, asynchronous active-high set/reset, 3–18 V supply | Checked (`docs/datasheets/` cd4093b, cd4013b) | Comparator-based timers (≈ ±10 %), not needed |
 | Speaker-protection status lines (CR-25; selected Rev. 0.5.553) | **2N7002** (onsemi NDS7002A/D) ×3, open drain, sources on `PGND`; 2 × 100 kΩ 1 % gate pull-downs. MCU side (MCU stage): 10 kΩ pull-up, 4.7 kΩ series, 10 nF per line | V\_DS ≤ 3.6 V of 60 V, V\_GS ≤ 12.6 V of 20 V, I\_D ≤ 0.36 mA; low level ≤ 5 mV, high level ≥ 3.0 V against the STM32G0 0.99 V / 2.31 V input thresholds (Calculations §13.7) | Checked (`docs/datasheets/` NDS7002A-D, STM32G0C1 DS13564 as the family reference) | — |
 | Speaker terminal block, board (NEW, Rev. 0.5.53) | 2-pole PCB screw terminal block per channel (J101 / J201), 5.0 / 5.08 mm pitch, ≥ 10 A continuous, ≥ 36 V, accepts 1.5–2.5 mm²; a pluggable header type (Phoenix Contact MSTB class) lets the board come out without unscrewing wires | Current and voltage per Calculations §14.8 | To select | Fixed screw terminal block |
