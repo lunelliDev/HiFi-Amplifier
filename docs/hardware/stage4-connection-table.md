@@ -1,11 +1,12 @@
-# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.7
+# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.8
 
-**Date:** Nov 13, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
+**Date:** Nov 14, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
 
-**Source:** Hardware Specifications Rev. 0.5.554 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
+**Source:** Hardware Specifications Rev. 0.5.555 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
 
 **Change history**
 
+- Rev. 0.8 (Nov 14, 2026): output short-circuit protection (CR-27, HW-PROT-008; Hardware Specifications Rev. 0.5.555 §8.1, §8.2, Calculations Rev. 0.5.555 §13.9). §9: the current limiter per output MOSFET, Q117 / Q118, R139–R146, C111–C114, D114 / D115 and the dual optocoupler U103 (right channel 2xx), new nets `LIM_B_HI_x`, `LIM_C_HI_x`, `LIM_D_HI_x`, `LIM_B_LO_x`, `LIM_C_LO_x`, `LIM_D_LO_x` and `LIM_PT` (crosses both sheets). §13: the short-circuit disconnect, R330, R331, C320, D311, D312; U303 comparator 4 (was unused) now compares `LIM_RC` with `VREF_RM` and drives `LIM_TRIP_N`. Rows on `OUT_x`, `SRC_x`, `BIAS_TOP_x`, `VAS_OUT_x`, `DCF_x_N`, `VREF_RM` and the net index list the new pins.
 - Rev. 0.7 (Nov 13, 2026): CR-25 block 2 and block 4 changes (Hardware Specifications Rev. 0.5.554 §8.2, figures from Calculations Rev. 0.5.554 §13.1 and §13.6). §12: the DC detector is fed from its own 7.49 V reference instead of filtered +12 V: new U308 (TLA431B), R325, R326 and net `VREF_DCD_FB`; net `+12V_DET` renamed `VREF_DCD`; R304 1 kΩ → 1.8 kΩ (reference bias), C306 47 µF electrolytic → 100 nF X7R; R137 / R237 261 kΩ → 162 kΩ, R138 / R238 294 kΩ → 953 kΩ, R301 130 kΩ → 39.2 kΩ, R302 10.0 kΩ → 10.2 kΩ, R303 102 kΩ → 105 kΩ. Drawn / Checked boxes of the changed rows cleared. §14: Q301 drain moves from `T3_CLAMP` to `Z_CLAMP` (holds the `EN_SW` timer, not the power-on timer, while the latches are being armed). §13: U303 becomes a TLV1824 (quad, SOIC-14; pins renumbered: comparator 1 = 5 / 4 / 2, comparator 2 = 7 / 6 / 1, supply 3 / 12); comparator 3 is a +12 V watch (new R327, R328, R329, C318, net `V12_SNS`) whose output joins `RAILS_OK`; comparator 4 unused; new C319, 220 µF +12 V hold-up capacitor. Net index updated.
 - Rev. 0.6 (Nov 12, 2026): new §15, the speaker-protection status lines (CR-25 block 5, shared, L sheet; Hardware Specifications Rev. 0.5.553 §8.2, figures from Calculations Rev. 0.5.553 §13.7): Q302–Q304 (2N7002, open drain to the MCU) and gate pull-downs R323 / R324; new nets `SPK_OFF`, `SPK_FAULT_L`, `SPK_FAULT_R` (ports until the MCU stage; the MCU-side pull-ups, series resistors and capacitors are not in this table). `EN_SW`, `OK_L`, `OK_R` gain the new pins; U307 Q outputs (`FAULT_L`, `FAULT_R`) and `CONN` no longer go to block 5. Sections 15–19 renumbered 16–20.
 - Rev. 0.5 (Nov 12, 2026): new §14, the speaker-protection timing and latch logic (CR-25 block 4, shared, L sheet; Hardware Specifications Rev. 0.5.552 §8.2, figures from Calculations Rev. 0.5.552 §13.6): two CD4093B, one CD4013B, RC timers, clamp diodes, Q301; `DCF_L_N` / `DCF_R_N` pull-ups; `EN_SW` / `EN_RLY` now driven; sections 14–18 renumbered 15–19.
@@ -19,7 +20,7 @@
 - **Scope:** Stage 4, as designed in simulation rounds 1–3 (CR-23, CR-24), plus the speaker-protection switch (CR-25 block 1, §11) DC detector (block 2, §12), rail monitor (block 3, §13) and timing and latch logic (block 4, §14) and status lines (block 5, §15). The protection items still under review are added step by step as they are designed.
 - **Sheets:** both channels in Zone P of the main PCB (DEC-30), one schematic sheet per channel. Designators: **1xx = left**, **2xx = right**; shared parts **3xx** (the OPA2141 dual, as in your Altium library: part A = op-amp A on the L sheet, part C = op-amp B on the R sheet, part B = supply pins, placed with the decoupling on the L sheet; the TLV1824 quad U302: comparators 1–2 (A, B) on the L sheet, 3–4 (C, D) on the R sheet, supply pins with the decoupling, the ladder and the `VREF_DCD` reference (U308, R325, R326, R304, C306) on the L sheet. Match the part letters to your Altium library).
 - **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `+VPA`, `-VPA` (±28 V main rails), `+17V`, `-17V` (front-end rails, for the servo), `SGND` (signal ground), `PGND` (load return: Zobel, speaker −, and the +12 V return), `+12V` (speaker-protection supply, Power Tree N3), `VREF_DCD` (7.49 V reference for the DC detector, Rev. 0.7), `DCD_HI`, `DCD_LO` (DC-detector thresholds, shared by both channels), `DCF_R_N` (from U302 on the R sheet to block 4 on the L sheet: a port or global label), `EN_SW`, `EN_RLY` (switch and relay enables from the protection's timing and latch logic, block 4: active high, 0 / 12 V, shared by both channels). SGND and PGND meet only at the star point (Spec §2.3). Draw only these as power ports; every `_x` net is a net label.
-- **Pin numbers** are the package pins from the datasheets: TO-92 2N5551/2N5401 1 E, 2 B, 3 C; TO-225 BD139 1 E, 2 C, 3 B; TO-126N TTC004B/TTA004B 1 E, 2 C, 3 B; TO-247 IRFP240/IRFP9240 1 G, 2 D, 3 S; SOT-23 TLA431 1 K, 2 REF, 3 A; SOT-363 duals 1 E1, 2 B1, 6 C1 / 4 E2, 5 B2, 3 C2; SOIC-8 OPA2141 standard dual pinout; SOD-123 1N4148W 1 K, 2 A; polarised capacitors 1 +, 2 −. Switch (§11): SON 5 × 6 CSD19531Q5A 1–3 S, 4 G, 5–8 and the pad D (one row per group); SOP-4 VOM1271 1 LED anode, 2 LED cathode, 3 output −, 4 output +; SOT-23 2N7002 1 G, 2 S, 3 D; SOD-723 1N4148 1 K, 2 A; G2RL-2 relay 1 and 8 coil (no polarity), 3 COM 1, 4 NO 1, 2 NC 1, 6 COM 2, 5 NO 2, 7 NC 2; SMBJ30CA bidirectional, no polarity. Timing and latch (§14): SOIC-14 CD4093B 1 A, 2 B → 3 J; 5 C, 6 D → 4 K; 8 E, 9 F → 10 L; 12 G, 13 H → 11 M; 7 VSS, 14 VDD (inputs A, C, E, G are the "a" inputs of the datasheet thresholds); SOIC-14 CD4013B 1 Q1, 2 Q̄1, 3 CLOCK1, 4 RESET1, 5 D1, 6 SET1, 7 VSS, 8 SET2, 9 D2, 10 RESET2, 11 CLOCK2, 12 Q̄2, 13 Q2, 14 VDD; SOD-723 1N4148 1 K, 2 A. Rail monitor (§13): SOIC-14 TLV1824, same pinout as U302 (Rev. 0.7; was a SOIC-8 TLV1822); TLA431B as above. DC detector (§12): SOIC-14 TLV1824 1 OUT2, 2 OUT1, 3 V+, 4 IN1−, 5 IN1+, 6 IN2−, 7 IN2+, 8 IN3−, 9 IN3+, 10 IN4−, 11 IN4+, 12 V−, 13 OUT4, 14 OUT3. Check each against your Altium library symbol and footprint.
+- **Pin numbers** are the package pins from the datasheets: TO-92 2N5551/2N5401 1 E, 2 B, 3 C; TO-225 BD139 1 E, 2 C, 3 B; TO-126N TTC004B/TTA004B 1 E, 2 C, 3 B; TO-247 IRFP240/IRFP9240 1 G, 2 D, 3 S; SOT-23 TLA431 1 K, 2 REF, 3 A; SOT-363 duals 1 E1, 2 B1, 6 C1 / 4 E2, 5 B2, 3 C2; SOIC-8 OPA2141 standard dual pinout; SOD-123 1N4148W 1 K, 2 A; polarised capacitors 1 +, 2 −. Switch (§11): SON 5 × 6 CSD19531Q5A 1–3 S, 4 G, 5–8 and the pad D (one row per group); SOP-4 VOM1271 1 LED anode, 2 LED cathode, 3 output −, 4 output +; SOT-23 2N7002 1 G, 2 S, 3 D; SOD-723 1N4148 1 K, 2 A; G2RL-2 relay 1 and 8 coil (no polarity), 3 COM 1, 4 NO 1, 2 NC 1, 6 COM 2, 5 NO 2, 7 NC 2; SMBJ30CA bidirectional, no polarity. Timing and latch (§14): SOIC-14 CD4093B 1 A, 2 B → 3 J; 5 C, 6 D → 4 K; 8 E, 9 F → 10 L; 12 G, 13 H → 11 M; 7 VSS, 14 VDD (inputs A, C, E, G are the "a" inputs of the datasheet thresholds); SOIC-14 CD4013B 1 Q1, 2 Q̄1, 3 CLOCK1, 4 RESET1, 5 D1, 6 SET1, 7 VSS, 8 SET2, 9 D2, 10 RESET2, 11 CLOCK2, 12 Q̄2, 13 Q2, 14 VDD; SOD-723 1N4148 1 K, 2 A. Current limiter (§9, Rev. 0.8): SMD-8 LTV-827S 1 A1, 2 K1, 3 A2, 4 K2, 5 E2, 6 C2, 7 E1, 8 C1 (LED 1 / transistor 1 = upper limiter, 2 = lower). Rail monitor (§13): SOIC-14 TLV1824, same pinout as U302 (Rev. 0.7; was a SOIC-8 TLV1822); TLA431B as above. DC detector (§12): SOIC-14 TLV1824 1 OUT2, 2 OUT1, 3 V+, 4 IN1−, 5 IN1+, 6 IN2−, 7 IN2+, 8 IN3−, 9 IN3+, 10 IN4−, 11 IN4+, 12 V−, 13 OUT4, 14 OUT3. Check each against your Altium library symbol and footprint.
 - **Ratings** (power, voltage, tolerance, TC) come from Hardware Design Calculations Rev. 0.5.554 §14 (§13.5 for the switch, §13.1 for the DC detector, §13.2 for the rail monitor, §13.6 for the timing and latch, §13.7 for the status lines), where each one is checked against its stress and traced to a requirement. Hardware Specifications §11 still lists the earlier ratings; it is brought in line in a later revision.
 - **Connects to** lists the other pins of the same net on the L sheet (the R sheet is the same with 2xx).
 - **L / R columns** (the CSV's *Drawn* column): ticked when that pin is drawn on the L or R sheet; "—" when the pin does not exist on that sheet. The CSV's *Checked* column is for the review of the drawn sheet.
@@ -110,7 +111,7 @@
 |  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R111.2 | [x] | [ ] |
 | Q105 / Q205 | 2N5551 (TO-92), VAS cascode | NPN | 1 | E | `VAS_C_x` | Q104.3 | [x] | [ ] |
 |  |  |  | 2 | B | `NPN_CASC_x` | R106.2, D104.2 | [x] | [ ] |
-|  |  |  | 3 | C | `VAS_OUT_x` | R115.2, U101.3, RV102.2, RV102.3, Q110.3 | [x] | [ ] |
+|  |  |  | 3 | C | `VAS_OUT_x` | R115.2, U101.3, RV102.2, RV102.3, Q110.3, D115.1 | [x] | [ ] |
 | R113 / R213 | Resistor (current source emitter) | 100 Ω 1 %, 0.25 W | 1 | 1 | `+VPA_F_x` | R101.2, C101.1, D101.2, R107.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `CCS_E_x` | Q106.1 | [x] | [ ] |
 | Q106 / Q206 | 2N5401 (TO-92), VAS current source 6.5 mA | PNP | 1 | E | `CCS_E_x` | R113.2 | [x] | [ ] |
@@ -118,7 +119,7 @@
 |  |  |  | 3 | C | `CCS_C_x` | Q107.1 | [x] | [ ] |
 | Q107 / Q207 | 2N5401 (TO-92), current-source cascode | PNP | 1 | E | `CCS_C_x` | Q106.3 | [x] | [ ] |
 |  |  |  | 2 | B | `PNP_CASC_x` | D103.1, R105.1 | [x] | [ ] |
-|  |  |  | 3 | C | `BIAS_TOP_x` | Q108.2, R116.1, Q109.3 | [x] | [ ] |
+|  |  |  | 3 | C | `BIAS_TOP_x` | Q108.2, R116.1, Q109.3, D114.2 | [x] | [ ] |
 
 ## 6. Compensation (two-pole)
 
@@ -131,16 +132,16 @@
 | C105 / C205 | Capacitor C0G | 100 pF C0G ±5 %, 100 V | 1 | 1 | `TPC_J_x` | C104.2, R114.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `TPC_Z_x` | R115.1 | [x] | [ ] |
 | R115 / R215 | Resistor (Rz) | 330 Ω 1 %, 0.25 W | 1 | 1 | `TPC_Z_x` | C105.2 | [x] | [ ] |
-|  |  |  | 2 | 2 | `VAS_OUT_x` | Q105.3, U101.3, RV102.2, RV102.3, Q110.3 | [x] | [ ] |
+|  |  |  | 2 | 2 | `VAS_OUT_x` | Q105.3, U101.3, RV102.2, RV102.3, Q110.3, D115.1 | [x] | [ ] |
 
 ## 7. Bias network (BD139 multiplier + TLA431)
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Q108 / Q208 | BD139 (TO-225), clamped to the body of Q111; tab = collector, insulating pad | NPN | 1 | E | `BIAS_MID_x` | RV101.2, RV101.3, U101.1, R118.1 | [x] | [ ] |
-|  |  |  | 2 | C | `BIAS_TOP_x` | Q107.3, R116.1, Q109.3 | [x] | [ ] |
+|  |  |  | 2 | C | `BIAS_TOP_x` | Q107.3, R116.1, Q109.3, D114.2 | [x] | [ ] |
 |  |  |  | 3 | B | `BIAS_B_x` | R116.2, R117.1 | [x] | [ ] |
-| R116 / R216 | Resistor (R1, base–collector) | 4.3 kΩ 1 %, ≤ 50 ppm/°C, 0.25 W | 1 | 1 | `BIAS_TOP_x` | Q107.3, Q108.2, Q109.3 | [x] | [ ] |
+| R116 / R216 | Resistor (R1, base–collector) | 4.3 kΩ 1 %, ≤ 50 ppm/°C, 0.25 W | 1 | 1 | `BIAS_TOP_x` | Q107.3, Q108.2, Q109.3, D114.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `BIAS_B_x` | Q108.3, R117.1 | [x] | [ ] |
 | R117 / R217 | Resistor (R2 fixed part, base–emitter) | 910 Ω 1 %, ≤ 50 ppm/°C, 0.25 W | 1 | 1 | `BIAS_B_x` | Q108.3, R116.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `BIAS_TRIM_x` | RV101.1 | [x] | [ ] |
@@ -149,14 +150,14 @@
 |  |  |  | 3 | end | `BIAS_MID_x` | Q108.1, RV101.2, U101.1, R118.1 | [x] | [ ] |
 | U101 / U201 | TLA431 (SOT-23 DBZ), I grade | shunt reference | 1 | CATHODE | `BIAS_MID_x` | Q108.1, RV101.2, RV101.3, R118.1 | [x] | [ ] |
 |  |  |  | 2 | REF | `BIAS_REF_x` | R118.2, R119.1 | [x] | [ ] |
-|  |  |  | 3 | ANODE | `VAS_OUT_x` | Q105.3, R115.2, RV102.2, RV102.3, Q110.3 | [x] | [ ] |
+|  |  |  | 3 | ANODE | `VAS_OUT_x` | Q105.3, R115.2, RV102.2, RV102.3, Q110.3, D115.1 | [x] | [ ] |
 | R118 / R218 | Resistor (Ra, cathode–REF) | 10 kΩ 1 %, ≤ 50 ppm/°C, 0.25 W | 1 | 1 | `BIAS_MID_x` | Q108.1, RV101.2, RV101.3, U101.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `BIAS_REF_x` | U101.2, R119.1 | [x] | [ ] |
 | R119 / R219 | Resistor (Rb fixed part, REF–coarse trimmer) | 3.3 kΩ 1 %, ≤ 50 ppm/°C, 0.25 W | 1 | 1 | `BIAS_REF_x` | U101.2, R118.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `BIAS_RB_x` | RV102.1 | [x] | [ ] |
 | RV102 / RV202 | Trimmer 25-turn as rheostat, Rb coarse setting (wiper tied to pin 3: fail-safe) | 10 kΩ cermet, ≤ 100 ppm/°C | 1 | end | `BIAS_RB_x` | R119.2 | [x] | [ ] |
-|  |  |  | 2 | wiper | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.3, Q110.3 | [x] | [ ] |
-|  |  |  | 3 | end | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.2, Q110.3 | [x] | [ ] |
+|  |  |  | 2 | wiper | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.3, Q110.3, D115.1 | [x] | [ ] |
+|  |  |  | 3 | end | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.2, Q110.3, D115.1 | [x] | [ ] |
 
 ## 8. Drivers and gate stoppers
 
@@ -164,10 +165,10 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Q109 / Q209 | TTC004B (TO-126N), on the PCB | NPN driver | 1 | E | `DRV_HI_x` | R120.1, R121.1 | [x] | [ ] |
 |  |  |  | 2 | C | `+VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 3 | B | `BIAS_TOP_x` | Q107.3, Q108.2, R116.1 | [x] | [ ] |
+|  |  |  | 3 | B | `BIAS_TOP_x` | Q107.3, Q108.2, R116.1, D114.2 | [x] | [ ] |
 | Q110 / Q210 | TTA004B (TO-126N), on the PCB | PNP driver | 1 | E | `DRV_LO_x` | R120.2, R122.1 | [x] | [ ] |
 |  |  |  | 2 | C | `-VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 3 | B | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.2, RV102.3 | [x] | [ ] |
+|  |  |  | 3 | B | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.2, RV102.3, D115.1 | [x] | [ ] |
 | R120 / R220 | Resistor (R10, between driver emitters) | 2.2 kΩ 1 %, 0.25 W (35 mW) | 1 | 1 | `DRV_HI_x` | Q109.1, R121.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `DRV_LO_x` | Q110.1, R122.1 | [x] | [ ] |
 | R121 / R221 | Resistor (gate stopper, upper) | 220 Ω 1 %, 0.25 W | 1 | 1 | `DRV_HI_x` | Q109.1, R120.1 | [x] | [ ] |
@@ -181,26 +182,70 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Q111 / Q211 | IRFP240 (TO-247) on the shared heatsink; tab = drain, insulating pad | N-MOSFET | 1 | G | `GATE_HI_x` | R121.2 | [x] | [ ] |
 |  |  |  | 2 | D | `+VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 3 | S | `SRC_HI_x` | R123.1 | [x] | [ ] |
+|  |  |  | 3 | S | `SRC_HI_x` | R123.1, R139.1 | [x] | [ ] |
 | Q112 / Q212 | IRFP9240 (TO-247) on the shared heatsink; tab = drain, insulating pad | P-MOSFET | 1 | G | `GATE_LO_x` | R122.2 | [x] | [ ] |
 |  |  |  | 2 | D | `-VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 3 | S | `SRC_LO_x` | R124.1 | [x] | [ ] |
-| R123 / R223 | Resistor (source, upper) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_HI_x` | Q111.3 | [x] | [ ] |
-|  |  |  | 2 | 2 | `OUT_x` | R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1 | [x] | [ ] |
-| R124 / R224 | Resistor (source, lower) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_LO_x` | Q112.3 | [x] | [ ] |
-|  |  |  | 2 | 2 | `OUT_x` | R123.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1 | [x] | [ ] |
+|  |  |  | 3 | S | `SRC_LO_x` | R124.1, R142.1 | [x] | [ ] |
+| R123 / R223 | Resistor (source, upper) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_HI_x` | Q111.3, R139.1 | [x] | [ ] |
+|  |  |  | 2 | 2 | `OUT_x` | R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
+| R124 / R224 | Resistor (source, lower) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_LO_x` | Q112.3, R142.1 | [x] | [ ] |
+|  |  |  | 2 | 2 | `OUT_x` | R123.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
+| Q117 / Q217 | 2N5551 (TO-92), current limiter, upper (CR-27) | NPN | 1 | E | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [ ] | [ ] |
+|  |  |  | 2 | B | `LIM_B_HI_x` | R139.2, R140.1, R141.2, C111.1, C112.2 | [ ] | [ ] |
+|  |  |  | 3 | C | `LIM_C_HI_x` | C112.1, R145.2, U103.2 | [ ] | [ ] |
+| R139 / R239 | Resistor (limiter Ra, upper) | 3.3 kΩ 1 %, 0.125 W | 1 | 1 | `SRC_HI_x` | Q111.3, R123.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_B_HI_x` | Q117.2, R140.1, R141.2, C111.1, C112.2 | [ ] | [ ] |
+| R140 / R240 | Resistor (limiter Rb, upper) | 1.1 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_B_HI_x` | Q117.2, R139.2, R141.2, C111.1, C112.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, C111.2, Q118.1, R143.2, C113.2 | [ ] | [ ] |
+| R141 / R241 | Resistor (limiter Rv, upper) | 82 kΩ 1 %, 0.25 W (≤ 38 mW) | 1 | 1 | `+VPA` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_B_HI_x` | Q117.2, R139.2, R140.1, C111.1, C112.2 | [ ] | [ ] |
+| C111 / C211 | Capacitor (limiter Cb, upper) | 1 nF C0G, 50 V | 1 | 1 | `LIM_B_HI_x` | Q117.2, R139.2, R140.1, R141.2, C112.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, Q118.1, R143.2, C113.2 | [ ] | [ ] |
+| C112 / C212 | Capacitor (limiter Ccb, upper; collector–base, removes the limit cycle) | 220 pF C0G, 100 V | 1 | 1 | `LIM_C_HI_x` | Q117.3, R145.2, U103.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_B_HI_x` | Q117.2, R139.2, R140.1, R141.2, C111.1 | [ ] | [ ] |
+| D114 / D214 | Diode (limiter collector path, upper) | 1N4148W, SOD-123 | 1 | K | `LIM_D_HI_x` | R145.1, U103.1 | [ ] | [ ] |
+|  |  |  | 2 | A | `BIAS_TOP_x` | Q107.3, Q108.2, R116.1, Q109.3 | [ ] | [ ] |
+| R145 / R245 | Resistor (LED shunt, upper: threshold ≈ 1 mA) | 1 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_D_HI_x` | D114.1, U103.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_C_HI_x` | Q117.3, C112.1, U103.2 | [ ] | [ ] |
+| Q118 / Q218 | 2N5401 (TO-92), current limiter, lower (CR-27) | PNP | 1 | E | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, R143.2, C113.2 | [ ] | [ ] |
+|  |  |  | 2 | B | `LIM_B_LO_x` | R142.2, R143.1, R144.1, C113.1, C114.2 | [ ] | [ ] |
+|  |  |  | 3 | C | `LIM_C_LO_x` | C114.1, R146.1, U103.3 | [ ] | [ ] |
+| R142 / R242 | Resistor (limiter Ra, lower) | 3.3 kΩ 1 %, 0.125 W | 1 | 1 | `SRC_LO_x` | Q112.3, R124.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_B_LO_x` | Q118.2, R143.1, R144.1, C113.1, C114.2 | [ ] | [ ] |
+| R143 / R243 | Resistor (limiter Rb, lower) | 1.1 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_B_LO_x` | Q118.2, R142.2, R144.1, C113.1, C114.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, C113.2 | [ ] | [ ] |
+| R144 / R244 | Resistor (limiter Rv, lower) | 82 kΩ 1 %, 0.25 W (≤ 38 mW) | 1 | 1 | `LIM_B_LO_x` | Q118.2, R142.2, R143.1, C113.1, C114.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `-VPA` | global net (see net index) | [ ] | [ ] |
+| C113 / C213 | Capacitor (limiter Cb, lower) | 1 nF C0G, 50 V | 1 | 1 | `LIM_B_LO_x` | Q118.2, R142.2, R143.1, R144.1, C114.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2 | [ ] | [ ] |
+| C114 / C214 | Capacitor (limiter Ccb, lower; collector–base) | 220 pF C0G, 100 V | 1 | 1 | `LIM_C_LO_x` | Q118.3, R146.1, U103.3 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_B_LO_x` | Q118.2, R142.2, R143.1, R144.1, C113.1 | [ ] | [ ] |
+| R146 / R246 | Resistor (LED shunt, lower: threshold ≈ 1 mA) | 1 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_C_LO_x` | Q118.3, C114.1, U103.3 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `LIM_D_LO_x` | D115.2, U103.4 | [ ] | [ ] |
+| D115 / D215 | Diode (limiter collector path, lower) | 1N4148W, SOD-123 | 1 | K | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.2, RV102.3, Q110.3 | [ ] | [ ] |
+|  |  |  | 2 | A | `LIM_D_LO_x` | R146.2, U103.4 | [ ] | [ ] |
+| U103 / U203 | Optocoupler, dual (LED side in the limiter collector paths; transistor side to the short-circuit disconnect) | Lite-On LTV-827S, SMD-8 | 1 | A1 | `LIM_D_HI_x` | D114.1, R145.1 | [ ] | [ ] |
+|  |  |  | 2 | K1 | `LIM_C_HI_x` | Q117.3, C112.1, R145.2 | [ ] | [ ] |
+|  |  |  | 3 | A2 | `LIM_C_LO_x` | Q118.3, C114.1, R146.1 | [ ] | [ ] |
+|  |  |  | 4 | K2 | `LIM_D_LO_x` | R146.2, D115.2 | [ ] | [ ] |
+|  |  |  | 5 | E2 | `PGND` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 6 | C2 | `LIM_PT` | U103.8, R330.1, U203.6 (R sheet), U203.8 (R sheet) | [ ] | [ ] |
+|  |  |  | 7 | E1 | `PGND` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 8 | C1 | `LIM_PT` | U103.6, R330.1, U203.6 (R sheet), U203.8 (R sheet) | [ ] | [ ] |
+
+Q117–U103 (Rev. 0.8): output current limiter, one per output MOSFET, with the LED side of the short-circuit disconnect (CR-27; Spec §8.1). Take R139 / R142 from the MOSFET-side pad of the source resistor; keep U103's LED side (output potential) clear of the +12 V / PGND logic.
 
 ## 10. Output networks and speaker terminal
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R125 / R225 | Resistor (Zobel) | 10 Ω 5 %, 2 W | 1 | 1 | `OUT_x` | R123.2, R124.2, L101.1, R126.1, R127.1, C107.1, R129.1 | [x] | [ ] |
+| R125 / R225 | Resistor (Zobel) | 10 Ω 5 %, 2 W | 1 | 1 | `OUT_x` | R123.2, R124.2, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `ZOB_x` | C106.1 | [x] | [ ] |
 | C106 / C206 | Film capacitor (Zobel) | 100 nF polypropylene film, 100 V, dV/dt ≥ 20 V/µs | 1 | 1 | `ZOB_x` | R125.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [x] | [ ] |
-| L101 / L201 | Inductor (Thiele) | 1.5 µH | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, R126.1, R127.1, C107.1, R129.1 | [x] | [ ] |
+| L101 / L201 | Inductor (Thiele) | 1.5 µH | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SPK_PRE_x` | R126.2, Q113.5–8, JP101.1, R136.1 | [x] | [ ] |
-| R126 / R226 | Resistor (Thiele, across L101) | 4.7 Ω 5 %, 5 W non-inductive | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R127.1, C107.1, R129.1 | [x] | [ ] |
+| R126 / R226 | Resistor (Thiele, across L101) | 4.7 Ω 5 %, 5 W non-inductive | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SPK_PRE_x` | L101.2, Q113.5–8, JP101.1, R136.1 | [x] | [ ] |
 | J101 / J201 | PCB screw terminal block, 2-pole, to the rear-panel binding posts | 5.0 / 5.08 mm pitch, ≥ 10 A, ≥ 36 V (Calc §14.8) | 1 | + | `SPK_x` | K101.5, JP102.2 | [ ] | [ ] |
 |  |  |  | 2 | − | `PGND` | global net (see net index) | [ ] | [ ] |
@@ -285,20 +330,20 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
 | U302A | TLV1824 (SOIC-14) comparator 1: L, positive DC | TI TLV1824, quad, open-drain | 5 | IN1+ | `DCD_HI` | R301.2, R302.1, U302.9 | [x] | — |
 |  |  |  | 4 | IN1− | `DCD_X_L` | R136.2, R137.2, R138.1, C110.1, U302.7 | [x] | — |
-|  |  |  | 2 | OUT1 | `DCF_L_N` | U302.1, R321.2, U305.5 | [x] | — |
+|  |  |  | 2 | OUT1 | `DCF_L_N` | U302.1, R321.2, U305.5, D311.2 | [x] | — |
 | U302B | TLV1824 comparator 2: L, negative DC | — | 7 | IN2+ | `DCD_X_L` | R136.2, R137.2, R138.1, C110.1, U302.4 | [x] | — |
 |  |  |  | 6 | IN2− | `DCD_LO` | R302.2, R303.1, U302.10 | [x] | — |
-|  |  |  | 1 | OUT2 | `DCF_L_N` | U302.2, R321.2, U305.5 | [x] | — |
+|  |  |  | 1 | OUT2 | `DCF_L_N` | U302.2, R321.2, U305.5, D311.2 | [x] | — |
 | U302 supply | TLV1824 supply pins (place on the L sheet) | +12 V | 3 | V+ | `+12V` | global net (see net index) | [x] | — |
 |  |  |  | 12 | V− | `PGND` | global net (see net index) | [x] | — |
 | C305 | Capacitor (U302 decoupling) | 100 nF X7R, 50 V | 1 | 1 | `+12V` | global net (see net index) | [x] | — |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [x] | — |
 | U302C | TLV1824 comparator 3: R, positive DC | — | 9 | IN3+ | `DCD_HI` | R301.2, R302.1, U302.5 | — | [ ] |
 |  |  |  | 8 | IN3− | `DCD_X_R` | R236.2, R237.2, R238.1, C210.1, U302.11 | — | [ ] |
-|  |  |  | 14 | OUT3 | `DCF_R_N` | U302.13, R322.2, U305.8 (L sheet) | — | [ ] |
+|  |  |  | 14 | OUT3 | `DCF_R_N` | U302.13, R322.2, U305.8 (L sheet), D312.2 | — | [ ] |
 | U302D | TLV1824 comparator 4: R, negative DC | — | 11 | IN4+ | `DCD_X_R` | R236.2, R237.2, R238.1, C210.1, U302.8 | — | [ ] |
 |  |  |  | 10 | IN4− | `DCD_LO` | R302.2, R303.1, U302.6 | — | [ ] |
-|  |  |  | 13 | OUT4 | `DCF_R_N` | U302.14, R322.2, U305.8 (L sheet) | — | [ ] |
+|  |  |  | 13 | OUT4 | `DCF_R_N` | U302.14, R322.2, U305.8 (L sheet), D312.2 | — | [ ] |
 
 ## 13. Speaker-protection rail monitor (CR-25, block 3)
 
@@ -306,12 +351,12 @@ Shared by both channels; all parts on the L sheet. U304 makes the 2.49 V referen
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| U304 | Shunt reference (rail monitor), cathode and REF tied | TI TLA431B, SOT-23, 0.5 % | 1 | K | `VREF_RM` | U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
-|  |  |  | 2 | REF | `VREF_RM` | U304.1, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
+| U304 | Shunt reference (rail monitor), cathode and REF tied | TI TLA431B, SOT-23, 0.5 % | 1 | K | `VREF_RM` | U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.10 | [ ] | — |
+|  |  |  | 2 | REF | `VREF_RM` | U304.1, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.10 | [ ] | — |
 |  |  |  | 3 | A | `PGND` | global net (see net index) | [ ] | — |
 | R305 | Resistor (reference bias, ≈ 1.1 mA) | 8.25 kΩ 1 %, 0.125 W (12 mW) | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `VREF_RM` | U304.1, U304.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
-| C307 | Capacitor (reference decoupling) | 100 nF X7R, 50 V | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
+|  |  |  | 2 | 2 | `VREF_RM` | U304.1, U304.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.10 | [ ] | — |
+| C307 | Capacitor (reference decoupling) | 100 nF X7R, 50 V | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, R309.1, R311.1, U303.4, U303.8, U303.10 | [ ] | — |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
 | R306 | Resistor (+V\_PA divider, top) | 237 kΩ 0.1 %, 0.125 W (2.8 mW) | 1 | 1 | `+VPA` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | 2 | `VPA_P_SNS` | R307.1, R308.2, C309.1, U303.5 | [ ] | — |
@@ -321,13 +366,13 @@ Shared by both channels; all parts on the L sheet. U304 makes the 2.49 V referen
 |  |  |  | 2 | 2 | `VPA_P_SNS` | R306.2, R307.1, C309.1, U303.5 | [ ] | — |
 | C309 | Capacitor (+V\_PA tap noise filter) | 10 nF X7R, 50 V | 1 | 1 | `VPA_P_SNS` | R306.2, R307.1, R308.2, U303.5 | [ ] | — |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
-| R309 | Resistor (−V\_PA divider, from the reference) | 12.7 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
+| R309 | Resistor (−V\_PA divider, from the reference) | 12.7 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R311.1, U303.4, U303.8, U303.10 | [ ] | — |
 |  |  |  | 2 | 2 | `VPA_N_SNS` | R310.1, C310.1, U303.6 | [ ] | — |
 | R310 | Resistor (−V\_PA divider, to the rail) | 174 kΩ 0.1 %, 0.125 W (4.8 mW) | 1 | 1 | `VPA_N_SNS` | R309.2, C310.1, U303.6 | [ ] | — |
 |  |  |  | 2 | 2 | `-VPA` | global net (see net index) | [ ] | — |
 | C310 | Capacitor (−V\_PA tap noise filter) | 10 nF X7R, 50 V | 1 | 1 | `VPA_N_SNS` | R309.2, R310.1, U303.6 | [ ] | — |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
-| R311 | Resistor (compare level VREF_M, top) | 35.7 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, U303.4, U303.8, U303.11 | [ ] | — |
+| R311 | Resistor (compare level VREF_M, top) | 35.7 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, U303.4, U303.8, U303.10 | [ ] | — |
 |  |  |  | 2 | 2 | `VREF_M` | R312.1, R313.2, U303.7 | [ ] | — |
 | R312 | Resistor (compare level VREF_M, bottom) | 8.87 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_M` | R311.2, R313.2, U303.7 | [ ] | — |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
@@ -336,17 +381,27 @@ Shared by both channels; all parts on the L sheet. U304 makes the 2.49 V referen
 | R314 | Resistor (RAILS_OK pull-up) | 47.5 kΩ 1 %, 0.125 W | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | 2 | `RAILS_OK` | R308.1, R313.1, U303.2, U303.1, U303.14, R329.1, D303.1, D307.1 | [ ] | — |
 | U303A | TLV1824 (SOIC-14) comparator 1: +V\_PA | TI TLV1824, quad, open-drain | 5 | IN1+ | `VPA_P_SNS` | R306.2, R307.1, R308.2, C309.1 | [ ] | — |
-|  |  |  | 4 | IN1− | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.8, U303.11 | [ ] | — |
+|  |  |  | 4 | IN1− | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.8, U303.10 | [ ] | — |
 |  |  |  | 2 | OUT1 | `RAILS_OK` | R308.1, R313.1, R314.2, U303.1, U303.14, R329.1, D303.1, D307.1 | [ ] | — |
 | U303B | TLV1824 comparator 2: −V\_PA | — | 7 | IN2+ | `VREF_M` | R311.2, R312.1, R313.2 | [ ] | — |
 |  |  |  | 6 | IN2− | `VPA_N_SNS` | R309.2, R310.1, C310.1 | [ ] | — |
 |  |  |  | 1 | OUT2 | `RAILS_OK` | R308.1, R313.1, R314.2, U303.2, U303.14, R329.1, D303.1, D307.1 | [ ] | — |
 | U303C | TLV1824 comparator 3: +12 V watch (Rev. 0.7) | — | 9 | IN3+ | `V12_SNS` | R327.2, R328.1, R329.2, C318.1 | [ ] | — |
-|  |  |  | 8 | IN3− | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.11 | [ ] | — |
+|  |  |  | 8 | IN3− | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.10 | [ ] | — |
 |  |  |  | 14 | OUT3 | `RAILS_OK` | R308.1, R313.1, R314.2, U303.2, U303.1, R329.1, D303.1, D307.1 | [ ] | — |
-| U303D | TLV1824 comparator 4: unused (inputs 2.49 V apart, DS) | — | 11 | IN4+ | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8 | [ ] | — |
-|  |  |  | 10 | IN4− | `PGND` | global net (see net index) | [ ] | — |
-|  |  |  | 13 | OUT4 | `PGND` | global net (see net index) | [ ] | — |
+| U303D | TLV1824 comparator 4: short-circuit trip (CR-27, Rev. 0.8; was unused) | — | 11 | IN4+ | `LIM_RC` | R330.2, R331.2, C320.1 | [ ] | — |
+|  |  |  | 10 | IN4− | `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8 | [ ] | — |
+|  |  |  | 13 | OUT4 | `LIM_TRIP_N` | D311.1, D312.1 | [ ] | — |
+| R330 | Resistor (short-circuit filter, discharge) | 10 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_PT` | U103.6, U103.8, U203.6 (R sheet), U203.8 (R sheet) | [ ] | — |
+|  |  |  | 2 | 2 | `LIM_RC` | R331.2, C320.1, U303.11 | [ ] | — |
+| R331 | Resistor (short-circuit filter, pull-up) | 220 kΩ 1 %, 0.125 W | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 | `LIM_RC` | R330.2, C320.1, U303.11 | [ ] | — |
+| C320 | Film capacitor (short-circuit filter, τ ≈ 21 ms) | 2.2 µF ±5 % PET film, 50 V | 1 | 1 | `LIM_RC` | R330.2, R331.2, U303.11 | [ ] | — |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
+| D311 | Diode (short trip → L DC latch) | 1N4148, SOD-723: 80 V, 100 mA | 1 | K | `LIM_TRIP_N` | D312.1, U303.13 | [ ] | — |
+|  |  |  | 2 | A | `DCF_L_N` | U302.2, U302.1, U305.5, R321.2 | [ ] | — |
+| D312 | Diode (short trip → R DC latch) | 1N4148, SOD-723: 80 V, 100 mA | 1 | K | `LIM_TRIP_N` | D311.1, U303.13 | [ ] | — |
+|  |  |  | 2 | A | `DCF_R_N` | U305.8, R322.2, U302.14, U302.13 | [ ] | — |
 | U303 supply | TLV1824 supply pins | +12 V | 3 | V+ | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 12 | V− | `PGND` | global net (see net index) | [ ] | — |
 | C308 | Capacitor (U303 decoupling) | 100 nF X7R, 50 V | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
@@ -371,10 +426,10 @@ Shared by both channels; all parts on the L sheet. Inputs: `RAILS_OK` (block 3),
 | U305A | CD4093B (SOIC-14) gate A: arming | TI CD4093B, quad NAND Schmitt | 1 | A (a) | `ARM_RC` | R315.2, C311.1, D301.2 | [ ] | — |
 |  |  |  | 2 | B | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 3 | J | `LATCH_RST` | U307.4, U307.10, Q301.1 | [ ] | — |
-| U305B | CD4093B gate B: invert DCF_L_N | — | 5 | C (a) | `DCF_L_N` | R321.2, U302.1, U302.2 | [ ] | — |
+| U305B | CD4093B gate B: invert DCF_L_N | — | 5 | C (a) | `DCF_L_N` | R321.2, U302.1, U302.2, D311.2 | [ ] | — |
 |  |  |  | 6 | D | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | K | `SET_L` | U307.6 | [ ] | — |
-| U305C | CD4093B gate C: invert DCF_R_N | — | 8 | E (a) | `DCF_R_N` | R322.2, U302.13, U302.14 (R sheet) | [ ] | — |
+| U305C | CD4093B gate C: invert DCF_R_N | — | 8 | E (a) | `DCF_R_N` | R322.2, U302.13, U302.14 (R sheet), D312.2 | [ ] | — |
 |  |  |  | 9 | F | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 10 | L | `SET_R` | U307.8 | [ ] | — |
 | U305D | CD4093B gate D: power-on timer | — | 12 | G (a) | `T3_RC` | R316.2, C312.1, D302.2, R317.1 | [ ] | — |
@@ -454,9 +509,9 @@ Shared by both channels; all parts on the L sheet. Inputs: `RAILS_OK` (block 3),
 | D310 | Diode (holds the relay off-delay node low while connected) | 1N4148, SOD-723: 80 V, 100 mA | 1 | K | `CONN_N` | U305.11, U306.1 | [ ] | — |
 |  |  |  | 2 | A | `Y_RC` | U306.5, R320.2, C314.1 | [ ] | — |
 | R321 | Resistor (DCF_L_N pull-up) | 100 kΩ 1 %, 0.125 W | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `DCF_L_N` | U305.5, U302.1, U302.2 | [ ] | — |
+|  |  |  | 2 | 2 | `DCF_L_N` | U305.5, U302.1, U302.2, D311.2 | [ ] | — |
 | R322 | Resistor (DCF_R_N pull-up) | 100 kΩ 1 %, 0.125 W | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `DCF_R_N` | U305.8, U302.13, U302.14 (R sheet) | [ ] | — |
+|  |  |  | 2 | 2 | `DCF_R_N` | U305.8, U302.13, U302.14 (R sheet), D312.2 | [ ] | — |
 | C315 | Capacitor (U305 decoupling) | 100 nF X7R, 50 V | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | — |
 | C316 | Capacitor (U306 decoupling) | 100 nF X7R, 50 V | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
@@ -488,9 +543,9 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R127 / R227 | Resistor (Rf), metal film | 1 kΩ 1 %, ≥ 0.6 W | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, C107.1, R129.1 | [x] | [ ] |
+| R127 / R227 | Resistor (Rf), metal film | 1 kΩ 1 %, ≥ 0.6 W | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `FB_x` | Q102B.5, C107.2, R128.1, R131.2 | [x] | [ ] |
-| C107 / C207 | Capacitor C0G (Clead, across R127) | 3.3 pF C0G, 100 V | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, R129.1 | [x] | [ ] |
+| C107 / C207 | Capacitor C0G (Clead, across R127) | 3.3 pF C0G, 100 V | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `FB_x` | Q102B.5, R127.2, R128.1, R131.2 | [x] | [ ] |
 | R128 / R228 | Resistor (Ri) | 52.3 Ω 1 % (E96), 0.25 W | 1 | 1 | `FB_x` | Q102B.5, R127.2, C107.2, R131.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [x] | [ ] |
@@ -499,7 +554,7 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R129 / R229 | Resistor (input low-pass) | 2.2 MΩ 1 %, 0.25 W | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1 | [x] | [ ] |
+| R129 / R229 | Resistor (input low-pass) | 2.2 MΩ 1 %, 0.25 W | 1 | 1 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SRV_P_x` | C108.1, U301.3 | [x] | [ ] |
 | C108 / C208 | Capacitor (input low-pass) | 100 nF film (PET/PP) ±10 %, 50 V, low leakage (REQ-05, REQ-08) | 1 | 1 | `SRV_P_x` | R129.2, U301.3 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [x] | [ ] |
@@ -530,11 +585,11 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 
 | Net | Pins |
 | --- | --- |
-| `+VPA` | R101.1, Q109.2, Q111.2, R306.1 |
+| `+VPA` | R101.1, Q109.2, Q111.2, R306.1, R141.1 |
 | `+VPA_F_L` | R101.2, C101.1, D101.2, R107.1, R113.1 |
 | `SGND` | C101.2, C102.1, R103.2, C103.2, R105.2, R106.1, R114.2, R128.2, C108.2, R130.2, C301.2, C302.2, C303.1, C304.1 |
 | `-VPA_F_L` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2 |
-| `-VPA` | R102.2, Q110.2, Q112.2, R310.2 |
+| `-VPA` | R102.2, Q110.2, Q112.2, R310.2, R144.2 |
 | `PA_IN_L` | R103.1, R104.1 |
 | `LTP_B_L` | R104.2, C103.1, Q102A.2 |
 | `DSU_L` | D101.1, D102.2 |
@@ -554,10 +609,10 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 | `MIR_E2_L` | Q103B.4, R111.1 |
 | `VAS_E_L` | Q104.1, R112.1 |
 | `VAS_C_L` | Q104.3, Q105.1 |
-| `VAS_OUT_L` | Q105.3, R115.2, U101.3, RV102.2, RV102.3, Q110.3 |
+| `VAS_OUT_L` | Q105.3, R115.2, U101.3, RV102.2, RV102.3, Q110.3, D115.1 |
 | `CCS_E_L` | R113.2, Q106.1 |
 | `CCS_C_L` | Q106.3, Q107.1 |
-| `BIAS_TOP_L` | Q107.3, Q108.2, R116.1, Q109.3 |
+| `BIAS_TOP_L` | Q107.3, Q108.2, R116.1, Q109.3, D114.2 |
 | `TPC_J_L` | C104.2, R114.1, C105.1 |
 | `TPC_Z_L` | C105.2, R115.1 |
 | `BIAS_MID_L` | Q108.1, RV101.2, RV101.3, U101.1, R118.1 |
@@ -569,11 +624,11 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 | `DRV_LO_L` | Q110.1, R120.2, R122.1 |
 | `GATE_HI_L` | R121.2, Q111.1 |
 | `GATE_LO_L` | R122.2, Q112.1 |
-| `SRC_HI_L` | Q111.3, R123.1 |
-| `SRC_LO_L` | Q112.3, R124.1 |
-| `OUT_L` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1 |
+| `SRC_HI_L` | Q111.3, R123.1, R139.1 |
+| `SRC_LO_L` | Q112.3, R124.1, R142.1 |
+| `OUT_L` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2 |
 | `ZOB_L` | R125.2, C106.1 |
-| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, U308.3, R326.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.12, U303.10, U303.13, C308.2, R328.2, C318.2, C319.2, U305.7, U306.7, U307.5, U307.3, U307.9, U307.11, U307.7, Q301.2, C311.2, C312.2, C313.2, C315.2, C316.2, C317.2, Q302.2, Q303.2, R323.2, Q304.2, R324.2 |
+| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, U308.3, R326.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.12, C308.2, R328.2, C318.2, C319.2, U305.7, U306.7, U307.5, U307.3, U307.9, U307.11, U307.7, Q301.2, C311.2, C312.2, C313.2, C315.2, C316.2, C317.2, Q302.2, Q303.2, R323.2, Q304.2, R324.2, U103.5, U103.7, C320.2 |
 | `SPK_PRE_L` | L101.2, R126.2, Q113.5–8, JP101.1, R136.1 |
 | `SW_S_L` | Q113.1–3, Q114.1–3, U102.3, R132.2 |
 | `SW_G_L` | Q113.4, Q114.4, U102.4, R132.1 |
@@ -584,18 +639,27 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 | `SW_LED_K_L` | U102.2, Q115.3 |
 | `K_COIL_L` | K101.8, D107.2, Q116.3 |
 | `DCD_X_L` | R136.2, R137.2, R138.1, C110.1, U302.4, U302.7 |
-| `DCF_L_N` | U302.2, U302.1, R321.2, U305.5 |
+| `DCF_L_N` | U302.2, U302.1, R321.2, U305.5, D311.2 |
 | `SRV_P_L` | R129.2, C108.1, U301.3 |
 | `SRV_N_L` | R130.1, C109.2, U301.2 |
 | `SRV_OUT_L` | C109.1, R131.1, U301.1 |
 | `+17V` | U301.8, C301.1, C302.1 |
 | `-17V` | U301.4, C303.2, C304.2 |
-| `+12V` | R133.1, K101.1, D107.1, R304.1, U302.3, C305.1, R305.1, R314.1, U303.3, C308.1, R327.1, C319.1, U305.2, U305.6, U305.9, U305.13, U305.14, U306.2, U306.6, U306.9, U306.13, U306.14, U307.14, R315.1, D301.1, R316.1, D302.1, R318.1, R320.1, C314.2, R321.1, R322.1, C315.1, C316.1, C317.1 |
+| `+12V` | R133.1, K101.1, D107.1, R304.1, U302.3, C305.1, R305.1, R314.1, U303.3, C308.1, R327.1, C319.1, U305.2, U305.6, U305.9, U305.13, U305.14, U306.2, U306.6, U306.9, U306.13, U306.14, U307.14, R315.1, D301.1, R316.1, D302.1, R318.1, R320.1, C314.2, R321.1, R322.1, C315.1, C316.1, C317.1, R331.1 |
 | `VREF_DCD` | R304.2, U308.1, R325.1, C306.1, R137.1, R301.1 (and R237.1 on the R sheet) |
 | `VREF_DCD_FB` | U308.2, R325.2, R326.1 |
 | `DCD_HI` | R301.2, R302.1, U302.5, U302.9 |
 | `DCD_LO` | R302.2, R303.1, U302.6, U302.10 |
-| `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 |
+| `VREF_RM` | U304.1, U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.10 |
+| `LIM_B_HI_L` | Q117.2, R139.2, R140.1, R141.2, C111.1, C112.2 |
+| `LIM_C_HI_L` | Q117.3, C112.1, R145.2, U103.2 |
+| `LIM_D_HI_L` | D114.1, R145.1, U103.1 |
+| `LIM_B_LO_L` | Q118.2, R142.2, R143.1, R144.1, C113.1, C114.2 |
+| `LIM_C_LO_L` | Q118.3, C114.1, R146.1, U103.3 |
+| `LIM_D_LO_L` | R146.2, D115.2, U103.4 |
+| `LIM_PT` | U103.6, U103.8, R330.1, U203.6, U203.8 (R sheet) |
+| `LIM_RC` | R330.2, R331.2, C320.1, U303.11 |
+| `LIM_TRIP_N` | D311.1, D312.1, U303.13 |
 | `VPA_P_SNS` | R306.2, R307.1, R308.2, C309.1, U303.5 |
 | `VPA_N_SNS` | R309.2, R310.1, C310.1, U303.6 |
 | `VREF_M` | R311.2, R312.1, R313.2, U303.7 |
@@ -604,7 +668,7 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 | `ARM_RC` | U305.1, R315.2, C311.1, D301.2 |
 | `LATCH_RST` | U305.3, U307.4, U307.10, Q301.1 |
 | `SET_L` | U305.4, U307.6 |
-| `DCF_R_N` | U305.8, R322.2, U302.13, U302.14 (R sheet) |
+| `DCF_R_N` | U305.8, R322.2, U302.13, U302.14 (R sheet), D312.2 |
 | `SET_R` | U305.10, U307.8 |
 | `T3_RC` | U305.12, R316.2, C312.1, D302.2, R317.1 |
 | `CONN_N` | U305.11, U306.1, D310.1 |

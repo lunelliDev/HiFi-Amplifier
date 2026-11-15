@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.555
 
-Nov 12, 2026 · @Cristian Camilo Osorio Mesa
+Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.553 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.553 | Every derivation behind the requirements and specifications |
-| Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 and Power Tree Rev. 0.2 | Supply currents of the confirmed stages; supply networks, sources and boards |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.555 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.555 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.555 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.3 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.555 (Nov 13–14, 2026):** CR-25 speaker protection, short drop-outs: HW-PROT-003 now states that after a rail drop-out shorter than ≈ 50 ms the power-on delay may be shorter than HW-PROT-001's, down to ≈ 30 ms. The power-on timer is not emptied at once when a rail drops out, so a short drop-out leaves part of its charge; accepted because the MOSFET switch still breaks and makes the current (HW-PROT-005), the rails are back above the connect threshold and the DC detection stays armed; the effect is an audio gap of ≈ 30 ms to 3 s (Hardware Design Calculations Rev. 0.5.555 §13.6). The same holds for a +12 V drop-out, which the hardware treats like a rail drop-out since Hardware Specifications Rev. 0.5.554. **+12 V line (Nov 14, 2026):** HW-PSU-014 restated as 12 V ± 5 % (including ripple, load regulation, temperature and load steps) and ≥ 150 mA (was ≥ 100 mA, no tolerance). The clause "stays on while ±V\_PA is switched off" is removed: the same supply may switch both lines, and the protection disconnects the speakers safely whatever the order in which +12 V and the rails rise and fall (Hardware Specifications Rev. 0.5.555 §8.2). The worst-case load is ≈ 106 mA, above the old ≥ 100 mA (Hardware Design Calculations Rev. 0.5.555 §13.4; Power Budget Rev. 0.3, PB-2 closed). **Output short circuit (CR-27, Nov 14, 2026):** new **HW-PROT-008**: a short at the speaker terminals, at any drive level and of any duration, causes no damage; every output MOSFET stays within its safe operating area, and the speakers are disconnected within ≤ 100 ms of continuous current limiting, latched until a power cycle like a DC fault; the limit never acts on rated program, nor up to clipping into 4 Ω, 3.2 Ω or 4 Ω at ±45°. Met by a V-I (SOA) current limiter per output MOSFET and an optocoupler-based latched disconnect (Hardware Specifications Rev. 0.5.555 §8.1, §8.2; Hardware Design Calculations Rev. 0.5.555 §13.9). Without it, a simulated short drove ≈ 52 A and ≈ 270 W average into each MOSFET. New CR-27 rows in the change-request table and §5; removed from the §4.13 list of items still under review. (Rev. 0.5.554 changed only the Specifications and Calculations.) The firmware documents are unchanged (a latched short reads as a DC fault on both status lines).
 
 **Rev. 0.5.553 (Nov 12, 2026):** CR-25 status lines (block 5): the three read-only lines to the MCU are named **SPK\_OFF**, **SPK\_FAULT\_L** and **SPK\_FAULT\_R** (were SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R) and all read **high** for "disconnected" or "fault", so a broken line or an unpowered protection reads as a problem, never as "connected, no fault" (Hardware Specifications Rev. 0.5.553 §8.2). Traceability §5 (CR-25 row) updated. No requirement text changes. The firmware documents are unchanged (the three status inputs remain a pending follow-up).
 
@@ -98,6 +100,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-24 | Complete the Stage 4 design from simulation round 3: compensation and input-pair degeneration, input filter, input and feedback network, driver resistor, bias network and its set-up, output networks, servo op-amp; restate REQ-05 and the REQ-06 test condition | REQ-05, REQ-06, REQ-07, REQ-08, REQ-11, HW-PA-004, HW-PA-005, HW-DIST-001 … 005, HW-THM-006, DEC-25, DEC-27, RISK-06 |
 | CR-25 | Stage 4 speaker protection: power-on delay, DC detection, rail monitoring, hybrid relay + MOSFET switch, status to the MCU | HW-PROT-001 … 007, HW-PSU-014, HW-PSU-021, DEC-26 |
 | CR-26 | Board partition: power supply on its own PCB; every other circuit on one two-layer main PCB; Bluetooth RF section deferred (the part may change) | DEC-30, DEC-11, HW-PCB-001 … 006 |
+| CR-27 | Stage 4 output short-circuit protection: SOA current limiter per output MOSFET and a latched disconnect | HW-PROT-008, DEC-26 |
 
 ## 1. Product definition and intended use
 
@@ -325,7 +328,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-PSU-011 | Keep ±17 V noise ≤ 10 µV RMS, 10 Hz–100 kHz | PROP (CR-19) | M |
 | HW-PSU-012 | Produce no switching component below 20 kHz at any load | NEW | M |
 | HW-PSU-013 | Supply the front-end op-amps from ±17 V ± 2 % low-noise rails, the highest practical value below the ±18 V op-amp rating (HW-OPA-002) | NEW (CR-19) | M |
-| HW-PSU-014 | Provide a 12 V auxiliary line (≥ 100 mA) for the speaker-protection relays and detector that stays on while ±V\_PA is switched off | NEW (CR-25) | M |
+| HW-PSU-014 | Provide a +12 V line for the speaker protection: **12 V ± 5 %** (11.4–12.6 V) including ripple, load regulation, temperature and load steps between 5 mA and full load; **≥ 150 mA**. It may rise and fall together with ±V\_PA, in any order | NEW (CR-25) | M |
 | HW-PSU-020 | Regulate the power-amp rails at a fixed voltage chosen from the 4 Ω swing measurement; no tracking rails | PROP | A, M |
 | HW-PSU-021 | Hold the ±V\_PA set point at 28 V ± 0.5 V, so the speaker protection's connect threshold (HW-PROT-001: 26.5–27.5 V) is always reached. Follow-up for the power-supply stage: consider 28.2 V ± 0.3 V for more margin (Rev. 0.5.551) | NEW (CR-25); MOD Rev. 0.5.551 | M |
 
@@ -407,17 +410,18 @@ The protection layer carried from earlier revisions (µPC1237 speaker protector 
 - **Power-supply stage:** mains fuse, surge suppression, EMI filter (with X-capacitor discharge and earth-leakage limits), inrush limiting with its bypass relay, and the converters' own protections are designed with the power supply (Hardware Specifications §9.5).
 - **Rule kept:** no damage-preventing protection may depend on the firmware (Firmware Requirements FW-SCOPE-004).
 
-**Stage 4 protections (CR-25).** Each stage's design includes its own protections; the whole set is reviewed again in the protection redesign (DEC-26). Stage 4's speaker protection is specified below. Still under review for Stage 4: output over-current and short circuit, MOSFET gate clamp, rail fuses, confirmation of the thermal cut-off, bias fail-safe and output body diodes, idle-current measurement point, servo input over-voltage, and ESD/RF protection of the speaker terminals.
+**Stage 4 protections (CR-25).** Each stage's design includes its own protections; the whole set is reviewed again in the protection redesign (DEC-26). Stage 4's speaker protection is specified below. Still under review for Stage 4: MOSFET gate clamp, rail fuses, confirmation of the thermal cut-off, bias fail-safe and output body diodes, idle-current measurement point, servo input over-voltage, and ESD/RF protection of the speaker terminals.
 
 | ID | Requirement | Status | Verify |
 | --- | --- | --- | --- |
 | HW-PROT-001 | Connect the speakers only after a delay of 3 s nominal (1.5–5.5 s) once both ±V\_PA have reached ≥ 26.5 V in magnitude (nominal threshold 27 V), and never while an output carries DC above the HW-PROT-002 limit | NEW (CR-25); MOD Rev. 0.5.551 (was ≥ 27 V), Rev. 0.5.552 (delay tolerance) | T, M |
 | HW-PROT-002 | Disconnect the speakers of both channels when either channel's output carries a DC component above ±1.5 V: within ≤ 25 ms for a ±28 V fault; never on rated program down to 20 Hz at full swing | NEW (CR-25); MOD Rev. 0.5.55 (was ≤ 20 ms) | A, T |
-| HW-PROT-003 | Disconnect the speakers when either ±V\_PA falls below 24 V in magnitude (mains loss, thermal cut-off, converter fault, loss of one rail), and reconnect automatically through HW-PROT-001 when both are back at ≥ 26.5 V (nominal 27 V) | NEW (CR-25); MOD Rev. 0.5.551 | T |
+| HW-PROT-003 | Disconnect the speakers when either ±V\_PA falls below 24 V in magnitude (mains loss, thermal cut-off, converter fault, loss of one rail), and reconnect automatically through HW-PROT-001 when both are back at ≥ 26.5 V (nominal 27 V). After a drop-out shorter than ≈ 50 ms the delay may be shorter than HW-PROT-001's, down to ≈ 30 ms (accepted: the switching order of HW-PROT-005 still holds) | NEW (CR-25); MOD Rev. 0.5.551, Rev. 0.5.555 | T |
 | HW-PROT-004 | Latch a DC-fault disconnection (HW-PROT-002) until a full power cycle, reset by hardware only | NEW (CR-25) | T |
 | HW-PROT-005 | Isolate the speaker terminals galvanically when disconnected, and interrupt a 28 V / 3.5 A DC fault current without contact arcing | NEW (CR-25) | I, T |
 | HW-PROT-006 | Leave the speakers disconnected whenever the protection circuit is unpowered (normally open switching) | NEW (CR-25) | T |
 | HW-PROT-007 | Report to the MCU, read-only: speakers connected, and a latched DC fault per channel; no protection function depends on the MCU (FW-SCOPE-004) | NEW (CR-25) | T |
+| HW-PROT-008 | Survive a short circuit at the speaker terminals at any drive level and for any duration without damage: keep every output MOSFET within its safe operating area, and disconnect the speakers within ≤ 100 ms of continuous current limiting, latched until a power cycle (as HW-PROT-004). The limit shall not act on rated program, nor up to clipping into 4 Ω, 3.2 Ω or 4 Ω at ±45° | NEW (CR-27) | A, T |
 
 ## 5. Hardware/firmware traceability matrix
 
@@ -451,6 +455,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-24 | REQ-05, REQ-06, REQ-07, REQ-08, REQ-11, HW-PA-004, HW-PA-005, HW-DIST-001 … 005, HW-THM-006 | — | — | Stage 4 simulation, round 3 (A); bench experiment 3 (M, T) |
 | CR-25 | HW-PROT-001 … 007, HW-PSU-014, HW-PSU-021 | Pending: three read-only status inputs (SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R; high = disconnected / fault, Rev. 0.5.553) and their display messages; the firmware documents are updated in a later issue | Pending (new interface) | Stage 4 protection simulation (A); bench: power-up, DC fault, rail loss, thermal trip (T) |
 | CR-26 | HW-PCB-001 … 006 (DEC-30) | Pending: the Bluetooth driver and its interface follow the part chosen under DEC-11 | IF-01, IF-04, IF-10 (Bluetooth; pending DEC-11) | Layout inspection (I) |
+| CR-27 | HW-PROT-008 | — (a latched short reads as a DC fault on both status lines; no new firmware input) | — | Limiter and disconnect simulation (A); bench: output short at 20 Hz and 1 kHz, trip time, square wave into the limit (T) |
 
 ## 6. Decisions, risks and first experiments
 
@@ -485,7 +490,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-23 | Service button | Open — none; console only | Panel |
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
 | DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5). Rev. 0.5.5 (CR-24): the part is the TLA431 (industrial grade, stable with any capacitive load), with the BD139 on the MOSFET body and a warm trim. Spec Rev. 0.5.52: Rb is a 10 kΩ 25-turn coarse trimmer in series with 3.3 kΩ instead of a select-on-test resistor | — |
-| DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. **Stage 4 speaker protection resolved (CR-25):** discrete detector, hybrid relay + MOSFET switch, HW-PROT-001 … 007. Remaining Stage 4 items under review (§4.13). The UPC1237 alternative was not chosen (no SPICE model, transformer-AC sensing ill-suited to the SMPS) | Stage 4 output, Zone D, PSU |
+| DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. **Stage 4 speaker protection resolved (CR-25):** discrete detector, hybrid relay + MOSFET switch, HW-PROT-001 … 007. **Output short circuit resolved (CR-27):** HW-PROT-008. Remaining Stage 4 items under review (§4.13). The UPC1237 alternative was not chosen (no SPICE model, transformer-AC sensing ill-suited to the SMPS) | Stage 4 output, Zone D, PSU |
 | DEC-27 | Stage 4 input-pair emitter degeneration R\_E and compensation | **Resolved (CR-24):** R\_E = 100 Ω with two-pole compensation (100 pF + 100 pF, RTP 2.2 kΩ, Rz 330 Ω). Round 3: no Miller setting meets HW-DIST-002 at 20 kHz (and R\_E 220 Ω with Miller fails SMPTE IMD); the chosen design gives 0.0032 % at 20 kHz, 59.7° of phase margin, 27 dB of gain margin and +43 V/µs with the input filter bypassed (Spec §8) | — |
 | DEC-28 | Stage 4 driver pair: TTC004B/TTA004B or MJE15032/MJE15033 | **Resolved (CR-23):** TTC004B/TTA004B. In simulation the MJE pair's ≈ 90 pF base–collector capacitance slows the rising edge (21 against 32 V/µs), overshoots 18 % on a square wave and gives the smallest stability margins (Spec §8) | — |
 | DEC-29 | Stage 4 DC handling: DC servo or coupling capacitors | **Resolved (CR-23):** ESP non-inverting DC servo. Coupling capacitors gave 7–163 mV of output offset in every simulated variant (REQ-08: ±5 mV); with the servo the offset is the servo op-amp's own Vos. The Rev. 2.0 servo is positive feedback at DC (polarity error) and is not used (Spec §8) | — |

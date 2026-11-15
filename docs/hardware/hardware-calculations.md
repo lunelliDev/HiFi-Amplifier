@@ -1,23 +1,25 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.554
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.555
 
-Nov 13, 2026 · @Cristian Camilo Osorio Mesa
+Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.553* (what) and *Hardware Specifications Rev. 0.5.554* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.555* (what) and *Hardware Specifications Rev. 0.5.555* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.555:** §13.6: new "Short drop-outs" paragraph: how much of the power-on delay remains after a rail or +12 V drop-out of a given length (HW-PROT-003 restated in Hardware Requirements Rev. 0.5.555). §13.1, §13.8: the false DC-fault latch after a deep +12 V dip is accepted as a known limitation (was a follow-up). New §13.9 (Nov 14, 2026): the output current limiter (V-I, set v1, 220 pF collector–base fix) and the latched short-circuit disconnect (LTV-827S, 1 kΩ LED shunts, 10 kΩ / 220 kΩ / 2.2 µF, U303 comparator 4), HW-PROT-008, CR-27; §14.7 item 5 updated; DS list: Lite-On LTV-8X7. §13.4: worst-case +12 V load ≈ 106 mA (12.6 V, coil resistance −10 %), against HW-PSU-014 restated as ≥ 150 mA (Nov 14, 2026). §13.2, §13.5, §13.8: the +12 V tolerance of 12 V ± 5 % is now a requirement (HW-PSU-014, REQ); it was an Assumption.
 
 **Changes in Rev. 0.5.554:** §13.1: the DC detector's offset and threshold ladder are fed from a 7.49 V TLA431B reference (`VREF_DCD`) instead of +12 V filtered by 47 ms (`+12V_DET`), which let a sustained +12 V step of ≈ 0.7–0.8 V, or the slow +12 V fall at every power-off, latch a false DC fault (the thresholds followed +12 V within 47 ms, the node only within 0.381 s). New R137, R138, ladder and reference values; trip points 1.40 … 1.60 V worst case (was 1.33 … 1.68 V), ±28 V fault trip ≤ 23.5 ms (was 24.7 ms), 20 Hz half-wave margin 36 % worst case (was 32 %); immune to +12 V changes down to 8.9 V; block 2 now draws ≈ 2.5 mA. §13.3: detection plus switching ≤ 25 ms. §13.4: detector line updated (≈ 4.5 mA, still ≈ 5 mA). New §13.8 and §13.2: a +12 V watch on a third comparator of U303 (now a TLV1824 quad), output into `RAILS_OK`, disconnects the speakers in order at 10.23 … 10.56 V and reconnects at 10.71 … 11.05 V; new 220 µF hold-up capacitor C319 gives 3.2 ms to switch the MOSFETs off before the relay can drop out; rail-monitor disconnect points now 23.29 … 24.69 V. §13.6: Q301 moved from the power-on timer to the `EN_SW` timer, so arming and the power-on delay overlap: connection 1.74 … 5.40 s after the rails are OK in every power-up order (was up to 10.4 s after +12 V when the rails came up before arming ended); the CD4013B clamp-current figure corrected (4 … 7 mA). Hardware Requirements unchanged (Rev. 0.5.553).
 
@@ -579,7 +581,7 @@ R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (
 
 **Power-up (requirement on block 4).** When +12 V comes up, the reference settles within ≈ 1 ms (R304 · C306 = 0.18 ms) while C110 starts at 0 V, so the node rises as x\_0 · (1 − e^(−t/τ)); it is below `DCD_LO` (a "negative DC" indication) until t = −τ · ln(1 − 5.096 / 5.345) = **1.17 s** (1.23 s with τ +5 %; unchanged by Rev. 0.5.554). The TLV1824's power-on reset only covers the first ≈ 200 µs (DS). **Block 4 must therefore not arm the DC-fault latch until the node has settled, ≥ 1.23 s after +12 V is up** (Rev. 0.5.552: block 4 arms after 1.9–5.3 s, §13.6; Rev. 0.5.55 asked ≥ 2 s as a margin). This hides no real fault: the speakers connect only 3 s after both rails reach 27 V (HW-PROT-001), and once armed the detector trips a ±28 V fault in ≤ 25 ms.
 
-**+12 V disturbances.** Rev. 0.5.55 fed R137 and the ladder from `+12V_DET`, +12 V filtered by 1 kΩ and 47 µF (τ = 47 ms). The thresholds then followed a +12 V change within ≈ 47 ms, but the node followed it only through C110 (0.381 s): a step of ΔV moved the thresholds and the node apart by up to ≈ 0.31 · ΔV for ≈ 0.12 s, so a sustained step of ≈ 0.7–0.8 V (≈ 6 %) latched a false DC fault, and a slow +12 V fall at every power-off did the same. **Rev. 0.5.554** feeds both from the reference: a change on +12 V changes the TLA431's current, which moves V\_R by only |Z\_KA| · (1 + R325 / R326) / R304 = 0.5 Ω × 3.0 / 1.8 kΩ ≈ **0.8 mV per volt** (DS, |Z\_KA| ≤ 0.5 Ω); the comparator's own supply rejection is ≥ 100 dB (DS). A false trip would need a step of hundreds of volts: none occurs while +12 V stays ≥ 8.9 V. Below ≈ 8.9 V the reference drops out and follows +12 V, so the Rev. 0.5.55 mechanism returns: a dip that deep, or the end of a power-off, can still latch a false DC fault. The +12 V watch (§13.8) disconnects the speakers at 10.2 … 10.6 V, before that happens, so the speakers are already off; what remains is the latch: with the reference out of regulation V\_R ≈ 0.88 · V\_12 (R304 against the 13 kΩ load), and the thresholds fall below the node once +12 V < ≈ 8.2 V. At the end of a power-off this only shows on the status lines (`SPK_FAULT_x` high); after a dip into ≈ 3 … 8.2 V that recovers without resetting the arming timer (D301 resets it only below ≈ 2.5 … 5.5 V), the false fault stays latched until a power cycle. Follow-up, not designed.
+**+12 V disturbances.** Rev. 0.5.55 fed R137 and the ladder from `+12V_DET`, +12 V filtered by 1 kΩ and 47 µF (τ = 47 ms). The thresholds then followed a +12 V change within ≈ 47 ms, but the node followed it only through C110 (0.381 s): a step of ΔV moved the thresholds and the node apart by up to ≈ 0.31 · ΔV for ≈ 0.12 s, so a sustained step of ≈ 0.7–0.8 V (≈ 6 %) latched a false DC fault, and a slow +12 V fall at every power-off did the same. **Rev. 0.5.554** feeds both from the reference: a change on +12 V changes the TLA431's current, which moves V\_R by only |Z\_KA| · (1 + R325 / R326) / R304 = 0.5 Ω × 3.0 / 1.8 kΩ ≈ **0.8 mV per volt** (DS, |Z\_KA| ≤ 0.5 Ω); the comparator's own supply rejection is ≥ 100 dB (DS). A false trip would need a step of hundreds of volts: none occurs while +12 V stays ≥ 8.9 V. Below ≈ 8.9 V the reference drops out and follows +12 V, so the Rev. 0.5.55 mechanism returns: a dip that deep, or the end of a power-off, can still latch a false DC fault. The +12 V watch (§13.8) disconnects the speakers at 10.2 … 10.6 V, before that happens, so the speakers are already off; what remains is the latch: with the reference out of regulation V\_R ≈ 0.88 · V\_12 (R304 against the 13 kΩ load), and the thresholds fall below the node once +12 V < ≈ 8.2 V. At the end of a power-off this only shows on the status lines (`SPK_FAULT_x` high); after a dip into ≈ 3 … 8.2 V that recovers without resetting the arming timer (D301 resets it only below ≈ 2.5 … 5.5 V), the false fault stays latched until a power cycle. Accepted as a known limitation, not fixed (Rev. 0.5.555).
 
 **With +12 V off** (e.g. mains loss while an output still carries DC): the node reaches at most ≈ 28.5 × 0.1655 = 4.72 V (with `VREF_DCD` at 0 V); the TLV1824 inputs are diode-clamped and allow ≤ 10 mA (DS); through R136 the current is ≤ 28.5 V / 698 kΩ ≈ 41 µA.
 
@@ -597,7 +599,7 @@ R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (
 - Output and hysteresis: both open-drain outputs (and, since Rev. 0.5.554, the +12 V watch's, §13.8) are tied as `RAILS_OK`, pulled up by R314 = 47.5 kΩ to +12 V (high ≈ 9.9 V with the +12 V watch's R329 loading it, 10.2 V before; low ≤ 0.05 V), to block 4. R308 = 750 kΩ from `RAILS_OK` to `VPA_P_SNS` and R313 = 348 kΩ to `VREF_M` inject current while the output is high, which moves both thresholds down to ≈ 24 V. While the output is low the two resistors only load their nodes by a fixed amount, so the connect threshold is set precisely by the 0.1 % resistors and the reference. Tied outputs: a rail below its lower threshold pulls `RAILS_OK` low, which also removes the other comparator's hysteresis, so reconnection needs **both** rails above the connect threshold (HW-PROT-003).
 - Noise: C309, C310 = 10 nF on the two taps (τ = 0.22 ms and 0.12 ms) against switching noise on the rails; the 3 V hysteresis already prevents chatter.
 
-**Thresholds** (Rev. 0.5.554, with R329 of §13.8 on `RAILS_OK`; nominal: V\_REF = 2.4928 V; worst case: every corner of V\_REF 2.4615 … 2.524 V, all eight 0.1 % resistors, comparator offset ±4 mV (DS), output low 0 … 50 mV, +12 V ± 5 % (Assumption), R314 ± 1 %):
+**Thresholds** (Rev. 0.5.554, with R329 of §13.8 on `RAILS_OK`; nominal: V\_REF = 2.4928 V; worst case: every corner of V\_REF 2.4615 … 2.524 V, all eight 0.1 % resistors, comparator offset ±4 mV (DS), output low 0 … 50 mV, +12 V ± 5 % (REQ, HW-PSU-014), R314 ± 1 %):
 
 | Threshold | +V\_PA nominal | −V\_PA nominal | Worst case, both rails | Requirement |
 | --- | --- | --- | --- | --- |
@@ -625,7 +627,7 @@ R\_e, the voice coil's DC resistance, is taken as 0.8 × the nominal impedance (
 | Detector (comparators, references, dividers, latch, status gate pull-downs; Assumption; designed so far: block 2 ≈ 2.5 mA (≤ 2.9 mA, §13.1, Rev. 0.5.554), block 3 ≈ 1.7 mA (§13.2, with the +12 V watch), block 5 ≈ 0.24 mA (§13.7): ≈ 4.5 mA, ≤ 5.1 mA at 12.6 V) | ≈ 5 mA | 0.06 W |
 | **Total while connected** | **≈ 93 mA** | **≈ 1.1 W** |
 
-(Rev. 0.5.51 estimated 2 × 0.45 W coils and 2 × 10 mA LEDs: ≈ 100 mA, 1.2 W.) With the coil resistance at its −10 % tolerance (DS) each coil draws 37 mA and the total reaches ≈ 100 mA, the whole of HW-PSU-014's ≥ 100 mA (follow-up PB-2 in the Power Budget).
+(Rev. 0.5.51 estimated 2 × 0.45 W coils and 2 × 10 mA LEDs: ≈ 100 mA, 1.2 W.) **Worst case** (Rev. 0.5.555): +12 V at 12.6 V (top of HW-PSU-014's 12 V ± 5 %, REQ) and the coil resistance at its −10 % tolerance, 324 Ω (DS): coils 2 × 12.6 V / 324 Ω = 2 × 38.9 mA = 77.8 mA; LEDs 2 × 11.4 mA = 22.8 mA (§13.5); pull-downs 0.5 mA; detector ≤ 5.1 mA: **≈ 106 mA, 1.34 W**. That exceeded the ≥ 100 mA HW-PSU-014 asked for until Rev. 0.5.555; it now asks for **≥ 150 mA**, ≈ 40 % above the worst case, with room for protection items not designed yet (Power Budget PB-2, closed).
 
 While the speakers are disconnected the coils and LEDs are off and only the detector draws (≈ 5 mA, 0.06 W): it must stay powered to hold a latched DC fault (HW-PROT-004). With the product off nothing is drawn. For scale, the Class A idle dissipation is ≈ 50 W for both channels (§8.2).
 
@@ -642,7 +644,7 @@ Per channel: two CSD19531Q5A source to source (Q113, Q114), VOM1271 driver (U102
 | Speaker current, sine at the clipping limit into 4 Ω | 3.54 A RMS, 5.0 A peak | §14.8 |
 | DC fault current | 28.5 V / 3.2 Ω = **8.9 A**, unless the current limiter (protection item #4, pending) sets it lower | Assumption: voice-coil resistance R\_e ≈ 0.8 × 4 Ω |
 | Speaker inductance | ≤ 2 mH | Assumption: large woofer voice coil |
-| +12 V line | 12 V ± 5 % | Assumption (HW-PSU-014 gives no tolerance) |
+| +12 V line | 12 V ± 5 % | REQ (HW-PSU-014, Rev. 0.5.555; an Assumption before) |
 | Board temperature at the switch | ≤ 60 °C | Assumption: inside the case near Zone P; the switch dissipates almost nothing itself |
 
 **Gate drive.** The VOM1271's output is the gate–source voltage. At I\_F = 10 mA: V\_OC ≥ 7.8 V, 8.4 V typical at 25 °C (DS). It falls with temperature, ≈ 0.035–0.04 V/°C: ≈ 7.2 V typical at 60 °C, ≈ 6.2 V at 80 °C (DS-curve, Fig. 4). Taking the datasheet minimum 0.6 V below typical at every temperature: **≥ 6.6 V at 60 °C**, above the 6 V at which the MOSFET's R\_DS(on) is specified (≤ 7.8 mΩ, DS). At 80 °C the worst case (≈ 5.6 V) drops below that point, still well above the 3.3 V maximum threshold (DS) but with a higher on-resistance: keep U102 / U202 away from the heatsink edge, and measure V\_GS at the hottest case temperature on the bench. R132 loads the driver with 8.4 V / 10 MΩ = 0.84 µA against I\_SC ≥ 6 µA (DS), 14 %; the output voltage hardly changes down to a 1 MΩ load (DS-curve, Fig. 2).
@@ -707,6 +709,18 @@ CMOS logic on +12 V, shared by both channels (Spec §8.2): two CD4093B quad Schm
 
 **Fast switch-off.** On a latched DC fault (`OK_L` / `OK_R` low) or a rail loss (`RAILS_OK` low), the `EN_SW` timer node is discharged through R319 = 2.2 kΩ and a diode: τ ≈ (2.2 kΩ + ≈ 1 kΩ output) × 100 nF = 0.32 ms, below V\_N min (3.1 V) after ≈ **0.42 ms**, then two gate delays (< 1 µs): within the < 1 ms of §13.3. The power-on timer is discharged through R317 = 3.3 kΩ: τ ≈ 12–14 ms, below V\_N in 7.5 … 18.5 ms; `CONN_N` then rises and the `EN_RLY` off-delay starts, so the relay opens ≈ **27 … 71 ms** after `EN_SW` fell, always with no current through it.
 
+**Short drop-outs (HW-PROT-003; accepted, Rev. 0.5.555).** When `RAILS_OK` goes low (a rail or +12 V drop-out), the power-on timer is not reset at once: C312 discharges through R317 from its top level (≈ 10.5 V, set by D303 against the high `RAILS_OK`) toward the clamp level (≈ 0.7 V) with τ ≈ 12–14 ms, and when `RAILS_OK` returns it recharges through R316 from wherever it got to. The remaining delay is t = R316 · C312 · ln((V\_DD − V\_T3) / (V\_DD − V\_P)). Typical values (τ = 13 ms, V\_P 7.06 V, V\_N ≈ 4.6 V, R316 · C312 = 3.3 s):
+
+| Drop-out length | `T3_RC` when `RAILS_OK` returns | Relay | Speakers back after |
+| --- | --- | --- | --- |
+| < ≈ 12 ms (7.5 … 18.5 ms worst case) | above V\_N: `CONN` never dropped | stays closed | **32 … 92 ms** (the `EN_SW` on-delay only) |
+| 15 ms | ≈ 3.8 V | opens and closes again | ≈ 1.7 s |
+| 20 ms | ≈ 2.8 V | opens and closes again | ≈ 2.0 s |
+| 30 ms | ≈ 1.7 V | opens and closes again | ≈ 2.4 s |
+| ≥ 50 ms | ≈ 0.9 V | opens and closes again | ≈ 2.7 s (within 2 % of the full 2.73 s) |
+
+HW-PROT-003 is stated accordingly: after a drop-out shorter than ≈ 50 ms the delay may be shorter than HW-PROT-001's, down to ≈ 30 ms. Accepted because nothing is at risk: the MOSFET switch breaks and makes the current (the relay, if it moves at all, switches with no current: HW-PROT-005), `RAILS_OK` returns only once the rails are back above the connect threshold (and +12 V above 10.9 V), and the DC latches stay armed throughout. The effect is an audio gap of ≈ 30 ms to 3 s, possibly with a click. Making every drop-out run the full delay would need a fast discharge of C312 driven by an inverted `RAILS_OK` (no spare gate; R317 cannot be made much smaller because the comparator and CD4013B outputs sink it).
+
 **Clamp currents.** When `RAILS_OK` goes low it absorbs both discharges at once: (11.4 − 0.6) V / 3.3 kΩ + (11.4 − 0.6) V / 2.2 kΩ ≈ 8.2 mA peak, inside the TLV1822's 10 mA output rating (DS). On a DC fault one CD4013B Q̄ output (`OK_L` or `OK_R`) absorbs both discharges, through D304 and D308: ≈ 10.2 V / (1.32 kΩ + R\_out) ≈ **4 … 7 mA** for an output resistance of 1 … 0.2 kΩ, for a few milliseconds, ≤ 10 mW in the output transistor against 100 mW (DS) (Rev. 0.5.552 said ≤ 5 mA, which holds only for the 1 kΩ case). While `RAILS_OK` is high (≈ 10.2 V), D303 and D307 stop `T3_RC` and `Z_RC` rising at ≈ 10.8 V; the highest switching threshold is 8.58 V, so no timer is affected, and the ≤ 3 µA they return into `RAILS_OK` moves the rail monitor's disconnect point by a few tens of millivolts.
 
 **Power-up and power-down.** C311, C312 and C313 start at 0 V, so the latches are reset, the speakers stay disconnected and `EN_SW` stays low while +12 V ramps; C314 is returned to +12 V, so its node starts high and `EN_RLY` cannot pulse. D301 and D302 discharge C311 and C312 into the collapsing +12 V, so a short power cycle re-arms and restarts the 3 s delay. While both latch inputs are high during arming (DC detector still settling, §13.1), the CD4013B drives Q and Q̄ high (DS function table): `FAULT_L` / `FAULT_R` may read high for up to ≈ 1.2 s after power-up; for that reason the status lines (block 5, §13.7) are driven from Q̄ (`OK_L` / `OK_R`), which reads "no fault" in that state, and Q is left unused. Q̄ high keeps the connection path free, but Q301 holds `EN_SW` off until arming ends anyway.
@@ -759,15 +773,70 @@ Three open-drain lines, each a 2N7002 on the L sheet with its source on `PGND`, 
 
 **Circuit (shared, L sheet; Spec §8.2).** U303 becomes a TLV1824 (quad; same family and datasheet as the TLV1822). Comparator 3: R327 = 53.6 kΩ from `+12V` and R328 = 16.2 kΩ to `PGND` make the tap `V12_SNS` (IN3+), compared with `VREF_RM` (IN3−, §13.2); its open-drain output joins `RAILS_OK`, so a low +12 V acts exactly like a low rail (block 4 clamps, ordered switch-off, no latch, reconnection through the power-on delay). R329 = 953 kΩ from `RAILS_OK` to `V12_SNS` gives hysteresis while the output is high; C318 = 10 nF on the tap (R\_th 12.3 kΩ, τ = 0.12 ms) filters noise. Comparator 4 is unused: IN4+ on `VREF_RM`, IN4− on `PGND` (the DS asks for ≥ 50 mV between the inputs of an unused channel, never tied together), OUT4 on `PGND` (DS: allowed for an unused open-drain output).
 
-**Thresholds.** Rising (output low, R329 to ≈ 0 V): V\_on = V\_REF · (1 + R327 / (R328 ∥ R329)) = **10.88 V**. Falling (output high, `RAILS_OK` ≈ 8.6 V at that +12 V): **10.40 V**, i.e. 0.49 V of hysteresis. Worst case, by the method of §13.2 (V\_REF 2.4615 … 2.524 V, 0.1 % resistors, R314 ± 1 %, comparator offset ±4 mV, output low 0 … 50 mV): rising **10.71 … 11.05 V**, below the 11.4 V low end of +12 V ± 5 % (Assumption, HW-PSU-014 states no tolerance yet), so a legitimate +12 V always connects; falling **10.23 … 10.56 V**, above 8.9 V, where the DC detector's reference stops regulating (§13.1). The −V\_PA and +V\_PA disconnect points move by ≈ +0.1 V because R329 loads `RAILS_OK` (§13.2 table).
+**Thresholds.** Rising (output low, R329 to ≈ 0 V): V\_on = V\_REF · (1 + R327 / (R328 ∥ R329)) = **10.88 V**. Falling (output high, `RAILS_OK` ≈ 8.6 V at that +12 V): **10.40 V**, i.e. 0.49 V of hysteresis. Worst case, by the method of §13.2 (V\_REF 2.4615 … 2.524 V, 0.1 % resistors, R314 ± 1 %, comparator offset ±4 mV, output low 0 … 50 mV): rising **10.71 … 11.05 V**, below the 11.4 V low end of +12 V ± 5 % (REQ, HW-PSU-014), so a legitimate +12 V always connects; falling **10.23 … 10.56 V**, above 8.9 V, where the DC detector's reference stops regulating (§13.1). The −V\_PA and +V\_PA disconnect points move by ≈ +0.1 V because R329 loads `RAILS_OK` (§13.2 table).
 
 **Hold-up.** The G2RL-2-DC12 must operate at ≤ 70 % of 12 V = 8.4 V (DS); a relay that is already closed holds at least down to its operate voltage, so it cannot open while +12 V > 8.4 V. The MOSFET switch must therefore be off before +12 V falls from the watch threshold to 8.4 V. Needed: the tap filter (≈ 0.12 ms), the comparator (0.42 µs, DS), the `EN_SW` node discharge (0.42 ms, §13.6) and the VOM1271 turn-off with the ≈ 6 nF gate load (target < 1 ms, a bench check, §13.5): **≈ 1.6 ms**. Available, with a local electrolytic C319 = 220 µF (−20 %: 176 µF) at the +12 V entry of Zone P and the full ≈ 0.1 A load (§13.4; the coils draw less as the voltage falls, so this is conservative): t = C · (10.23 − 8.4) V / 0.1 A = **3.2 ms**, twice the need. Without C319 the time would depend on the power-supply board and the cable. C319: ≤ 12.6 V on 25 V (50 %, D2); ripple current negligible.
 
 **Not covered.**
 - A short on +12 V itself: C319 discharges into the short, so the order is not guaranteed. With music the relay then breaks a small AC current (ordinary relay duty); only a DC fault at the same moment (a double fault) could make its contacts arc.
-- The false DC-fault latch when +12 V goes below ≈ 8.2 V (§13.1): the speakers are already disconnected by then; at the end of a power-off it only shows on the status lines, and after a dip into ≈ 3 … 8.2 V that recovers it stays latched until a power cycle. Follow-up.
+- The false DC-fault latch when +12 V goes below ≈ 8.2 V (§13.1): the speakers are already disconnected by then; at the end of a power-off it only shows on the status lines, and after a dip into ≈ 3 … 8.2 V that recovers it stays latched until a power cycle. Accepted as a known limitation, not fixed (Rev. 0.5.555).
 
 **Current.** Divider 12 V / 69.8 kΩ = 0.17 mA; R329 ≤ 8 µA; the two extra comparators ≈ 20 µA (DS): ≈ 0.2 mA more for block 3 (§13.4).
+
+### 13.9 Output current limiter and short-circuit disconnect (HW-PROT-008, CR-27; Rev. 0.5.555)
+
+Simulation: `simulations/stage4/run_limiter.py` (CR-24 design, bias trimmed to 450 mA at 28 V), `out/limiter/summary.json`; keys named below. The figures are design evidence, not measurements.
+
+**The fault.** A short at the speaker terminal with no limiter (1 kHz drive at clipping): 51.5 / 45.4 A peak, 655 W peak and **267 / 278 W average** per MOSFET (upper / lower); at 20 Hz 13.4 / 14.2 J per half-cycle; the off MOSFET's gate reached +26.4 V (IRFP9240) and −17.3 V (IRFP240) (SIM: `short_v2`, `short20_v1`, `short_vgs_v1`). The IRFP240 / IRFP9240 are rated 150 W at 25 °C case, −1.2 W/°C (DS).
+
+**Limiter (one per output MOSFET).** A small transistor with its emitter on the output; Ra from the MOSFET source and Rb to the output divide the source-resistor voltage, Rv from the own rail adds the voltage across the MOSFET; when V\_BE reaches ≈ 0.7 V it steals the driver's drive. Limit:
+
+I ≈ (0.7 V × (1/Ra + 1/Rb + 1/Rv) − V\_DS / Rv) × Ra / 0.33 Ω
+
+With Ra 3.3 kΩ, Rb 1.1 kΩ, Rv 82 kΩ (set "v1"): **I ≈ 8.6 A − 0.12 A/V × V\_DS**. Simulated (`curve` study, with the LED of layer 2): upper 6.666 / 5.031 / 3.395 A, lower 6.969 / 5.341 / 3.712 A at V\_DS = 14 / 28 / 42 V, 25 °C; ≈ 0.45 A lower at 50 °C (V\_BE −2 mV/K). The alternative set "v2" (Rb 1.27 kΩ, Rv 76.8 kΩ, ≈ 7.7 A − 0.13 A/V) gives less heat in a short but limits 3.2 Ω and 4 Ω ±45° loads at 50 °C; v1 was chosen with the ≤ 100 ms disconnect (Nov 14, 2026).
+
+| Load at the 1 % clipping point (20 V peak) | Margin to the v1 limit, 25 °C / 50 °C (load-line, upper device) | Output change, limiter on vs off (SIM `led_v1_ccb220p`) |
+| --- | --- | --- |
+| 8 Ω | +4.9 / +4.4 A | 0.06 mV |
+| 4 Ω | +2.4 / +1.9 A | 15.7 mV |
+| 3.2 Ω | +1.3 / +0.8 A | 141 mV |
+| 4 Ω +45° / −45° | +1.3 / +0.8 A | 4.8 / 3.2 mV |
+| 4 Ω ±60° (information) | +0.7 / +0.2 A | — |
+| Any load at the rated level | — | ≤ 0.2 mV |
+
+**Limit cycle and the 220 pF fix.** Without Ccb every limited short oscillated at 0.60–0.64 MHz (I\_D 2.2 ↔ 6.2 A) and a step into the limit peaked at 16–17 A (SIM: `stab_diag`, `stab_screen`). Mechanism: the limiter pulls the driver input 4.7 V below the driver emitter, the driver cuts off, the gate drains only through 220 Ω + 2.2 kΩ, the saturated limiter releases late and the 6.3 mA VAS current source refills `BIAS_TOP_x` at ≈ 30 V/µs; the cycle repeats. A collector–base capacitor (Miller) of **220 pF** makes the limiter a smooth integrator: limiter loop crossover ≈ 7 kHz, phase margin ≈ 92°, gain margin ≥ 13 dB (upper half; the lower half's small-signal figure is unreliable, its transient tests settle in ≈ 4 µs); step peak 6.9 A (7.6 A with the LED); limit curve unchanged (< 0.001 A); amplifier loop 59.61° / 26.01 dB at 8 Ω (59.66° / 26.95 dB without limiter) (SIM: `fixchk_*`, `fine20_ccb100p_ccb220p`). Rejected: larger Cb (worse), collector series resistor, snubber, base stopper; 100 pF disturbs clipping less but lets the step peak reach 9.5–11 A; 470 pF settles too slowly. Cost: at clip recovery the falling VAS output couples through Ccb and the lower limiter conducts ≈ 2 µs per cycle (≈ 3.6 mA).
+
+**In a short, final design** (v1 + 220 pF + LED; SIM `led_v1_ccb220p`):
+
+| Short | Peak I\_D upper / lower | Average power per MOSFET | Energy per half-cycle | V\_GS |
+| --- | --- | --- | --- | --- |
+| 1 kHz, clipping drive | 5.80 / 6.15 A | 67.8 / 71.9 W | 0.068 / 0.072 J | −4.98 … +6.93 V |
+| 20 Hz, clipping drive | 5.24 / 5.64 A | 68.5 / 72.5 W | 3.43 / 3.63 J | −4.91 … +6.92 V |
+| 20 Hz, drivers at 50 °C | 4.71 / 5.13 A | 62.0 / 66.3 W | 3.10 / 3.32 J | −4.85 … +6.68 V |
+
+**Why ≤ 100 ms.** Junction estimate for the lower MOSFET (72 W average, 147 W during its 25 ms half-cycles at 20 Hz), heatsink at 55 °C (§8): sustained, with the case warmed (0.5 K/W case to sink, transient Z\_th ≈ 0.5–0.6 K/W read by eye from DS Fig. 11): ≈ 155–165 °C, above the 150 °C maximum (DS). Within ≤ 100 ms the case stays near the heatsink: ≈ 125–140 °C. Hence the latched disconnect within ≤ 100 ms (HW-PROT-008).
+
+**Layer 2: detection.** The LED of an LTV-827S (DS) sits in series with each limiter collector (after the 1N4148W), shunted by 1 kΩ. LED current (SIM, without shunt; per channel, either LED):
+
+| Condition | LED current |
+| --- | --- |
+| Short, 1 kHz / 20 Hz | ≥ 2 mA during 97.5 … 99.6 % of the time; average 3.0–4.7 mA; settled 6.3 mA (upper) / 9.4 mA (lower); longest gap ≤ 0.12 ms |
+| Rated level, any load | ≤ 0.008 mA |
+| 1 % clipping, 1 kHz | ≤ 0.25 mA (3.2 Ω) |
+| 1 % clipping, 20 kHz, 4 Ω −45° (worst) | 0.71 mA peak, > 0.5 mA during 9.8 % of the time |
+
+With the 1 kΩ shunt the LED takes current only above ≈ 1 V: at 0.71 mA the shunt carries it all (0.71 V) and the LED, which needs ≈ 0.95 V for 0.1 mA (DS-curve, Fig. 4; ≈ 0.1 V less at 60 °C), passes nA; at 6.3 / 9.4 mA total the LED carries ≈ 5 / 8 mA (LED model of the simulation, 1.24 V at 10 mA). The shunt adds ≈ 1.2 mA to the collector current at 1.2 V: the simulated LED alone raised the limit by 8–10 mA; the shunt only adds to that order. CTR: ≥ 50 % at I\_F = 5 mA (DS), × ≈ 0.85 at 60 °C (DS-curve, Fig. 7), × ≈ 0.8 at 3 mA (Fig. 5): the phototransistor can sink ≥ 2.1 mA (upper) / ≥ 3.4 mA (lower), against 1.2 mA needed below.
+
+**Layer 2: filter and trip time.** R331 = 220 kΩ from +12 V, R330 = 10 kΩ from the transistors, C320 = 2.2 µF:
+
+- Discharged level: V\_low = 12 V × 10 / 230 = 0.52 V (the transistors saturate: 12 V / 10 kΩ = 1.2 mA ≤ 2.1 mA).
+- τ = 2.2 µF × (10 kΩ ∥ 220 kΩ = 9.57 kΩ) = 21 ms; trip at V\_REF = 2.49 V: t = τ · ln((12 − 0.52) / (2.49 − 0.52)) = 21 ms × 1.76 = **37 ms**. Worst case (C ±5 %, V\_REF 2.4615 … 2.524 V, +12 V ± 5 %, 2.5 % of LED gaps): ≈ 33 … 41 ms, **≤ 45 ms**; then `EN_SW` falls in 0.42 ms (§13.6): disconnection ≈ 40 ms after the limiting starts, inside ≤ 100 ms.
+- Gaps of ≤ 0.12 ms recharge the node through R331 (τ = 0.48 s) by < 0.1 %: no effect. A limiting episode shorter than ≈ 35 ms (wires brushing) does not latch: the limiter alone carries it.
+- Power-up: C320 charges from 0 V through R331 and passes 2.49 V after 0.48 s × ln(12 / (12 − 2.49)) = **0.11 s**; meanwhile `LIM_TRIP_N` low holds `DCF_x_N` low, which the arming of block 4 ignores (≥ 1.89 s, §13.6): no false fault.
+- Dark current: ≤ 100 nA per transistor at 25 °C (DS), ≈ 0.05 µA typical at 60 °C (DS-curve, Fig. 9): 4 × 0.1 µA × 220 kΩ ≈ 0.09 V on the node. The datasheet gives no hot maximum; even 2.5 µA per transistor at 60 °C (Assumption) would leave the node at ≈ 9.8 V, far above 2.49 V.
+- Comparator: U303D (TLV1824, rail-to-rail input up to V+, DS), IN4+ `LIM_RC`, IN4− `VREF_RM`; its open-drain output pulls `DCF_L_N` and `DCF_R_N` through D311 / D312 to ≈ 0.7 V, below the CD4093B's lowest negative-going threshold (3.1 V, §13.6), sinking 2 × 0.12 mA from R321 / R322. No hysteresis is needed: the action is latched.
+
+**Ratings (D1–D3).** Q117 / Q118: V\_CE ≤ ≈ 57 V against 160 V / 150 V (DS), dissipation ≤ 10 mA × a few volts. Rv: ≤ 56 V, ≤ 38 mW. Ra, Rb: < 5 mW. Ccb: V\_CB up to ≈ 60 V (rail to output) → **100 V C0G** (60 %, D2). Cb: < 1 V. LED: I\_F ≤ 10 mA settled, ≤ ≈ 18 mA in transients, against 50 mA (derated above 60 °C, DS); reverse voltage held near 0 V by the shunt (rating 6 V). R145 / R146: (1.25 V)² / 1 kΩ = 1.6 mW. D114 / D115 (1N4148W): ≤ 18 mA. R331: 0.65 mW; R330: ≤ 14 mW; C320: ≤ 12.6 V on 50 V film. +12 V load: 55 µA in the pull-up, inside the detector estimate of §13.4.
 
 ## 14. Stage 4 component ratings (power, voltage, tolerance)
 
@@ -879,7 +948,7 @@ Every discrete part meets D3. The OPA2141 runs at 96 % of its recommended supply
 2. **Gain tolerance and channel balance:** no requirement exists; 1 % parts give ±0.17 dB per channel and ≤ 0.33 dB between channels.
 3. **Soft start of ±V\_PA:** ≥ 20 ms, or pulse-rated R101 / R102 (§14.5); to be set in the power-supply stage.
 4. **Square-wave test frequency (HW-SYS-008):** ≤ 20 kHz at full level, to protect the Zobel resistor (§14.5).
-5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail; an output short is protection item #4.
+5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail; an output short is covered by the current limiter and the latched disconnect (§13.9, Rev. 0.5.555).
 6. **Hardware Specifications §11 and the Stage 4 Connection Table** carry these ratings; the Specifications are updated in their next revision (not edited in this issue).
 
 ### 14.8 Speaker output connectors (Rev. 0.5.53)

@@ -1,15 +1,16 @@
-# Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2
+# Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3
 
-Nov 11, 2026 · @Cristian Camilo Osorio Mesa
+Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product.
 
 **Change history**
 
+- Rev. 0.3 (Nov 14, 2026): +12 V line restated by HW-PSU-014 (Hardware Requirements Rev. 0.5.555): 12 V ± 5 %, ≥ 150 mA, and it may rise and fall with ±V\_PA. §4 and §6: worst-case +12 V load ≈ 106 mA (12.6 V, coil resistance −10 %; Calculations Rev. 0.5.555 §13.4); PB-2 closed. §5: the status lines are SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R and are held low in normal operation (Hardware Specifications Rev. 0.5.553 §8.2), so their +3V3 current flows all the time (≤ 1.1 mA, Calculations §13.7).
 - Rev. 0.2 (Nov 11, 2026): §4 uses the selected speaker-protection switch parts (Hardware Specifications Rev. 0.5.54 §8.2, Calculations Rev. 0.5.54 §13.4): +12 V ≈ 93 mA, 1.1 W (was ≈ 100 mA, 1.2 W). Stage 4 sits in Zone P of the main PCB (DEC-30). PB-3 closed (Calculations §13.4 corrected); PB-4 partly closed (the Specifications now reference this document).
 - Rev. 0.1 (Nov 11, 2026): first issue. Stage 4 only (both channels, DC servo and CR-25 speaker protection), the only stage whose design is confirmed.
 
-Related documents: Hi-Fi Stereo Amplifier — Power Tree Rev. 0.2 (where each supply network comes from and goes to) · Hardware Requirements Rev. 0.5.54 · Hardware Specifications Rev. 0.5.54 · Hardware Design Calculations Rev. 0.5.54
+Related documents: Hi-Fi Stereo Amplifier — Power Tree Rev. 0.3 (where each supply network comes from and goes to) · Hardware Requirements Rev. 0.5.555 · Hardware Specifications Rev. 0.5.555 · Hardware Design Calculations Rev. 0.5.555
 
 ## 0. Purpose and scope
 
@@ -25,7 +26,7 @@ This document adds up the current and power that each **confirmed** stage draws 
 | --- | --- | --- | --- | --- |
 | Power-amp rails | `+VPA`, `-VPA`; return `PGND` | ±28 V ± 0.5 V | Output stage, drivers, VAS, input stage (through the 22 Ω / 100 µF RC filters) | REQ (HW-PSU-021) |
 | Front-end analog rails | `+17V`, `-17V`; return `SGND` | ±17 V ± 2 % | DC servo U301 (OPA2141) only | REQ (HW-PSU-013) |
-| Protection auxiliary | `+12V`; return `PGND` (decided Nov 11, 2026) | 12 V regulated | Speaker protection: relay coils, MOSFET-switch drivers, detector | REQ (HW-PSU-014) |
+| Protection auxiliary | `+12V`; return `PGND` (decided Nov 11, 2026) | 12 V ± 5 %, ≥ 150 mA | Speaker protection: relay coils, MOSFET-switch drivers, detector | REQ (HW-PSU-014) |
 | Control (MCU) | `+3V3` | 3.3 V | None in Zone P; the three status lines load the MCU-side pull-ups in Zone D | Power Tree §1 |
 
 ## 2. Power-amp rails ±V\_PA
@@ -81,11 +82,11 @@ The switch parts are selected (Spec §8.2, Rev. 0.5.54); the detector, timing an
 | Detector (comparators, reference, dividers, latch) | ≈ 5 mA | ≈ 5 mA | Calc §13.4 (Assumption) |
 | **Total** | **≈ 93 mA, 1.1 W** | **≈ 5 mA, 0.06 W** | |
 
-With the coil resistance at its −10 % tolerance (DS) the total reaches ≈ 100 mA, all of HW-PSU-014's ≥ 100 mA (follow-up PB-2).
+Worst case, +12 V at 12.6 V and the coil resistance at its −10 % tolerance (DS): ≈ **106 mA, 1.34 W** (Calc §13.4), against HW-PSU-014's ≥ 150 mA (≈ 40 % margin).
 
 ## 5. Control +3V3 (MCU side)
 
-The status lines SPK\_ON, SPK\_FAULT\_L and SPK\_FAULT\_R are open-drain outputs of the protection, pulled up to 3.3 V on the MCU side (Spec §8.2). Each line draws current only while it is held low: 3.3 V / 10 kΩ = 0.33 mA per line (Assumption: 10 kΩ pull-ups, value not chosen), **≤ 1 mA** for the three, 3.3 mW. This load belongs to the +3V3 network of Zone D.
+The status lines SPK\_OFF, SPK\_FAULT\_L and SPK\_FAULT\_R are open-drain outputs of the protection, pulled up to 3.3 V on the MCU side (Spec §8.2). Each line draws current only while it is held low, and in normal operation (speakers connected, no fault) all three are low: 0.36 mA per line, **≤ 1.1 mA** for the three (Calc §13.7), ≈ 4 mW. This load belongs to the +3V3 network of Zone D.
 
 ## 6. Summary, Stage 4, both channels
 
@@ -93,8 +94,8 @@ The status lines SPK\_ON, SPK\_FAULT\_L and SPK\_FAULT\_R are open-drain outputs
 | --- | --- | --- | --- | --- |
 | ±V\_PA | 0.93 A per rail, 52 W | 2.13 A per rail, 119 W (20 W into 4 Ω) | 3.26 A per rail, 183 W (clipping, 4 Ω) | 10 A per rail |
 | ±17 V | 3.6 mA per rail, 0.12 W | same | 7.3 mA on one rail, 0.20 W | — |
-| +12 V | 93 mA, 1.1 W (connected) | same | ≈ 100 mA (coil tolerance) | Coil inrush: none (DC coils) |
-| +3V3 | ≤ 1 mA (only with a line low) | same | same | — |
+| +12 V | 93 mA, 1.1 W (connected) | same | ≈ 106 mA (12.6 V, coil −10 %) | Coil inrush: none (DC coils) |
+| +3V3 | ≤ 1.1 mA (all three lines low, normal operation) | same | same | — |
 | **Total from the supply outputs** | **≈ 53 W** | **≈ 120 W** | **≈ 184 W** | — |
 
 **Share of the mains input** (converter efficiency, Assumptions as in Calc §10.1: 0.85 at light load, 0.90 at rated load): idle ≈ 53 / 0.85 = **≈ 63 W**; rated ≈ 120 / 0.90 = **≈ 134 W**.
@@ -104,7 +105,7 @@ The status lines SPK\_ON, SPK\_FAULT\_L and SPK\_FAULT\_R are open-drain outputs
 ## 7. Follow-ups
 
 - **PB-1:** a continuous sine at the clipping limit into 4 Ω (183 W from ±V\_PA) exceeds the 163 W counted in Spec §9.1. HW-PSU-001 sizes the supply at *rated* power; decide in the power-supply stage whether this test condition must be sustained or may be limited by the converter's over-current protection.
-- **PB-2:** HW-PSU-014 (≥ 100 mA on +12 V) leaves no margin: 93 mA typical, ≈ 100 mA with the coil tolerance, and the detector's ≈ 5 mA is still an estimate. Propose ≥ 150 mA at a Hardware Requirements revision (not changed in Rev. 0.5.54: to decide).
+- **PB-2:** closed (Rev. 0.3). HW-PSU-014 now asks for ≥ 150 mA on +12 V (Hardware Requirements Rev. 0.5.555); the worst case is ≈ 106 mA.
 - **PB-3:** closed in Calculations Rev. 0.5.54 (§13.4 now states the detector's ≈ 5 mA while disconnected).
 - **PB-4:** the Hardware Specifications reference this document since Rev. 0.5.54 (§0, §2.4); Calculations §10 still to reference it.
 - **PB-5:** add each remaining stage when its design is confirmed.

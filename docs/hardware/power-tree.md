@@ -1,15 +1,16 @@
-# Hi-Fi Stereo Amplifier — Power Tree Rev. 0.2
+# Hi-Fi Stereo Amplifier — Power Tree Rev. 0.3
 
-Nov 11, 2026 · @Cristian Camilo Osorio Mesa
+Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product.
 
 **Change history**
 
+- Rev. 0.3 (Nov 14, 2026): N3 +12 V restated by HW-PSU-014 (Hardware Requirements Rev. 0.5.555): 12 V ± 5 %, ≥ 150 mA, and it no longer has to stay on while N1 is off; it may rise and fall with ±V\_PA in any order (the speaker protection is safe in either order, Hardware Specifications Rev. 0.5.555 §8.2). §1, §4 and PT-2 updated. Status line SPK\_ON renamed SPK\_OFF (Hardware Specifications Rev. 0.5.553).
 - Rev. 0.2 (Nov 11, 2026): board partition DEC-30 (Hardware Requirements Rev. 0.5.54, CR-26): the power supply on its own PCB, every other circuit on one main PCB in zones (A, D, P, S), the Bluetooth RF section deferred. The "power-amplifier board" becomes Zone P of the main PCB. PT-1 closed (±17 V reaches the servo over the main PCB), PT-3 reduced to the connector type, PT-4 and PT-5 closed (Hardware Specifications Rev. 0.5.54). +12 V load ≈ 93 mA with the selected switch parts.
 - Rev. 0.1 (Nov 11, 2026): first issue. Four supply networks (power-amp rails, front-end analog rails, protection auxiliary, control 3.3 V); loads of Stage 4 only; the power-amp board takes three supply groups and no 3.3 V (decided Nov 11, 2026).
 
-Related documents: Hi-Fi Stereo Amplifier — Power Budget Rev. 0.2 (how much each load draws) · Hardware Requirements Rev. 0.5.54 (DEC-30) · Hardware Specifications Rev. 0.5.54 (§2 boards and zones, §8.2 speaker protection, §9 power supply) · Hardware Design Calculations Rev. 0.5.54
+Related documents: Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 (how much each load draws) · Hardware Requirements Rev. 0.5.555 (DEC-30, HW-PSU-014) · Hardware Specifications Rev. 0.5.555 (§2 boards and zones, §8.2 speaker protection, §9 power supply) · Hardware Design Calculations Rev. 0.5.555
 
 ## 0. Purpose and scope
 
@@ -27,7 +28,7 @@ This document shows where every supply network comes from, how it is regulated, 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | N1 | Power-amp rails | `+VPA`, `-VPA` | ±28 V ± 0.5 V, regulated | Main LLC converter (Spec §9.2 item 3); enabled through the 65 °C heatsink thermostat (HW-THM-005) | `PGND` | Only when the main converter runs: after the auxiliary rails, thermostat closed | HW-PSU-001, -010, -020, -021 | PROP |
 | N2 | Front-end analog rails | `+17V`, `-17V` | ±17 V ± 2 %, ≤ 10 µV RMS | Auxiliary flyback ±20 V → low-noise LDOs (TPS7A4701 / TPS7A3301 candidates) in Zone A (Spec §2.4, §9.2 item 5) | `SGND` | With the auxiliary converter | HW-PSU-011, -013 | PROP |
-| N3 | Protection auxiliary | `+12V` | 12 V regulated, ≥ 100 mA | Auxiliary converter side; exact source TBD (PT-2) | `PGND` (CONF, Nov 11, 2026) | With the auxiliary converter; **stays on while N1 is off** | HW-PSU-014 | PROP |
+| N3 | Protection auxiliary | `+12V` | 12 V ± 5 %, ≥ 150 mA | Auxiliary converter side; exact source TBD (PT-2) | `PGND` (CONF, Nov 11, 2026) | With the auxiliary converter; may also rise and fall with N1, in any order (HW-PSU-014) | HW-PSU-014 | PROP |
 | N4 | Control (MCU) | `+3V3` | 3.3 V | Auxiliary flyback +6.5 V → local LDO in Zone D (Spec §2.4) | Zone D ground (net name set with Zone D) | With the auxiliary converter; first network up, so the MCU forces safe outputs before anything else starts (FW-BOOT) | — (to add with Zone D) | PROP |
 
 **Why N4 is 3.3 V and not 5 V.** The proposed MCU (STM32G071RBT6) runs from 1.7–3.6 V (DS, to verify when the MCU is confirmed), and every logic part already chosen around it runs at 3.3 V (CS8416, SN74LVC157A, CD74HC4051, display; Spec §11). No 5 V network is needed for the MCU. The 5 V signal-relay coils of the front end are fed from the +6.5 V branch (Spec §2.4); how is settled with Zone D.
@@ -49,7 +50,7 @@ The tree is read top-down: each level feeds the one below it.
     - **N3 +12 V** (source TBD, PT-2) → cable → main PCB, Zone P:
       - Speaker protection: relay coils K101 / K201, photovoltaic MOSFET-switch drivers U102 / U202, detector.
     - **+6.5 V** → cable → main PCB:
-      - Zone D → LDO → **N4 +3V3**: MCU and control logic (not budgeted yet); pull-ups of the speaker-protection status lines SPK\_ON, SPK\_FAULT\_L, SPK\_FAULT\_R.
+      - Zone D → LDO → **N4 +3V3**: MCU and control logic (not budgeted yet); pull-ups of the speaker-protection status lines SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R.
       - Zone S → local 3.3 V LDOs, one of them for the DAC analog supply (not budgeted yet).
       - Bluetooth RF section: supply set with the part (deferred, DEC-11).
 
@@ -76,7 +77,7 @@ The tree is read top-down: each level feeds the one below it.
 | Start-up, auxiliary converter only | Off | On | On | On | Disconnected; the MCU boots, the protection waits for the rails |
 | Main converter starts | Rising | On | On | On | Connected 3 s after both rails reach ≥ 27 V (HW-PROT-001) |
 | Normal | On | On | On | On | Connected |
-| Thermal cut-off (heatsink ≥ 65 °C) | Off | On | On | On | Disconnected below 24 V; reconnected through the 3 s delay when the rails return (HW-PROT-003) |
+| Thermal cut-off (heatsink ≥ 65 °C) | Off | On | On, or off if the power-supply stage switches +12 V with N1 (either is safe, HW-PSU-014) | On | Disconnected below 24 V; reconnected through the 3 s delay when the rails return (HW-PROT-003) |
 | DC fault | On | On | On | On | Disconnected and latched until a power cycle (HW-PROT-002, -004) |
 | Mains loss | Falling | Falling | Falling | Falling | Disconnected at 24 V, or by the normally-open switch when +12 V goes |
 
@@ -98,7 +99,7 @@ Each converter's secondary 0 V reaches the star point on its own cable conductor
 ## 6. Open items
 
 - **PT-1:** closed (Rev. 0.2). ±17 V reaches the servo from the Zone A LDOs over the main PCB.
-- **PT-2:** the source of +12 V: a separate output of the auxiliary flyback, or a regulator from +20 V. It must stay on while the main converter is off (HW-PSU-014). Decide in the power-supply stage.
+- **PT-2:** the source of +12 V: a separate output of the auxiliary flyback, a regulator from +20 V, or the same converter as ±V\_PA (since Rev. 0.3 +12 V need not outlive the rails). It must hold 12 V ± 5 % with ≥ 150 mA (HW-PSU-014); a raw flyback winding is unlikely to, a 7812-class regulator is. Decide in the power-supply stage.
 - **PT-3:** the type of the power-supply connectors on the main PCB: screw terminal blocks, or PC-style power connectors (Molex Mini-Fit class; ±V\_PA needs 10 A peaks, 3.3 A continuous per rail, so probably two pins per rail). Their place is fixed: Zone P, beside the star point. Decide in the power-supply stage.
 - **PT-4:** closed (Rev. 0.2). Hardware Specifications §1 rewritten in Rev. 0.5.54.
 - **PT-5:** closed (Rev. 0.2). Hardware Specifications §0 and §2.4 reference this document since Rev. 0.5.54.

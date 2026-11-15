@@ -48,6 +48,24 @@ BASE = dict(
     drvprobe=False,      # 0 V sources in the driver collectors (driver current and dissipation)
     buffer=None,         # source driving Stage 4: None = ideal source; "opa1612" = OPA1612 follower (output buffer)
     vfe=17.0,            # front-end rails for the buffer model
+    # output current limiter (protection item #4, DEC-26): one small transistor per half senses its source resistor
+    # (Ra from the MOSFET source, Rb to the output, Rv from the base to the device's own rail = V-I slope, Cb across
+    # Rb) and steals the driver-base drive through a blocking diode. Off by default (rounds 1-3 unchanged).
+    climit=False, cl_ra=3300.0, cl_rb=1100.0, cl_rv=82000.0, cl_cb=1e-9,
+    # limiter stability options (all off by default; cl_side picks the halves they are fitted to: both/upper/lower)
+    cl_rc=0.0,           # resistor in series with each limiter collector diode (0 = none)
+    cl_ccb=0.0, cl_rcb=0.0,   # collector-base capacitor on each limiter transistor, optional series resistor (0 = none)
+    cl_rbs=0.0,          # base stopper: resistor between the Ra/Rb/Rv/Cb node and the limiter base (0 = none)
+    cl_snc=0.0, cl_snr=0.0,   # RC snubber from each injection node (top / ovas) to the output node outs (0 = none)
+    cl_side="both",
+    cl_led=False,        # optocoupler LED (model OPTOLED) in series with each limiter collector, after the blocking
+                         # diode, both halves (layer-2 "limiter acting" detection); the VLN/VLP probes carry its current
+    cl_inj=None,         # limiter loop break at the collector (Middlebrook): (half, mode), half "upper"/"lower",
+                         # mode "v" (AC 1 V in series, + at the diode side) or "i" (AC 1 A into the collector node)
+    vaslim=0,            # VAS current limiter: 0 none; 1 NPN across VAS base / R4 (V_BE); 2 the same + emitter diode
+    clprobe=False,       # 0 V sources: limiter collectors (VLN/VLP) and VAS emitter (VVAS)
+    lser=0.0, cser=0.0,  # reactive load: inductor or capacitor in series with RL (0 = resistive load)
+    vforce=None,         # output held at this DC voltage through RL (None = normal load to ground)
 )
 
 # Servo op-amps for the behavioural OPAMP, measured from the TI models by simulations/model_check/check_models.py:
@@ -173,7 +191,8 @@ def netlist(c, source, analysis):
         "R7 0 cb 10k", f"D6 cb d5 {D['diode']} temp={T['tair']}", f"D5 d5 d4 {D['diode']} temp={T['tair']}",
         f"D4 d4 {N} {D['diode']} temp={T['tair']}",
         # VAS + cascode, current source + cascode
-        f"QV vc vas ev {D['vas']} temp={T['tair']}", f"R4 ev {N} 68",
+f"QV vc vas ev {D['vas']} temp={T['tair']}",
+        *([f"VVAS ev evp 0", f"R4 evp {N} 68"] if c["clprobe"] else [f"R4 ev {N} 68"]),
         f"QVC ovas cb vc {D['vasc']} temp={T['tair']}",
         f"R5 {P} eu 100", f"QU cu alb eu {D['ccs']} temp={T['tair']}",
         f"QUC top albc cu {D['ccsc']} temp={T['tair']}",
@@ -196,11 +215,76 @@ def netlist(c, source, analysis):
         # Zobel, Thiele, load
         "R15 outs zb 10", "C2 zb 0 100n",
     ]
+    if c["climit"]:
+        def lim_half(up):
+            """One limiter half: sense divider, transistor, blocking diode and the optional stability parts."""
+            fit = c["cl_side"] in ("both", "upper" if up else "lower")
+            S, b, q, k, inj, rail, mos, nd, model = (
+                ("N", "bln", "qln", "N", "top", "vcc", "sn", "DLN", D["vas"]) if up else
+                ("P", "blp", "qlp", "P", "ovas", "vee", "sp", "DLP", D["ccs"]))
+            bq = b                                      # base node of the transistor
+            ra_from = mos
+            out = []
+            inj_mode = c["cl_inj"][1] if c["cl_inj"] and c["cl_inj"][0] == ("upper" if up else "lower") else None
+            if fit and c["cl_rbs"]:
+                bq = b + "q"; out += [f"RL{S}BS {b} {bq} {c['cl_rbs']:g}"]
+            # collector chain: injection node - diode - (series R) - 0 V probe - collector (upper: current flows
+            # top -> collector; lower: collector -> ovas)
+            col = q + "c"; dn = q + "d"
+            rc = fit and c["cl_rc"]
+            led = c["cl_led"]
+            dl = dn + "l" if led else dn                # node after the optional LED (diode side)
+            bn = dl + "r" if rc else dl                 # node on the diode side of the collector probe
+            if up:      # current: top -> DLN -> (LED) -> (R) -> probe -> collector
+                out += [f"DLN {inj} {dn} {D['diode']} temp={T['tdrv']}"]
+                out += [f"DLED{S} {dn} {dl} OPTOLED temp={T['tdrv']}"] if led else []
+                out += [f"RL{S}C {dl} {bn} {c['cl_rc']:g}"] if rc else []
+            else:       # current: collector -> probe -> (R) -> (LED) -> DLP -> ovas
+                out += [f"DLP {dn} {inj} {D['diode']} temp={T['tdrv']}"]
+                out += [f"DLED{S} {dl} {dn} OPTOLED temp={T['tdrv']}"] if led else []
+                out += [f"RL{S}C {bn} {dl} {c['cl_rc']:g}"] if rc else []
+            if inj_mode == "v":       # probe turned (diode side -> collector) and carrying the AC test voltage
+                out += [f"VL{S} {bn} {col} DC 0 AC 1"]
+            elif inj_mode == "i":     # probe turned, second probe to the collector, test current into the junction
+                out += [f"VL{S} {bn} {q}x 0", f"VLX{S} {q}x {col} 0", f"ILI{S} 0 {q}x DC 0 AC 1"]
+            else:
+                out += [f"VLN {bn} {col} 0"] if up else [f"VLP {col} {bn} 0"]
+            pf = "L" if up else "LP"                    # element names as before: RLA/RLPA, RLB/RLPB, ...
+            out += [f"QL{S} {col} {bq} outs {model} temp={T['tdrv']}",
+                    f"R{pf}A {ra_from} {b} {c['cl_ra']:g}", f"R{pf}B {b} outs {c['cl_rb']:g}",
+                    f"R{pf}V {rail} {b} {c['cl_rv']:g}", f"C{pf}B {b} outs {c['cl_cb']:g}"]
+            if fit and c["cl_ccb"]:
+                if c["cl_rcb"]:
+                    out += [f"CL{S}CB {col} {q}cb {c['cl_ccb']:g}", f"RL{S}CB {q}cb {bq} {c['cl_rcb']:g}"]
+                else:
+                    out += [f"CL{S}CB {col} {bq} {c['cl_ccb']:g}"]
+            if fit and c["cl_snc"]:
+                out += [f"CL{S}SN {inj} {q}sn {c['cl_snc']:g}", f"RL{S}SN {q}sn outs {max(c['cl_snr'], 1e-3):g}"]
+            return out
+        # upper half: NPN, base divider from the IRFP240 source (sn) to the output, V-I resistor from +V_PA;
+        # lower half: PNP, mirror image on the IRFP9240 side
+        if c["cl_led"]:
+            lines += [".model OPTOLED D(IS=1e-15 N=1.6 RS=1 CJO=20p BV=6 IBV=10u)"]
+        lines += lim_half(True) + lim_half(False)
+    if c["vaslim"]:
+        ve = "evp" if c["clprobe"] else "ev"
+        if c["vaslim"] == 1:
+            lines += [f"QVL vas {ve} {N} {D['vas']} temp={T['tair']}"]
+        else:
+            lines += [f"QVL vas {ve} vle {D['vas']} temp={T['tair']}", f"DVL vle {N} {D['diode']} temp={T['tair']}"]
     if c["thiele"]:
         lines += [f"RTH outs spk {c['rth']:g}", "LTH outs spk 1.5u"]
     else:
         lines += ["VTH outs spk 0"]
-    lines += [f"RL spk 0 {c['rl']}"] + ([f"CLOAD spk 0 {c['cload']}"] if c["cload"] else [])
+    if c["vforce"] is not None:        # output held at a DC voltage through RL (limiter characteristic sweeps)
+        lines += [f"RL spk vf {c['rl']}", f"VF vf 0 DC {c['vforce']}"]
+    elif c["lser"]:
+        lines += [f"RL spk zl {c['rl']}", f"LSER zl 0 {c['lser']}"]
+    elif c["cser"]:
+        lines += [f"RL spk zl {c['rl']}", f"CSER zl 0 {c['cser']} IC=0"]
+    else:
+        lines += [f"RL spk 0 {c['rl']}"]
+    lines += [f"CLOAD spk 0 {c['cload']}"] if c["cload"] else []
     # feedback network (optionally broken by a series voltage source for loop-gain measurement)
     if c["loopinj"]:
         lines += ["VINJ fbtop outs DC 0 AC 1"]
