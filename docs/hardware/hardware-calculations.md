@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.558
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.559
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.558* (what) and *Hardware Specifications Rev. 0.5.558* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.559* (what) and *Hardware Specifications Rev. 0.5.559* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI; heatsink, Rev. 0.5.559: Fischer Elektronik SK 651 75 SA data sheet page, with the Digi-Key product attributes of the same part) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.559:** new §14.11, local supply and bias-string decoupling (C115 … C122); §14.7 item 5: the front-end buffer fault is deferred to the front-end stage. New §8.6, the selected heatsink (Fischer SK 651 cut to 100 mm): thermal resistance from the maker's length curve and the distributor's 75 mm value, margin, temperatures recomputed, cut-off margin. DS list: Fischer SK 651 data sheet.
 
 **Changes in Rev. 0.5.558:** new §13.11, the bias fail-safe (HW-PROT-011, HW-PSU-023, HW-PSU-024, CR-31): the bias-string faults and their power, why neither the converter's over-current shutdown nor the rail fuses stop them, LED current and trip time, the rails-off time budget, junction estimates during the trip, the boot blanking (C321 / R336 / Q305) against the C320 power-up time, ratings of the new parts; the junction excursion during the trip accepted; the power-up order of HW-PSU-024 derived from the blanking time; the fault simulated (`biasfault`: four faults, output +19 … +20 V, lower MOSFET 144–174 W, lower LED 13.5–15.3 mA). New §13.12: RF immunity of the speaker terminals (HW-PROT-012, CR-32), simulated results against the ≤ 89 µV criterion. §13.9: comparator 4 inputs swapped and output inverted by Q307 (pointer to §13.11).
 
@@ -256,6 +258,34 @@ P\_allowed = (150 °C − T\_C) / 0.83 °C/W
 - Case temperature at the latest trip (68 °C heatsink) with the worst average device power: T\_C ≈ 68 + 20.7 × 0.5 = 78 °C.
 - Treating the 49 W peak as DC (conservative; a 20 Hz half-cycle lasts 25 ms): T\_J ≈ 78 + 49 × 0.83 = **119 °C** < 125 °C. This is the tightest junction figure in the design; the real value is lower because the peak lasts a fraction of the thermal time constant (Fig. 11).
 - The worst point is at low V\_DS (14 V), where vertical MOSFETs are least exposed to linear-mode hot-spotting.
+
+### 8.6 Selected heatsink: Fischer SK 651, 100 mm (Rev. 0.5.559)
+
+**Data.** Profile SK 651: 400 mm wide, 42 mm fins, 11.3 mm base plate, black anodised (DS). The data sheet gives one curve, R\_th against cut length from 50 to 200 mm, quoted as "0.52 – 0.27 K/W": the range runs over the length, it is not natural against forced convection. The curve's conditions are not printed on the page; Fischer's catalogue curves are for natural convection with the fins vertical (Assumption). The distributor (Digi-Key) lists the 75 mm cut at **0.45 °C/W natural convection** and 0.124 °C/W forced air (airflow not stated).
+
+| Cut length | Curve, read by eye (DS-curve) | Corrected × 0.45 / 0.40 (distributor at 75 mm) | Against 0.40 °C/W (§8.3) |
+| --- | --- | --- | --- |
+| 75 mm | ≈ 0.40 | 0.45 (distributor) | fails |
+| **100 mm** | ≈ 0.345 | **≈ 0.39** | passes, ≈ 2–3 % margin |
+| 150 mm | ≈ 0.30 | ≈ 0.34 | passes, ≈ 15 % margin |
+| 200 mm | ≈ 0.27 | ≈ 0.30 | passes, ≈ 25 % margin |
+
+Selected (Nov 15, 2026): **100 mm**, mounted with the length vertical. The ≈ 2–3 % margin is inside the uncertainty of reading the curve (and of its unknown ΔT condition), so the heat run on the first prototype decides (RISK-12); the fallback is a longer cut of the same profile.
+
+**Temperatures with R\_thSA = 0.39 °C/W** (powers from §8.4):
+
+| Condition | P\_total | Heatsink at 35 °C | Heatsink at 25 °C | Hottest junction |
+| --- | --- | --- | --- | --- |
+| Idle | 50.4 W | **54.7 °C** (≤ 55 °C, HW-THM-003) | 44.7 °C | 54.7 + 12.6 × 1.33 = 71.5 °C |
+| 10 W into 8 Ω | 45.8 W | 52.9 °C | 42.9 °C | — |
+| Music into 4 Ω | 48.6 W | 54.0 °C | 44.0 °C | — |
+| 20 W into 4 Ω, continuous sine | 77.4 W | 65.2 °C: inside the 62–68 °C trip band | 55.2 °C | — |
+| Worst-case 4 Ω sine | 82.8 W | 67.3 °C: may trip | 57.3 °C | — |
+
+- Cut-off margin at idle: 62 − 54.7 = **7.3 °C** (7 °C at the 0.40 °C/W limit, §8.4). Even at 0.42 °C/W (curve 10 % optimistic again) the idle heatsink is 56.2 °C, below the earliest trip: no nuisance trip at idle; only HW-THM-003's 55 °C would be exceeded by ≈ 1 °C.
+- The trip case is unchanged (§8.4: the junction limit at the latest trip does not depend on R\_thSA).
+- **Optional fan (recommendation, Hardware Specifications §8.1).** The distributor lists 0.124 °C/W forced air for the 75 mm cut, airflow not stated; a slow fan should bring the 100 mm cut well under 0.40 °C/W (no figure at a known airflow is available; Assumption). With the fan stopped the heatsink returns to ≈ 0.39 °C/W (table above). +12 V budget: worst-case load ≈ 106 mA (§13.4) against HW-PSU-014's ≥ 150 mA, so a fan of more than ≈ 40 mA needs HW-PSU-014 raised.
+- Spreading: the four TO-247 sit along the 400 mm width on an 11.3 mm base; the curve assumes the heat spread over the base (Assumption), which a row of four sources at ≈ 80–100 mm pitch approaches. The thermostat sits between the channels, on the base.
 
 ## 9. Bias network (CR-21, HW-THM-006)
 
@@ -1064,7 +1094,7 @@ Every discrete part meets D3. The OPA2141 runs at 96 % of its recommended supply
 2. **Gain tolerance and channel balance:** no requirement exists; 1 % parts give ±0.17 dB per channel and ≤ 0.33 dB between channels.
 3. **Soft start of ±V\_PA:** ≥ 20 ms, or pulse-rated R101 / R102 (§14.5); to be set in the power-supply stage.
 4. **Square-wave test frequency (HW-SYS-008):** ≤ 20 kHz at full level, to protect the Zobel resistor (§14.5).
-5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail; an output short is covered by the current limiter and the latched disconnect (§13.9, Rev. 0.5.555).
+5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail (the DC detection disconnects the speakers); **deferred to the front-end stage** (decided Nov 15, 2026), where its risk and remedy are set with the buffer design; an output short is covered by the current limiter and the latched disconnect (§13.9, Rev. 0.5.555).
 6. **Hardware Specifications §11 and the Stage 4 Connection Table** carry these ratings; the Specifications are updated in their next revision (not edited in this issue).
 7. **Gate stoppers in the gate-clamp fault (Rev. 0.5.557, §13.10):** in an output short without current limiting, R121 / R122 would carry ≈ 80 mA and dissipate ≈ 1.3 W against 0.25 W. Decided (Rev. 0.5.557): **1 W** metal film, non-inductive (2512 or MELF 0207). At the 28.5 V rail the fault is ≈ 66 mA, ≈ 1.0 W, until the converter's over-current shutdown (HW-PSU-022) or the rail fuses (§14.10) act: a fault-only load for seconds, inside the usual short-time overload of film resistors (2.5 × rated for 5 s, IEC 60115-1).
 
@@ -1109,3 +1139,22 @@ F301 (+V\_PA) and F302 (−V\_PA): 5 × 20 mm time-lag T 12.5 A, one per rail, s
 | Unlimited output short (failed limiter, §13.9) | ≈ 50 A peaks per conducting device, ≈ 20–25 A average on the rail | ≈ 2–4 × I\_N: opens in ≈ 0.15 s … minutes |
 
 The fuses are therefore slow for a short: the main protection is the converter's latched over-current shutdown (HW-PSU-022), which must act above the 10 A × 10 ms peaks and before the fuse; the fuses remain the last resort if it fails. Voltage drop: ≈ 10 A × 10 mΩ = 0.1 V at a music peak. DC rating ≥ 32 V DC (rail 28.5 V); breaking capacity to be confirmed against the rail capacitors' short-circuit current in the power-supply stage.
+
+### 14.11 Local supply and bias-string decoupling (Rev. 0.5.559)
+
+**Rail decoupling, per channel and rail (C115 / C116 1000 µF electrolytic, C117 / C118 100 nF X7R).**
+
+- **Need.** ±V\_PA comes by cable from the power-supply PCB: L ≈ 0.5–1 µH for the conductor pair (Assumption). The fastest current change at full swing into 4 Ω at 20 kHz is dI/dt = 2π · 20 kHz · 5 A ≈ 0.63 A/µs, so without local capacitance the cable alone would drop L · dI/dt ≈ 0.3–0.6 V at the output stage, on top of HW-PSU-001's ≤ 1 V droop budget and with the MOSFET drains on an inductive supply.
+- **With 1000 µF, ESR ≈ 20–30 mΩ** (low-ESR 105 °C class, Assumption until a part is selected): a 5 A step drops ≈ 0.1–0.15 V at the capacitor; impedance 8 mΩ at 20 kHz. The low-frequency part of the current still comes from the power-supply bulk capacitance (1000 µF is 8 Ω at 20 Hz).
+- **Resonance with the cable:** f = 1 / (2π √(L C)) ≈ 5 kHz (1 µH) … 7 kHz (0.5 µH); characteristic impedance √(L / C) ≈ 22–32 mΩ, against ≈ 20–30 mΩ ESR plus ≈ 10–20 mΩ cable resistance: Q ≈ 0.5–1, damped (estimate). To be checked with the power-supply output filter (Hardware Specifications §9.3).
+- **Ripple current:** the rail current is a half-wave per rail: ≈ 5 A peak, ≈ 1.6 A RMS per channel at 20 W into 4 Ω; the share in the local capacitor depends on the cable impedance; ≥ 2 A RMS rating at 100 kHz covers it (Assumption, bench check).
+- **Ratings (D2):** 28.5 V on 50 V = 57 % (electrolytics); 100 V X7R at 28.5 V = 29 % (its DC-bias loss leaves ≥ ≈ 40 nF, enough for an HF bypass).
+- **Side effects:** power-up charge 2 × 1000 µF per rail through the fuses within the ≥ 20 ms soft start: ≈ 2 mF × 28 V / 20 ms ≈ 2.8 A average, far below the T 12.5 A fuses; bias-fault energy (§13.11): + ≈ 0.8 J per rail, negligible.
+
+**Bias-string decoupling, per channel (C119 / C121 10 µF X7R, C120 / C122 100 nF C0G).**
+
+- The upper string carries ≈ (28 − 3 × 0.65) V / 10 kΩ ≈ 2.6 mA: each 1N4148W has r\_d ≈ 26 mV / 2.6 mA ≈ 10 Ω, so `PNP_BASE_x` sees ≈ 20 Ω to `+VPA_F_x` (two diodes) and `NPN_CASC_x` ≈ 30 Ω to `-VPA_F_x` (three diodes).
+- Corner with 10 µF: 1 / (2π · 20 Ω · 10 µF) ≈ 0.8 kHz (upper), ≈ 0.5 kHz (lower): ≈ 40 dB less disturbance at 100 kHz (SMPS switching) on the bases of the tail source (Q101), the VAS active load (Q106) and the VAS cascode (Q105). The diodes' own noise is ≈ 0.3 nV/√Hz each (shot noise × r\_d) and R105's current noise gives ≈ 26 pV/√Hz: negligible already; the capacitors are for external disturbances.
+- The 100 nF C0G in parallel keeps the bypass low-impedance into the RF range (X7R 10 µF self-resonates near 1–2 MHz, Assumption).
+- **Ratings (D2):** ≈ 1.3 V (upper) and ≈ 2 V (lower) across them, against 25 V / 50 V; no DC-bias loss worth counting. Power-up: the 2.6 mA string current charges 10 µF to 1.3–2 V in ≈ 5–8 ms, inside the ≥ 20 ms soft start; the current sources ramp up with it.
+- **Not simulated** (the rounds used ideal rails and no string capacitors); a small change to `stage4.py` would add both, if a check is wanted.

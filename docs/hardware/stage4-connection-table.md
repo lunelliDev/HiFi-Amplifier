@@ -1,12 +1,13 @@
 
-# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.11
+# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12
 
 **Date:** Nov 15, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
 
-**Source:** Hardware Specifications Rev. 0.5.558 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
+**Source:** Hardware Specifications Rev. 0.5.559 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
 
 **Change history**
 
+- Rev. 0.12 (Nov 15, 2026): local supply decoupling (Hardware Specifications Rev. 0.5.559 §8.1, Calculations Rev. 0.5.559 §14.11). §9: C115 / C116 (1000 µF / 50 V low-ESR electrolytic) and C117 / C118 (100 nF / 100 V X7R) from `+VPA` / `-VPA` to `PGND` at each output stage (right channel 2xx). §3: C119 / C121 (10 µF X7R) and C120 / C122 (100 nF C0G) across the reference diode strings, `PNP_BASE_x` → `+VPA_F_x` and `NPN_CASC_x` → `-VPA_F_x`. Rows on those nets and the net index list the new pins. Open point 2 closed.
 - Rev. 0.11 (Nov 15, 2026): bias fail-safe (CR-31, HW-PROT-011; Hardware Specifications Rev. 0.5.558 §8.2, Calculations Rev. 0.5.558 §13.11). §13: U303 comparator 4 inputs swapped (IN4+ pin 11 = `VREF_RM`, IN4− pin 10 = `LIM_RC`), so OUT4 is now `LIM_TRIP`, active high, pulled up by the new R334 (100 kΩ); new Q307 (2N7002) inverts it onto `LIM_TRIP_N` (D311 / D312 unchanged); new R335 (10 kΩ) and Q306 (2N7002, open drain) drive the new port `PSU_OFF_N` to the main converter (HW-PSU-023); boot blanking of that line: Q305 (2N7002), C321 (220 nF), R336 (1 MΩ), D315 (1N4148). New nets `LIM_TRIP`, `PSU_G`, `BLANK_RC`, `PSU_OFF_N`. Rows on `VREF_RM`, `LIM_RC`, `LIM_TRIP_N` and the net index updated.
 - Rev. 0.10 (Nov 14–15, 2026): §1: rail fuses F301 / F302 (T 12.5 A, 5 × 20 mm in clips) between the supply connector (`+VPA_IN` / `-VPA_IN`) and `+VPA` / `-VPA` (CR-30). §8: gate stoppers R121 / R122 (R221 / R222) now 1 W. §9: output-MOSFET gate–source clamps D110 … D113 (D210 … D213), EVVOSEMI SMBJ5349B, two back to back (anodes joined) per MOSFET, new nets `ZG_HI_x` / `ZG_LO_x` (CR-29, Hardware Specifications Rev. 0.5.557 §8.1, Calculations Rev. 0.5.557 §13.10); GATE and SRC rows and the net index list them. New idle-current test vias TP101 / TP102 (TP201 / TP202) on `SRC_HI_x` / `SRC_LO_x`, Kelvin sense traces from the MOSFET-side pads of R123 / R124 (Hardware Specifications Rev. 0.5.557 §8.1, Calculations Rev. 0.5.557 §9.6). Q111.3, Q112.3, R123.1, R124.1 and the net index now list them.
 - Rev. 0.9 (Nov 14, 2026): §9: output clamp diodes D116 / D117 (D216 / D217), XINNUO MURS320, from `OUT_x` to `+VPA` / `-VPA` (Hardware Specifications Rev. 0.5.556 §8.1, Calculations §14.9); `OUT_x` rows and the net index list them. §10: new D109 / D209 (Littelfuse SZ1SMB30CAT3G, bidirectional TVS) from `SPK_x` to `PGND` at the speaker terminal block, for ESD at the terminals (CR-28, HW-PROT-009; Hardware Specifications Rev. 0.5.556 §8.2, ratings from Calculations Rev. 0.5.556 §13.5). J101.1, K101.5, JP102.2 and the net index now list D109.
@@ -38,13 +39,13 @@
 | F302 | Fuse, −V\_PA (shared) | 5 × 20 mm time-lag T 12.5 A, ≥ 32 V DC, in PCB clips ≥ 15 A | 1 | 1 | `-VPA` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | 2 | `-VPA_IN` | port to the power-supply connector (PT-3) | [ ] | — |
 | R101 / R201 | Resistor | 22 Ω 5 %, 0.25 W + 41 mJ power-up pulse unless soft start ≥ 20 ms (Calc §14.5) | 1 | 1 | `+VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 2 | 2 | `+VPA_F_x` | C101.1, D101.2, R107.1, R113.1 | [x] | [ ] |
-| C101 / C201 | Electrolytic capacitor | 100 µF ±20 %, 50 V, 105 °C | 1 | + | `+VPA_F_x` | R101.2, D101.2, R107.1, R113.1 | [x] | [ ] |
+|  |  |  | 2 | 2 | `+VPA_F_x` | C101.1, D101.2, R107.1, R113.1, C119.2, C120.2 | [x] | [ ] |
+| C101 / C201 | Electrolytic capacitor | 100 µF ±20 %, 50 V, 105 °C | 1 | + | `+VPA_F_x` | R101.2, D101.2, R107.1, R113.1, C119.2, C120.2 | [x] | [ ] |
 |  |  |  | 2 | − | `SGND` | global net (see net index) | [x] | [ ] |
-| R102 / R202 | Resistor | 22 Ω 5 %, 0.25 W + 41 mJ power-up pulse unless soft start ≥ 20 ms (Calc §14.5) | 1 | 1 | `-VPA_F_x` | C102.2, D106.1, R110.2, R111.2, R112.2 | [x] | [ ] |
+| R102 / R202 | Resistor | 22 Ω 5 %, 0.25 W + 41 mJ power-up pulse unless soft start ≥ 20 ms (Calc §14.5) | 1 | 1 | `-VPA_F_x` | C102.2, D106.1, R110.2, R111.2, R112.2, C121.2, C122.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `-VPA` | global net (see net index) | [x] | [ ] |
 | C102 / C202 | Electrolytic capacitor | 100 µF ±20 %, 50 V, 105 °C | 1 | + | `SGND` | global net (see net index) | [x] | [ ] |
-|  |  |  | 2 | − | `-VPA_F_x` | R102.1, D106.1, R110.2, R111.2, R112.2 | [x] | [ ] |
+|  |  |  | 2 | − | `-VPA_F_x` | R102.1, D106.1, R110.2, R111.2, R112.2, C121.2, C122.2 | [x] | [ ] |
 
 ## 2. Input network
 
@@ -61,31 +62,39 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D101 / D201 | 1N4148W (SOD-123) | upper string, 1st | 2 | A | `+VPA_F_x` | R101.2, C101.1, R107.1, R113.1 | [x] | [ ] |
+| D101 / D201 | 1N4148W (SOD-123) | upper string, 1st | 2 | A | `+VPA_F_x` | R101.2, C101.1, R107.1, R113.1, C119.2, C120.2 | [x] | [ ] |
 |  |  |  | 1 | K | `DSU_x` | D102.2 | [x] | [ ] |
 | D102 / D202 | 1N4148W (SOD-123) | upper string, 2nd | 2 | A | `DSU_x` | D101.1 | [x] | [ ] |
-|  |  |  | 1 | K | `PNP_BASE_x` | D103.2, Q101.2, Q106.2 | [x] | [ ] |
-| D103 / D203 | 1N4148W (SOD-123) | upper string, 3rd | 2 | A | `PNP_BASE_x` | D102.1, Q101.2, Q106.2 | [x] | [ ] |
+|  |  |  | 1 | K | `PNP_BASE_x` | D103.2, Q101.2, Q106.2, C119.1, C120.1 | [x] | [ ] |
+| D103 / D203 | 1N4148W (SOD-123) | upper string, 3rd | 2 | A | `PNP_BASE_x` | D102.1, Q101.2, Q106.2, C119.1, C120.1 | [x] | [ ] |
 |  |  |  | 1 | K | `PNP_CASC_x` | R105.1, Q107.2 | [x] | [ ] |
 | R105 / R205 | Resistor (upper string) | 10 kΩ 1 %, 0.25 W (71 mW) | 1 | 1 | `PNP_CASC_x` | D103.1, Q107.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [x] | [ ] |
 | R106 / R206 | Resistor (lower string) | 10 kΩ 1 %, 0.25 W (71 mW) | 1 | 1 | `SGND` | global net (see net index) | [x] | [ ] |
-|  |  |  | 2 | 2 | `NPN_CASC_x` | D104.2, Q105.2 | [x] | [ ] |
-| D104 / D204 | 1N4148W (SOD-123) | lower string, 1st | 2 | A | `NPN_CASC_x` | R106.2, Q105.2 | [x] | [ ] |
+|  |  |  | 2 | 2 | `NPN_CASC_x` | D104.2, Q105.2, C121.1, C122.1 | [x] | [ ] |
+| D104 / D204 | 1N4148W (SOD-123) | lower string, 1st | 2 | A | `NPN_CASC_x` | R106.2, Q105.2, C121.1, C122.1 | [x] | [ ] |
 |  |  |  | 1 | K | `DSL1_x` | D105.2 | [x] | [ ] |
 | D105 / D205 | 1N4148W (SOD-123) | lower string, 2nd | 2 | A | `DSL1_x` | D104.1 | [x] | [ ] |
 |  |  |  | 1 | K | `DSL2_x` | D106.2 | [x] | [ ] |
 | D106 / D206 | 1N4148W (SOD-123) | lower string, 3rd | 2 | A | `DSL2_x` | D105.1 | [x] | [ ] |
-|  |  |  | 1 | K | `-VPA_F_x` | R102.1, C102.2, R110.2, R111.2, R112.2 | [x] | [ ] |
+|  |  |  | 1 | K | `-VPA_F_x` | R102.1, C102.2, R110.2, R111.2, R112.2, C121.2, C122.2 | [x] | [ ] |
+| C119 / C219 | Capacitor (upper string decoupling; Rev. 0.12) | 10 µF X7R, 25 V, 1206 | 1 | 1 | `PNP_BASE_x` | D102.1, D103.2, Q101.2, Q106.2, C120.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `+VPA_F_x` | R101.2, C101.1, D101.2, R107.1, R113.1, C120.2 | [ ] | [ ] |
+| C120 / C220 | Capacitor C0G (upper string RF bypass; Rev. 0.12) | 100 nF C0G, 50 V, 1206 | 1 | 1 | `PNP_BASE_x` | D102.1, D103.2, Q101.2, Q106.2, C119.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `+VPA_F_x` | R101.2, C101.1, D101.2, R107.1, R113.1, C119.2 | [ ] | [ ] |
+| C121 / C221 | Capacitor (lower string decoupling; Rev. 0.12) | 10 µF X7R, 25 V, 1206 | 1 | 1 | `NPN_CASC_x` | R106.2, D104.2, Q105.2, C122.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2, C122.2 | [ ] | [ ] |
+| C122 / C222 | Capacitor C0G (lower string RF bypass; Rev. 0.12) | 100 nF C0G, 50 V, 1206 | 1 | 1 | `NPN_CASC_x` | R106.2, D104.2, Q105.2, C121.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2, C121.2 | [ ] | [ ] |
 
 ## 4. Differential input stage (tail source, input pair, current mirror)
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R107 / R207 | Resistor (tail source emitter) | 330 Ω 1 %, 0.25 W (REQ-06) | 1 | 1 | `+VPA_F_x` | R101.2, C101.1, D101.2, R113.1 | [x] | [ ] |
+| R107 / R207 | Resistor (tail source emitter) | 330 Ω 1 %, 0.25 W (REQ-06) | 1 | 1 | `+VPA_F_x` | R101.2, C101.1, D101.2, R113.1, C119.2, C120.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `TAIL_E_x` | Q101.1 | [x] | [ ] |
 | Q101 / Q201 | 2N5401 (TO-92), tail current source 2 mA | PNP | 1 | E | `TAIL_E_x` | R107.2 | [x] | [ ] |
-|  |  |  | 2 | B | `PNP_BASE_x` | D102.1, D103.2, Q106.2 | [x] | [ ] |
+|  |  |  | 2 | B | `PNP_BASE_x` | D102.1, D103.2, Q106.2, C119.1, C120.1 | [x] | [ ] |
 |  |  |  | 3 | C | `TAIL_x` | R108.2, R109.2 | [x] | [ ] |
 | Q102A / Q202A | DMMT5401 (SOT-363) half A, input transistor | PNP matched dual | 1 | E1 | `LTP_E1_x` | R108.1 | [x] | [ ] |
 |  |  |  | 2 | B1 | `LTP_B_x` | R104.2, C103.1 | [x] | [ ] |
@@ -104,9 +113,9 @@
 |  |  |  | 5 | B2 | `MIR_x` | Q102B.3, Q103A.2, Q103B.3 | [x] | [ ] |
 |  |  |  | 4 | E2 | `MIR_E2_x` | R111.1 | [x] | [ ] |
 | R110 / R210 | Resistor (mirror emitter) | 470 Ω 0.1 %, ≤ 25 ppm/°C (matching) | 1 | 1 | `MIR_E1_x` | Q103A.1 | [x] | [ ] |
-|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R111.2, R112.2 | [x] | [ ] |
+|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R111.2, R112.2, C121.2, C122.2 | [x] | [ ] |
 | R111 / R211 | Resistor (mirror emitter) | 470 Ω 0.1 %, ≤ 25 ppm/°C (matching) | 1 | 1 | `MIR_E2_x` | Q103B.4 | [x] | [ ] |
-|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R112.2 | [x] | [ ] |
+|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R112.2, C121.2, C122.2 | [x] | [ ] |
 
 ## 5. VAS (voltage amplifier, cascode, current-source load)
 
@@ -116,14 +125,14 @@
 |  |  |  | 2 | B | `VAS_B_x` | Q102A.6, Q103A.6, C104.1 | [x] | [ ] |
 |  |  |  | 3 | C | `VAS_C_x` | Q105.1 | [x] | [ ] |
 | R112 / R212 | Resistor (VAS emitter) | 68 Ω 1 %, 0.25 W | 1 | 1 | `VAS_E_x` | Q104.1 | [x] | [ ] |
-|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R111.2 | [x] | [ ] |
+|  |  |  | 2 | 2 | `-VPA_F_x` | R102.1, C102.2, D106.1, R110.2, R111.2, C121.2, C122.2 | [x] | [ ] |
 | Q105 / Q205 | 2N5551 (TO-92), VAS cascode | NPN | 1 | E | `VAS_C_x` | Q104.3 | [x] | [ ] |
-|  |  |  | 2 | B | `NPN_CASC_x` | R106.2, D104.2 | [x] | [ ] |
+|  |  |  | 2 | B | `NPN_CASC_x` | R106.2, D104.2, C121.1, C122.1 | [x] | [ ] |
 |  |  |  | 3 | C | `VAS_OUT_x` | R115.2, U101.3, RV102.2, RV102.3, Q110.3, D115.1 | [x] | [ ] |
-| R113 / R213 | Resistor (current source emitter) | 100 Ω 1 %, 0.25 W | 1 | 1 | `+VPA_F_x` | R101.2, C101.1, D101.2, R107.1 | [x] | [ ] |
+| R113 / R213 | Resistor (current source emitter) | 100 Ω 1 %, 0.25 W | 1 | 1 | `+VPA_F_x` | R101.2, C101.1, D101.2, R107.1, C119.2, C120.2 | [x] | [ ] |
 |  |  |  | 2 | 2 | `CCS_E_x` | Q106.1 | [x] | [ ] |
 | Q106 / Q206 | 2N5401 (TO-92), VAS current source 6.5 mA | PNP | 1 | E | `CCS_E_x` | R113.2 | [x] | [ ] |
-|  |  |  | 2 | B | `PNP_BASE_x` | D102.1, D103.2, Q101.2 | [x] | [ ] |
+|  |  |  | 2 | B | `PNP_BASE_x` | D102.1, D103.2, Q101.2, C119.1, C120.1 | [x] | [ ] |
 |  |  |  | 3 | C | `CCS_C_x` | Q107.1 | [x] | [ ] |
 | Q107 / Q207 | 2N5401 (TO-92), current-source cascode | PNP | 1 | E | `CCS_C_x` | Q106.3 | [x] | [ ] |
 |  |  |  | 2 | B | `PNP_CASC_x` | D103.1, R105.1 | [x] | [ ] |
@@ -254,6 +263,14 @@
 |  |  |  | 2 | A | `ZG_LO_x` | D113.2 | [ ] | [ ] |
 | D113 / D213 | Zener, gate clamp (lower; source side) | EVVOSEMI SMBJ5349B, SMB: 12 V ±5 %, 5 W | 1 | K (band) | `SRC_LO_x` | Q112.3, R124.1, TP102.1, R142.1 | [ ] | [ ] |
 |  |  |  | 2 | A | `ZG_LO_x` | D112.2 | [ ] | [ ] |
+| C115 / C215 | Electrolytic capacitor (local +V\_PA decoupling, next to the MOSFETs; Rev. 0.12) | 1000 µF ±20 %, 50 V, 105 °C, low-ESR (≥ 2 A ripple at 100 kHz) | 1 | + | `+VPA` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | − | `PGND` | global net (see net index) | [ ] | [ ] |
+| C116 / C216 | Electrolytic capacitor (local −V\_PA decoupling; Rev. 0.12) | 1000 µF ±20 %, 50 V, 105 °C, low-ESR (≥ 2 A ripple at 100 kHz) | 1 | + | `PGND` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | − | `-VPA` | global net (see net index) | [ ] | [ ] |
+| C117 / C217 | Capacitor (+V\_PA HF bypass at Q111 drain and Q109 collector; Rev. 0.12) | 100 nF X7R, 100 V, 1206 | 1 | 1 | `+VPA` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PGND` | global net (see net index) | [ ] | [ ] |
+| C118 / C218 | Capacitor (−V\_PA HF bypass at Q112 drain and Q110 collector; Rev. 0.12) | 100 nF X7R, 100 V, 1206 | 1 | 1 | `PGND` | global net (see net index) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `-VPA` | global net (see net index) | [ ] | [ ] |
 
 Q117–U103 (Rev. 0.8): output current limiter, one per output MOSFET, with the LED side of the short-circuit disconnect (CR-27; Spec §8.1). Take R139 / R142 from the MOSFET-side pad of the source resistor; keep U103's LED side (output potential) clear of the +12 V / PGND logic. D116 / D117 (Rev. 0.9): output clamp diodes, next to the MOSFETs with short traces to `+VPA` / `-VPA`.
 
@@ -631,19 +648,19 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 
 | Net | Pins |
 | --- | --- |
-| `+VPA` | F301.2, R101.1, Q109.2, Q111.2, R306.1, R141.1, D116.1 |
-| `+VPA_F_L` | R101.2, C101.1, D101.2, R107.1, R113.1 |
+| `+VPA` | F301.2, R101.1, Q109.2, Q111.2, R306.1, R141.1, D116.1, C115.1, C117.1 |
+| `+VPA_F_L` | R101.2, C101.1, D101.2, R107.1, R113.1, C119.2, C120.2 |
 | `SGND` | C101.2, C102.1, R103.2, C103.2, R105.2, R106.1, R114.2, R128.2, C108.2, R130.2, C301.2, C302.2, C303.1, C304.1 |
-| `-VPA_F_L` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2 |
-| `-VPA` | F302.1, R102.2, Q110.2, Q112.2, R310.2, R144.2, D117.2 |
+| `-VPA_F_L` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2, C121.2, C122.2 |
+| `-VPA` | F302.1, R102.2, Q110.2, Q112.2, R310.2, R144.2, D117.2, C116.2, C118.2 |
 | `+VPA_IN` | F301.1 (port to the power-supply connector) |
 | `-VPA_IN` | F302.2 (port to the power-supply connector) |
 | `PA_IN_L` | R103.1, R104.1 |
 | `LTP_B_L` | R104.2, C103.1, Q102A.2 |
 | `DSU_L` | D101.1, D102.2 |
-| `PNP_BASE_L` | D102.1, D103.2, Q101.2, Q106.2 |
+| `PNP_BASE_L` | D102.1, D103.2, Q101.2, Q106.2, C119.1, C120.1 |
 | `PNP_CASC_L` | D103.1, R105.1, Q107.2 |
-| `NPN_CASC_L` | R106.2, D104.2, Q105.2 |
+| `NPN_CASC_L` | R106.2, D104.2, Q105.2, C121.1, C122.1 |
 | `DSL1_L` | D104.1, D105.2 |
 | `DSL2_L` | D105.1, D106.2 |
 | `TAIL_E_L` | R107.2, Q101.1 |
@@ -676,7 +693,7 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 | `SRC_LO_L` | Q112.3, R124.1, R142.1, TP102.1, D113.1 |
 | `OUT_L` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2, D116.2, D117.1 |
 | `ZOB_L` | R125.2, C106.1 |
-| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, U308.3, R326.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.12, C308.2, R328.2, C318.2, C319.2, U305.7, U306.7, U307.5, U307.3, U307.9, U307.11, U307.7, Q301.2, C311.2, C312.2, C313.2, C315.2, C316.2, C317.2, Q302.2, Q303.2, R323.2, Q304.2, R324.2, U103.5, U103.7, C320.2, D109.2, Q307.2, Q306.2, Q305.2, R336.2, D315.2 |
+| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, U308.3, R326.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.12, C308.2, R328.2, C318.2, C319.2, U305.7, U306.7, U307.5, U307.3, U307.9, U307.11, U307.7, Q301.2, C311.2, C312.2, C313.2, C315.2, C316.2, C317.2, Q302.2, Q303.2, R323.2, Q304.2, R324.2, U103.5, U103.7, C320.2, D109.2, Q307.2, Q306.2, Q305.2, R336.2, D315.2, C115.2, C116.1, C117.2, C118.1 |
 | `ZG_HI_L` | D110.2, D111.2 |
 | `ZG_LO_L` | D112.2, D113.2 |
 | `SPK_PRE_L` | L101.2, R126.2, Q113.5–8, JP101.1, R136.1 |
@@ -756,7 +773,7 @@ Global nets also reached from the R sheet: `+VPA` (Q209.2, Q211.2, R201.1), `-VP
 ## 20. Open points found while making this table (not decided here)
 
 1. **Board partitioning:** closed (Rev. 0.2). Stage 4 is Zone P of the main PCB, which carries every circuit except the power supply (DEC-30, Specifications Rev. 0.5.54 §2.1).
-2. **Local ±VPA decoupling at the output stage:** no capacitors are specified between `+VPA` / `-VPA` and `PGND` near the drivers and MOSFETs (the simulations used ideal rails; §9.3 only sets ≤ 50 mV p-p ripple at the amplifier). To decide before the layout.
+2. **Local ±VPA decoupling at the output stage:** closed (Rev. 0.12): C115 … C118 per channel (§9). Was: no capacitors are specified between `+VPA` / `-VPA` and `PGND` near the drivers and MOSFETs (the simulations used ideal rails; §9.3 only sets ≤ 50 mV p-p ripple at the amplifier). To decide before the layout.
 3. **Ratings:** derived in Calculations §14 under derating rules that are still assumptions (no derating requirement yet, Calculations §14.7).
 4. **DMMT5401 / DMMT5551 pinout:** taken from the MMDT5401 / MMDT5551 datasheets in `docs/datasheets/`; the DMMT datasheet is still to add (§11).
 5. **Speaker terminal J101 / J201:** closed (Rev. 0.2). The speaker-protection switch (§11) sits between `SPK_PRE_x` and the terminal, whose pin 1 is now on `SPK_x`.
