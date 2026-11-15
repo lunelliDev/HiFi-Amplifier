@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.556
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.557
 
 Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.556* (what) and *Hardware Specifications Rev. 0.5.556* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.557* (what) and *Hardware Specifications Rev. 0.5.557* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.557:** §14.7 item 7 closed: gate stoppers R121 / R122 rated 1 W (§14.2 row); new §14.10, rail fuses (2 × T 12.5 A) as backup to the converter's over-current shutdown (HW-PSU-022, CR-30). new §13.10, the output-MOSFET gate–source clamp (HW-PROT-010, CR-29): two back-to-back SMBJ5349B per MOSFET, clamp levels, fault current and power, pad area, capacitance assumption; §14.7: new follow-up on the gate stoppers' dissipation in that fault; DS list: EVVOSEMI SMBJ5333A–5388A. §9.6: the set-up value is read between the new test vias across both source resistors in series, 297 mV for 450 mA (was 149 mV across one), with the error from the output-node copper inside the reading and the meter resolution. §14 (tolerances, R123 / R124): restated for the two-resistor reading.
 
 **Changes in Rev. 0.5.556:** §12.8: input over-voltage of the DC servo checked, no parts needed; new §14.9: output clamp diodes D116 / D117 (MURS320) from the output to each rail. §13.5: new "Speaker-terminal TVS" paragraph and rating row: D109 / D209 (Littelfuse SZ1SMB30CAT3G, bidirectional) from `SPK_x` to `PGND` at the speaker terminal block for ESD (HW-PROT-009, CR-28, Hardware Requirements Rev. 0.5.556): stand-off, ESD rating, clamp, sharing of the inductive kick with D108, temperature derating, capacitance. DS list: Littelfuse SZ1SMB datasheet.
 
@@ -374,7 +376,11 @@ V\_RE = 2 · V\_D − V\_BE ≈ 0.65 V  dV\_RE/dT = 2 · (−2 mV/°C) − (−2
 
 ### 9.6 Set-up value
 
-Idle current read across one source resistor: V = I\_q · R\_S = 0.45 × 0.33 = **149 mV** (±10 %: 134 … 163 mV).
+Idle current read between the test vias TP101 / TP102 (Spec §8.1, Rev. 0.5.557), across both source resistors in series, with no speaker connected so the whole idle current flows through both: V = I\_q · (R123 + R124) = 0.45 × 0.66 = **297 mV** (405 … 495 mA: **267 … 327 mV**). Rev. 0.5.556 and earlier read 149 mV across R123 alone.
+
+- **Copper inside the reading.** The Kelvin sense traces leave the MOSFET-side pads of R123 and R124, so the copper from the MOSFETs is outside the reading; the output-node joint between R123 pin 2 and R124 pin 2 carries the idle current and is inside it. Its resistance is R = ρ\_□ · L / W, with ρ\_□ ≈ 0.5 mΩ per square for 35 µm copper (Assumption). 2 cm of 2 mm trace = 10 squares ≈ 5 mΩ → 0.45 A × 5 mΩ = 2.3 mV, **0.8 %** of the reading; a joint of ≤ 1 square (resistors side by side, short wide copper) ≈ 0.5 mΩ → 0.2 mV, **< 0.1 %**.
+- **Meter.** On a 6000-count meter's 600 mV range the resolution is 0.1 mV (0.03 % of 297 mV); a typical accuracy of ±0.5 % (Assumption) is 1.5 mV ≈ 2 mA, against the ±45 mA window and the fine trimmer's ≈ 11 mA per turn. On a 2000-count meter (2 V range, 1 mV) the resolution is 1 mV ≈ 1.5 mA, still sufficient.
+- **Resistor tolerance:** both resistors are in the reading; with ≤ 1 % each, the sum is within ≤ 1 % (§14).
 
 Trim warm: after 30 min at idle in a room near 25 °C (the requirements' measurement condition). Trimmed cold (every part at 25 °C), the same network settles 22 mA high at equilibrium in a 25 °C room and 42 mA high in a 0 °C room (SIM: Round 3 §10.7: 492 mA, 3 mA inside the limit, against 468 mA trimmed warm).
 
@@ -852,6 +858,30 @@ With the 1 kΩ shunt the LED takes current only above ≈ 1 V: at 0.71 mA the sh
 
 **Ratings (D1–D3).** Q117 / Q118: V\_CE ≤ ≈ 57 V against 160 V / 150 V (DS), dissipation ≤ 10 mA × a few volts. Rv: ≤ 56 V, ≤ 38 mW. Ra, Rb: < 5 mW. Ccb: V\_CB up to ≈ 60 V (rail to output) → **100 V C0G** (60 %, D2). Cb: < 1 V. LED: I\_F ≤ 10 mA settled, ≤ ≈ 18 mA in transients, against 50 mA (derated above 60 °C, DS); reverse voltage held near 0 V by the shunt (rating 6 V). R145 / R146: (1.25 V)² / 1 kΩ = 1.6 mW. D114 / D115 (1N4148W): ≤ 18 mA. R331: 0.65 mW; R330: ≤ 14 mW; C320: ≤ 12.6 V on 50 V film. +12 V load: 55 µA in the pull-up, inside the detector estimate of §13.4.
 
+### 13.10 Output-MOSFET gate–source clamp (HW-PROT-010, CR-29; Rev. 0.5.557)
+
+**Why.** The IRFP240 / IRFP9240 gate oxide is rated ±20 V (DS); beyond it the gate fails at once. In an output short with no current limiting the simulation drove the off MOSFET's gate in reverse: IRFP9240 V\_GS **+26.4 V**, IRFP240 **−17.3 V**, while the conducting device carried ≈ 52 A (SIM: `simulations/stage4/out/limiter/summary.json`, keys `short_vgs_v1`, `short_vgs_v2`, 1 kHz and 20 Hz shorts). With the current limiter (CR-27, §13.9) V\_GS stayed within −5 … +6.9 V; in normal use ≈ ±5.5 V. The clamp is the backup for a failed or absent limiter, and for any other event that drives a gate. The gate drive behind the 220 Ω stopper reached ≈ 26 V (Assumption for the fault: ≤ 30 V).
+
+**Circuit.** Two SMBJ5349B (EVVOSEMI SMBJ5333A–5388A series, "B" = ±5 %, DS) in series, anodes joined, from gate pin to source pin of each output MOSFET; the blocking one works at V\_Z, the other conducts forward. Symmetric, so it clamps both polarities.
+
+| Quantity | Value | Source |
+| --- | --- | --- |
+| V\_Z | 11.4 … 12.6 V at I\_ZT = 100 mA | DS |
+| Z\_ZT | ≤ 2.5 Ω at 100 mA | DS |
+| I\_R | ≤ 2 µA at 8.6 V | DS |
+| I\_ZM | 395 mA | DS |
+| V\_F | ≤ 1.2 V at 1 A; ≈ 0.8 V at 80 mA | DS; Assumption |
+| Temperature coefficient of V\_Z | ≈ +0.08 %/K | Assumption (not given in the DS) |
+| Capacitance | not given | — |
+| P\_D | 5 W at T\_L = 25 °C; R\_θJA 90 °C/W (recommended footprint, 1 oz), R\_θJL 25 °C/W | DS |
+
+- **Lowest clamp level:** V\_Z min less the knee at low current (≈ 0.3 V, Z\_ZK 125 Ω at 1 mA, DS) and the cold drift (−20 °C: −0.4 V), plus ≈ 0.6 V forward at low current: **≈ 11.3 … 11.7 V**, above the 9.2 V of an unlimited 50 A short and the ≤ 6.9 V in use: the clamp never conducts in operation. Leakage at the ≤ 7 V in use: ≤ 2 µA (DS, at 8.6 V), which the driver supplies without effect on the bias.
+- **Fault current:** (30 − 13) V / 220 Ω ≈ **80 mA** (Assumption: ≤ 30 V of drive), < I\_ZM.
+- **Highest clamp level at 80 mA:** 12.6 V + (80 − 100) mA × 2.5 Ω (≈ 0) + hot drift (junction ≈ 100 °C: +0.08 %/K × 75 K × 12.6 V ≈ +0.8 V) + 0.8 V forward ≈ **14.2 V**, inside ±16 V (HW-PROT-010, 80 % of ±20 V, D3).
+- **Power in the fault:** the blocking Zener ≈ 13 V × 80 mA ≈ **1.05 W**, the forward one ≈ 0.06 W. Nothing guarantees the fault ends quickly if the limiter has failed, so it is rated as continuous: at 60 °C board temperature P\_max = (150 − 60) / R\_θJA needs **R\_θJA ≤ 86 °C/W**, i.e. ≤ 61 °C/W from the leads to the air; the recommended footprint gives 90 °C/W (1.0 W): **enlarge the pads** (a few cm² of copper per Zener; confirm at layout).
+- **Capacitance:** not in the datasheet. A 5 W junction is large, so it may be hundreds of pF per Zener (the 3 W onsemi 1SMB5927B, rejected, specifies ≈ 550 pF at 0 V); a back-to-back pair at V\_GS ≈ 5 V would add a fraction of the MOSFET's ≈ 1.3 nF. **Assumed not to affect stability** (decided Nov 14, 2026, without simulation); bench: measure a sample (LCR meter, 0 V and ≈ 5 V reverse) and check the square-wave response with the clamps fitted.
+- **Gate stoppers in the same fault:** R121 / R122 carry the current: with the driver emitter at ≈ +V\_PA − 1 V = 27.5 V (rail 28.5 V) and the gate clamped at ≈ 13 V, (27.5 − 13) V / 220 Ω ≈ 66 mA, **≈ 1.0 W** (≈ 1.3 W with the pessimistic 30 V above); rated **1 W** since Rev. 0.5.557 (§14.7).
+
 ## 14. Stage 4 component ratings (power, voltage, tolerance)
 
 This section checks the rating of every Stage 4 part against the stress it sees, and traces each tolerance to the requirement it protects. Designators are those of the *Stage 4 Connection Table Rev. 0.1* (left channel 1xx; the right channel 2xx is identical; shared parts 3xx). The protection additions (CR-25 and the items under review, DEC-26) are not included. Stresses are simulated with `simulations/stage4/run_stress.py` (SIM; `out/stress/summary.json`): the CR-24 design, bias trimmed to 450 mA at 28 V, parts at 25 °C.
@@ -889,7 +919,7 @@ The Hardware Requirements contain no derating rule. The rules below are therefor
 | R114 (RTP), R115 (Rz) | 2.2 kΩ, 330 Ω | < 0.0001 | < 0.0001 | 0.25 W | < 1 % | — |
 | R116 … R119, RV101, RV102 (bias network) | 4.3 kΩ, 910 Ω, 10 kΩ, 3.3 kΩ; trimmers 200 Ω, 10 kΩ | ≤ 0.0019 | ≤ 0.0013 | 0.25 W (trimmers per their datasheet) | < 1 % | R119 ≤ 1.9 mW and RV102 ≤ 0.47 mW over the coarse trimmer's whole travel (§9.4) |
 | R120 (R10) | 2.2 kΩ | 0.035 | 0.024 | 0.25 W | 14 % / 9 % | 10 V across it |
-| R121, R122 (gate stoppers) | 220 Ω | < 0.0001 | 0.0003 | 0.25 W | < 1 % | — |
+| R121, R122 (gate stoppers) | 220 Ω | < 0.0001 | 0.0003 | **1 W** (Rev. 0.5.557; was 0.25 W) | < 1 % | Sized for the gate-clamp fault, ≈ 1 W for seconds (§13.10, §14.7) |
 | R123, R124 (source) | 0.33 Ω | **2.45** (4 Ω, 1 % clip); 0.69 (8 Ω); 0.85 (20 kHz, 20 W / 4 Ω); 0.068 (idle) | **4.12** | 5 W (Spec §8) | **49 %** / **82 %** | Within D1. Short-circuit pulses belong to protection item #4 (DEC-26) |
 | R125 (Zobel) | 10 Ω | 0.125 (20 kHz, 20 W / 4 Ω); 0.31 (20 kHz at 20 V peak, scaled) | 0.005 | 2 W (Spec §8) | 16 % | Square-wave tests: §14.5 |
 | R126 (Thiele) | 4.7 Ω | 0.038 (20 kHz, 20 W / 4 Ω) | 0.002 | 5 W (Spec §8, capacitive-load pulses) | < 1 % | — |
@@ -944,7 +974,7 @@ Every discrete part meets D3. The OPA2141 runs at 96 % of its recommended supply
 
 | Ref | Tolerance / TC | Why | Requirement |
 | --- | --- | --- | --- |
-| R123, R124 (0.33 Ω) | **≤ 1 %** | The idle current is set by measuring 149 mV across one source resistor, so its tolerance is a direct error in the 450 mA setting. Simulated drift after the trim is 425 … 468 mA (Spec §8.1), leaving 20 mA below and 27 mA above the 405 … 495 mA window: the resistor may take at most 405 / 425 → 4.7 % low side, so 5 % parts would use up the whole margin. 1 % uses 4.5 mA | HW-THM-006 |
+| R123, R124 (0.33 Ω) | **≤ 1 %** | The idle current is set by measuring 297 mV across both source resistors in series (Rev. 0.5.557; 149 mV across one before), so their tolerance is a direct error in the 450 mA setting (≤ 1 % each, ≤ 1 % on the sum). Simulated drift after the trim is 425 … 468 mA (Spec §8.1), leaving 20 mA below and 27 mA above the 405 … 495 mA window: the resistor may take at most 405 / 425 → 4.7 % low side, so 5 % parts would use up the whole margin. 1 % uses 4.5 mA | HW-THM-006 |
 | R108, R109 (R\_E) and R110, R111 (mirror) | **0.1 %, ≤ 25 ppm/°C** | The mirror's current imbalance is ΔI / I ≈ ΔV / (V\_T + I · R\_M) = ΔV / (25.7 mV + 470 mV). Round 3 simulated a 2 mV V\_BE mismatch: **0.40 %**. Two 1 % resistors in opposite directions give 2 % × 0.47 V = 9.4 mV: **1.9 %**, 4.7 times what was simulated; 0.1 % gives **0.19 %**. For R\_E (100 Ω at 1 mA), 1 % parts give a 2 mV equivalent (the whole simulated mismatch) and 0.1 % parts 0.2 mV. 0.1 % keeps the input stage inside the mismatch for which the distortion was simulated. Offset is not affected (servo) | HW-DIST-001 … 005 (SIM round 3) |
 | R107 (tail, 330 Ω) | **1 %** | Slew rate ∝ tail current = (2 · V\_D − V\_EB) / 330 Ω. Simulated +43 V/µs against the 40 V/µs limit: 7.5 % margin. Diode and V\_EB spread ≈ ±3 %; a 1 % resistor keeps the total ≈ 4 %, a 5 % resistor could reach 8 % | REQ-06 |
 | R127, R128 (Rf, Ri) | **1 %** (Ri E96) | Gain 1 + R\_f / R\_i = 20.12, worst case 19.74 … 20.51 (**±1.9 %, ±0.17 dB**); left–right difference ≤ 0.33 dB. No requirement sets a gain tolerance or channel balance (pending follow-up, §14.7) | HW-GAIN-003 |
@@ -964,6 +994,7 @@ Every discrete part meets D3. The OPA2141 runs at 96 % of its recommended supply
 4. **Square-wave test frequency (HW-SYS-008):** ≤ 20 kHz at full level, to protect the Zobel resistor (§14.5).
 5. **Faults for the protection review (DEC-26):** buffer stuck at +17.34 V puts 0.30 W in R103 (above its 0.25 W) and drives the output to a rail; an output short is covered by the current limiter and the latched disconnect (§13.9, Rev. 0.5.555).
 6. **Hardware Specifications §11 and the Stage 4 Connection Table** carry these ratings; the Specifications are updated in their next revision (not edited in this issue).
+7. **Gate stoppers in the gate-clamp fault (Rev. 0.5.557, §13.10):** in an output short without current limiting, R121 / R122 would carry ≈ 80 mA and dissipate ≈ 1.3 W against 0.25 W. Decided (Rev. 0.5.557): **1 W** metal film, non-inductive (2512 or MELF 0207). At the 28.5 V rail the fault is ≈ 66 mA, ≈ 1.0 W, until the converter's over-current shutdown (HW-PSU-022) or the rail fuses (§14.10) act: a fault-only load for seconds, inside the usual short-time overload of film resistors (2.5 × rated for 5 s, IEC 60115-1).
 
 ### 14.8 Speaker output connectors (Rev. 0.5.53)
 
@@ -992,3 +1023,17 @@ D116 (`OUT_x` → `+VPA`) and D117 (`-VPA` → `OUT_x`) per channel, XINNUO MURS
 - **Ratings (D3):** reverse voltage ≤ 2 × 28.5 V = 57 V on 200 V (29 %); a 9 A pulse against I\_FSM = 110 A (8.3 ms half-sine); average current zero in use. Leakage at 57 V (28 % of V\_RRM): ≈ 0.1 µA at 25 °C, a few µA at 100 °C (DS-curve, Fig. 4), from both rails in opposite directions: negligible against the output stage, and the DC servo removes any residue. Capacitance 25 pF typical (DS) from the output to each rail, against the 2.2 µF the amplifier is designed to drive. t\_rr ≤ 35 ns (DS).
 - **When they conduct:** practically never in normal use — at clipping the output stays ≈ 7 V inside the rails and a reactive load's reverse current flows through the channel of the MOSFET that is driven on; the switch-off kick of the speaker happens on the speaker side, where D108 clamps it (§13.5). They cover the unusual events: a speaker's stored energy at a fault, a cone driven mechanically, an external voltage on the output.
 - **Package:** SMC (DO-214AB), larger than the SMA / SMB first asked; the same type is offered in SMB by other makers if space is short (check at layout).
+
+### 14.10 Rail fuses (CR-30; Rev. 0.5.557)
+
+F301 (+V\_PA) and F302 (−V\_PA): 5 × 20 mm time-lag T 12.5 A, one per rail, shared by both channels. Part not selected; a typical inexpensive IEC 60127-2 time-lag fuse is assumed (Assumption: at 2.75 × I\_N it opens in ≈ 0.4–10 s, at 4 × I\_N in ≈ 0.15–3 s, at 10 × I\_N in ≈ 20–150 ms; cold resistance ≈ 5–10 mΩ; melting I²t ≫ 10 A²s).
+
+| Rail current (both channels, Power Budget §6) | Value | Against T 12.5 A |
+| --- | --- | --- |
+| Idle | 0.93 A | — |
+| 20 W into 4 Ω, both channels | 2.13 A average | — |
+| Continuous sine at clipping, 4 Ω, both channels | 3.26 A average, ≈ 4–5 A RMS | ≤ 40 % of I\_N: never opens |
+| Music peaks (HW-PSU-001) | 10 A for ≥ 10 ms: I²t ≈ 1 A²s | far below the melting I²t |
+| Unlimited output short (failed limiter, §13.9) | ≈ 50 A peaks per conducting device, ≈ 20–25 A average on the rail | ≈ 2–4 × I\_N: opens in ≈ 0.15 s … minutes |
+
+The fuses are therefore slow for a short: the main protection is the converter's latched over-current shutdown (HW-PSU-022), which must act above the 10 A × 10 ms peaks and before the fuse; the fuses remain the last resort if it fails. Voltage drop: ≈ 10 A × 10 mΩ = 0.1 V at a music peak. DC rating ≥ 32 V DC (rail 28.5 V); breaking capacity to be confirmed against the rail capacitors' short-circuit current in the power-supply stage.

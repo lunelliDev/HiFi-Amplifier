@@ -1,12 +1,13 @@
 
-# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.9
+# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.10
 
 **Date:** Nov 14, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
 
-**Source:** Hardware Specifications Rev. 0.5.556 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
+**Source:** Hardware Specifications Rev. 0.5.557 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
 
 **Change history**
 
+- Rev. 0.10 (Nov 14–15, 2026): §1: rail fuses F301 / F302 (T 12.5 A, 5 × 20 mm in clips) between the supply connector (`+VPA_IN` / `-VPA_IN`) and `+VPA` / `-VPA` (CR-30). §8: gate stoppers R121 / R122 (R221 / R222) now 1 W. §9: output-MOSFET gate–source clamps D110 … D113 (D210 … D213), EVVOSEMI SMBJ5349B, two back to back (anodes joined) per MOSFET, new nets `ZG_HI_x` / `ZG_LO_x` (CR-29, Hardware Specifications Rev. 0.5.557 §8.1, Calculations Rev. 0.5.557 §13.10); GATE and SRC rows and the net index list them. New idle-current test vias TP101 / TP102 (TP201 / TP202) on `SRC_HI_x` / `SRC_LO_x`, Kelvin sense traces from the MOSFET-side pads of R123 / R124 (Hardware Specifications Rev. 0.5.557 §8.1, Calculations Rev. 0.5.557 §9.6). Q111.3, Q112.3, R123.1, R124.1 and the net index now list them.
 - Rev. 0.9 (Nov 14, 2026): §9: output clamp diodes D116 / D117 (D216 / D217), XINNUO MURS320, from `OUT_x` to `+VPA` / `-VPA` (Hardware Specifications Rev. 0.5.556 §8.1, Calculations §14.9); `OUT_x` rows and the net index list them. §10: new D109 / D209 (Littelfuse SZ1SMB30CAT3G, bidirectional TVS) from `SPK_x` to `PGND` at the speaker terminal block, for ESD at the terminals (CR-28, HW-PROT-009; Hardware Specifications Rev. 0.5.556 §8.2, ratings from Calculations Rev. 0.5.556 §13.5). J101.1, K101.5, JP102.2 and the net index now list D109.
 - Rev. 0.8 (Nov 14, 2026): output short-circuit protection (CR-27, HW-PROT-008; Hardware Specifications Rev. 0.5.555 §8.1, §8.2, Calculations Rev. 0.5.555 §13.9). §9: the current limiter per output MOSFET, Q117 / Q118, R139–R146, C111–C114, D114 / D115 and the dual optocoupler U103 (right channel 2xx), new nets `LIM_B_HI_x`, `LIM_C_HI_x`, `LIM_D_HI_x`, `LIM_B_LO_x`, `LIM_C_LO_x`, `LIM_D_LO_x` and `LIM_PT` (crosses both sheets). §13: the short-circuit disconnect, R330, R331, C320, D311, D312; U303 comparator 4 (was unused) now compares `LIM_RC` with `VREF_RM` and drives `LIM_TRIP_N`. Rows on `OUT_x`, `SRC_x`, `BIAS_TOP_x`, `VAS_OUT_x`, `DCF_x_N`, `VREF_RM` and the net index list the new pins.
 - Rev. 0.7 (Nov 13, 2026): CR-25 block 2 and block 4 changes (Hardware Specifications Rev. 0.5.554 §8.2, figures from Calculations Rev. 0.5.554 §13.1 and §13.6). §12: the DC detector is fed from its own 7.49 V reference instead of filtered +12 V: new U308 (TLA431B), R325, R326 and net `VREF_DCD_FB`; net `+12V_DET` renamed `VREF_DCD`; R304 1 kΩ → 1.8 kΩ (reference bias), C306 47 µF electrolytic → 100 nF X7R; R137 / R237 261 kΩ → 162 kΩ, R138 / R238 294 kΩ → 953 kΩ, R301 130 kΩ → 39.2 kΩ, R302 10.0 kΩ → 10.2 kΩ, R303 102 kΩ → 105 kΩ. Drawn / Checked boxes of the changed rows cleared. §14: Q301 drain moves from `T3_CLAMP` to `Z_CLAMP` (holds the `EN_SW` timer, not the power-on timer, while the latches are being armed). §13: U303 becomes a TLV1824 (quad, SOIC-14; pins renumbered: comparator 1 = 5 / 4 / 2, comparator 2 = 7 / 6 / 1, supply 3 / 12); comparator 3 is a +12 V watch (new R327, R328, R329, C318, net `V12_SNS`) whose output joins `RAILS_OK`; comparator 4 unused; new C319, 220 µF +12 V hold-up capacitor. Net index updated.
@@ -31,6 +32,10 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F301 | Fuse, +V\_PA (shared, at the Zone P supply entry, before the split to both channels) | 5 × 20 mm time-lag T 12.5 A, ≥ 32 V DC, in PCB clips ≥ 15 A | 1 | 1 | `+VPA_IN` | port to the power-supply connector (PT-3) | [ ] | — |
+|  |  |  | 2 | 2 | `+VPA` | global net (see net index) | [ ] | — |
+| F302 | Fuse, −V\_PA (shared) | 5 × 20 mm time-lag T 12.5 A, ≥ 32 V DC, in PCB clips ≥ 15 A | 1 | 1 | `-VPA` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 | `-VPA_IN` | port to the power-supply connector (PT-3) | [ ] | — |
 | R101 / R201 | Resistor | 22 Ω 5 %, 0.25 W + 41 mJ power-up pulse unless soft start ≥ 20 ms (Calc §14.5) | 1 | 1 | `+VPA` | global net (see net index) | [x] | [ ] |
 |  |  |  | 2 | 2 | `+VPA_F_x` | C101.1, D101.2, R107.1, R113.1 | [x] | [ ] |
 | C101 / C201 | Electrolytic capacitor | 100 µF ±20 %, 50 V, 105 °C | 1 | + | `+VPA_F_x` | R101.2, D101.2, R107.1, R113.1 | [x] | [ ] |
@@ -173,24 +178,24 @@
 |  |  |  | 3 | B | `VAS_OUT_x` | Q105.3, R115.2, U101.3, RV102.2, RV102.3, D115.1 | [x] | [ ] |
 | R120 / R220 | Resistor (R10, between driver emitters) | 2.2 kΩ 1 %, 0.25 W (35 mW) | 1 | 1 | `DRV_HI_x` | Q109.1, R121.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `DRV_LO_x` | Q110.1, R122.1 | [x] | [ ] |
-| R121 / R221 | Resistor (gate stopper, upper) | 220 Ω 1 %, 0.25 W | 1 | 1 | `DRV_HI_x` | Q109.1, R120.1 | [x] | [ ] |
-|  |  |  | 2 | 2 | `GATE_HI_x` | Q111.1 | [x] | [ ] |
-| R122 / R222 | Resistor (gate stopper, lower) | 220 Ω 1 %, 0.25 W | 1 | 1 | `DRV_LO_x` | Q110.1, R120.2 | [x] | [ ] |
-|  |  |  | 2 | 2 | `GATE_LO_x` | Q112.1 | [x] | [ ] |
+| R121 / R221 | Resistor (gate stopper, upper) | 220 Ω 1 %, 1 W metal film, non-inductive (Rev. 0.10; was 0.25 W) | 1 | 1 | `DRV_HI_x` | Q109.1, R120.1 | [x] | [ ] |
+|  |  |  | 2 | 2 | `GATE_HI_x` | Q111.1, D110.1 | [x] | [ ] |
+| R122 / R222 | Resistor (gate stopper, lower) | 220 Ω 1 %, 1 W metal film, non-inductive (Rev. 0.10; was 0.25 W) | 1 | 1 | `DRV_LO_x` | Q110.1, R120.2 | [x] | [ ] |
+|  |  |  | 2 | 2 | `GATE_LO_x` | Q112.1, D112.1 | [x] | [ ] |
 
 ## 9. Output MOSFETs and source resistors
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Q111 / Q211 | IRFP240 (TO-247) on the shared heatsink; tab = drain, insulating pad | N-MOSFET | 1 | G | `GATE_HI_x` | R121.2 | [x] | [ ] |
+| Q111 / Q211 | IRFP240 (TO-247) on the shared heatsink; tab = drain, insulating pad | N-MOSFET | 1 | G | `GATE_HI_x` | R121.2, D110.1 | [x] | [ ] |
 |  |  |  | 2 | D | `+VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 3 | S | `SRC_HI_x` | R123.1, R139.1 | [x] | [ ] |
-| Q112 / Q212 | IRFP9240 (TO-247) on the shared heatsink; tab = drain, insulating pad | P-MOSFET | 1 | G | `GATE_LO_x` | R122.2 | [x] | [ ] |
+|  |  |  | 3 | S | `SRC_HI_x` | R123.1, R139.1, TP101.1, D111.1 | [x] | [ ] |
+| Q112 / Q212 | IRFP9240 (TO-247) on the shared heatsink; tab = drain, insulating pad | P-MOSFET | 1 | G | `GATE_LO_x` | R122.2, D112.1 | [x] | [ ] |
 |  |  |  | 2 | D | `-VPA` | global net (see net index) | [x] | [ ] |
-|  |  |  | 3 | S | `SRC_LO_x` | R124.1, R142.1 | [x] | [ ] |
-| R123 / R223 | Resistor (source, upper) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_HI_x` | Q111.3, R139.1 | [x] | [ ] |
+|  |  |  | 3 | S | `SRC_LO_x` | R124.1, R142.1, TP102.1, D113.1 | [x] | [ ] |
+| R123 / R223 | Resistor (source, upper) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_HI_x` | Q111.3, R139.1, TP101.1, D111.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `OUT_x` | R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2, D116.2, D117.1 | [x] | [ ] |
-| R124 / R224 | Resistor (source, lower) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_LO_x` | Q112.3, R142.1 | [x] | [ ] |
+| R124 / R224 | Resistor (source, lower) | 0.33 Ω 1 %, 5 W non-inductive (HW-THM-006) | 1 | 1 | `SRC_LO_x` | Q112.3, R142.1, TP102.1, D113.1 | [x] | [ ] |
 |  |  |  | 2 | 2 | `OUT_x` | R123.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2, D116.2, D117.1 | [x] | [ ] |
 | D116 / D216 | Diode, output clamp to +V\_PA (next to the MOSFETs) | XINNUO MURS320, SMC: 200 V, 3 A, ultrafast | 1 | K | `+VPA` | global net (see net index) | [ ] | [ ] |
 |  |  |  | 2 | A | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2, D117.1 | [ ] | [ ] |
@@ -199,7 +204,7 @@
 | Q117 / Q217 | 2N5551 (TO-92), current limiter, upper (CR-27) | NPN | 1 | E | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, R140.2, C111.2, Q118.1, R143.2, C113.2, D116.2, D117.1 | [ ] | [ ] |
 |  |  |  | 2 | B | `LIM_B_HI_x` | R139.2, R140.1, R141.2, C111.1, C112.2 | [ ] | [ ] |
 |  |  |  | 3 | C | `LIM_C_HI_x` | C112.1, R145.2, U103.2 | [ ] | [ ] |
-| R139 / R239 | Resistor (limiter Ra, upper) | 3.3 kΩ 1 %, 0.125 W | 1 | 1 | `SRC_HI_x` | Q111.3, R123.1 | [ ] | [ ] |
+| R139 / R239 | Resistor (limiter Ra, upper) | 3.3 kΩ 1 %, 0.125 W | 1 | 1 | `SRC_HI_x` | Q111.3, R123.1, TP101.1, D111.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `LIM_B_HI_x` | Q117.2, R140.1, R141.2, C111.1, C112.2 | [ ] | [ ] |
 | R140 / R240 | Resistor (limiter Rb, upper) | 1.1 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_B_HI_x` | Q117.2, R139.2, R141.2, C111.1, C112.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, C111.2, Q118.1, R143.2, C113.2, D116.2, D117.1 | [ ] | [ ] |
@@ -216,7 +221,7 @@
 | Q118 / Q218 | 2N5401 (TO-92), current limiter, lower (CR-27) | PNP | 1 | E | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, R143.2, C113.2, D116.2, D117.1 | [ ] | [ ] |
 |  |  |  | 2 | B | `LIM_B_LO_x` | R142.2, R143.1, R144.1, C113.1, C114.2 | [ ] | [ ] |
 |  |  |  | 3 | C | `LIM_C_LO_x` | C114.1, R146.1, U103.3 | [ ] | [ ] |
-| R142 / R242 | Resistor (limiter Ra, lower) | 3.3 kΩ 1 %, 0.125 W | 1 | 1 | `SRC_LO_x` | Q112.3, R124.1 | [ ] | [ ] |
+| R142 / R242 | Resistor (limiter Ra, lower) | 3.3 kΩ 1 %, 0.125 W | 1 | 1 | `SRC_LO_x` | Q112.3, R124.1, TP102.1, D113.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `LIM_B_LO_x` | Q118.2, R143.1, R144.1, C113.1, C114.2 | [ ] | [ ] |
 | R143 / R243 | Resistor (limiter Rb, lower) | 1.1 kΩ 1 %, 0.125 W | 1 | 1 | `LIM_B_LO_x` | Q118.2, R142.2, R144.1, C113.1, C114.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `OUT_x` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, C113.2, D116.2, D117.1 | [ ] | [ ] |
@@ -238,8 +243,21 @@
 |  |  |  | 6 | C2 | `LIM_PT` | U103.8, R330.1, U203.6 (R sheet), U203.8 (R sheet) | [ ] | [ ] |
 |  |  |  | 7 | E1 | `PGND` | global net (see net index) | [ ] | [ ] |
 |  |  |  | 8 | C1 | `LIM_PT` | U103.6, R330.1, U203.6 (R sheet), U203.8 (R sheet) | [ ] | [ ] |
+| TP101 / TP201 | Test via, idle current (large plated via, probe-tip size; next to the bias trimmers) | Kelvin sense trace from R123's MOSFET-side pad (pin 1), no current | 1 | 1 | `SRC_HI_x` | Q111.3, R123.1, D111.1, R139.1 | [ ] | [ ] |
+| TP102 / TP202 | Test via, idle current (large plated via, probe-tip size; next to TP101) | Kelvin sense trace from R124's MOSFET-side pad (pin 1), no current | 1 | 1 | `SRC_LO_x` | Q112.3, R124.1, D113.1, R142.1 | [ ] | [ ] |
+| D110 / D210 | Zener, gate clamp (upper; back to back with D111, at Q111's pins; enlarged pads) | EVVOSEMI SMBJ5349B, SMB: 12 V ±5 %, 5 W | 1 | K (band) | `GATE_HI_x` | R121.2, Q111.1 | [ ] | [ ] |
+|  |  |  | 2 | A | `ZG_HI_x` | D111.2 | [ ] | [ ] |
+| D111 / D211 | Zener, gate clamp (upper; source side) | EVVOSEMI SMBJ5349B, SMB: 12 V ±5 %, 5 W | 1 | K (band) | `SRC_HI_x` | Q111.3, R123.1, TP101.1, R139.1 | [ ] | [ ] |
+|  |  |  | 2 | A | `ZG_HI_x` | D110.2 | [ ] | [ ] |
+| D112 / D212 | Zener, gate clamp (lower; back to back with D113, at Q112's pins; enlarged pads) | EVVOSEMI SMBJ5349B, SMB: 12 V ±5 %, 5 W | 1 | K (band) | `GATE_LO_x` | R122.2, Q112.1 | [ ] | [ ] |
+|  |  |  | 2 | A | `ZG_LO_x` | D113.2 | [ ] | [ ] |
+| D113 / D213 | Zener, gate clamp (lower; source side) | EVVOSEMI SMBJ5349B, SMB: 12 V ±5 %, 5 W | 1 | K (band) | `SRC_LO_x` | Q112.3, R124.1, TP102.1, R142.1 | [ ] | [ ] |
+|  |  |  | 2 | A | `ZG_LO_x` | D112.2 | [ ] | [ ] |
 
 Q117–U103 (Rev. 0.8): output current limiter, one per output MOSFET, with the LED side of the short-circuit disconnect (CR-27; Spec §8.1). Take R139 / R142 from the MOSFET-side pad of the source resistor; keep U103's LED side (output potential) clear of the +12 V / PGND logic. D116 / D117 (Rev. 0.9): output clamp diodes, next to the MOSFETs with short traces to `+VPA` / `-VPA`.
+
+TP101–TP102 read **297 mV for 450 mA** (both source resistors in series, no speaker connected; Spec §8.1). Take each sense trace from the resistor pad itself, and keep the `OUT_x` joint between R123.2 and R124.2 short and wide (≤ 1 square of copper). D110 … D113: mount at the MOSFET pins, on enlarged pads (≈ 1.05 W in a fault; Spec §8.1).
+
 
 ## 10. Output networks and speaker terminal
 
@@ -593,11 +611,13 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 
 | Net | Pins |
 | --- | --- |
-| `+VPA` | R101.1, Q109.2, Q111.2, R306.1, R141.1, D116.1 |
+| `+VPA` | F301.2, R101.1, Q109.2, Q111.2, R306.1, R141.1, D116.1 |
 | `+VPA_F_L` | R101.2, C101.1, D101.2, R107.1, R113.1 |
 | `SGND` | C101.2, C102.1, R103.2, C103.2, R105.2, R106.1, R114.2, R128.2, C108.2, R130.2, C301.2, C302.2, C303.1, C304.1 |
 | `-VPA_F_L` | R102.1, C102.2, D106.1, R110.2, R111.2, R112.2 |
-| `-VPA` | R102.2, Q110.2, Q112.2, R310.2, R144.2, D117.2 |
+| `-VPA` | F302.1, R102.2, Q110.2, Q112.2, R310.2, R144.2, D117.2 |
+| `+VPA_IN` | F301.1 (port to the power-supply connector) |
+| `-VPA_IN` | F302.2 (port to the power-supply connector) |
 | `PA_IN_L` | R103.1, R104.1 |
 | `LTP_B_L` | R104.2, C103.1, Q102A.2 |
 | `DSU_L` | D101.1, D102.2 |
@@ -630,13 +650,15 @@ Shared by both channels; all parts on the L sheet. Three open-drain lines to the
 | `BIAS_RB_L` | R119.2, RV102.1 |
 | `DRV_HI_L` | Q109.1, R120.1, R121.1 |
 | `DRV_LO_L` | Q110.1, R120.2, R122.1 |
-| `GATE_HI_L` | R121.2, Q111.1 |
-| `GATE_LO_L` | R122.2, Q112.1 |
-| `SRC_HI_L` | Q111.3, R123.1, R139.1 |
-| `SRC_LO_L` | Q112.3, R124.1, R142.1 |
+| `GATE_HI_L` | R121.2, Q111.1, D110.1 |
+| `GATE_LO_L` | R122.2, Q112.1, D112.1 |
+| `SRC_HI_L` | Q111.3, R123.1, R139.1, TP101.1, D111.1 |
+| `SRC_LO_L` | Q112.3, R124.1, R142.1, TP102.1, D113.1 |
 | `OUT_L` | R123.2, R124.2, R125.1, L101.1, R126.1, R127.1, C107.1, R129.1, Q117.1, R140.2, C111.2, Q118.1, R143.2, C113.2, D116.2, D117.1 |
 | `ZOB_L` | R125.2, C106.1 |
-| `PGND` | C106.2, J101.2, D109.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, U308.3, R326.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.12, C308.2, R328.2, C318.2, C319.2, U305.7, U306.7, U307.5, U307.3, U307.9, U307.11, U307.7, Q301.2, C311.2, C312.2, C313.2, C315.2, C316.2, C317.2, Q302.2, Q303.2, R323.2, Q304.2, R324.2, U103.5, U103.7, C320.2 |
+| `PGND` | C106.2, J101.2, Q115.2, R134.2, Q116.2, R135.2, D108.2, R138.2, C110.2, U308.3, R326.2, C306.2, R303.2, U302.12, C305.2, U304.3, C307.2, R307.2, C309.2, C310.2, R312.2, U303.12, C308.2, R328.2, C318.2, C319.2, U305.7, U306.7, U307.5, U307.3, U307.9, U307.11, U307.7, Q301.2, C311.2, C312.2, C313.2, C315.2, C316.2, C317.2, Q302.2, Q303.2, R323.2, Q304.2, R324.2, U103.5, U103.7, C320.2, D109.2 |
+| `ZG_HI_L` | D110.2, D111.2 |
+| `ZG_LO_L` | D112.2, D113.2 |
 | `SPK_PRE_L` | L101.2, R126.2, Q113.5–8, JP101.1, R136.1 |
 | `SW_S_L` | Q113.1–3, Q114.1–3, U102.3, R132.2 |
 | `SW_G_L` | Q113.4, Q114.4, U102.4, R132.1 |
