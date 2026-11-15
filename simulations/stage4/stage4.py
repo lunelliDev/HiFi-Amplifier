@@ -60,6 +60,17 @@ BASE = dict(
     cl_side="both",
     cl_led=False,        # optocoupler LED (model OPTOLED) in series with each limiter collector, after the blocking
                          # diode, both halves (layer-2 "limiter acting" detection); the VLN/VLP probes carry its current
+    # as-built parts (Hardware Rev. 0.5.559; all off by default, so the netlists of the earlier rounds are unchanged)
+    gsclamp=False,       # gate-source clamp per output MOSFET: two anti-series 12 V Zeners (ZDIO, CJO = 0), CR-29
+    outclamp=False,      # output clamp diodes outs -> +rail and -rail -> outs (MURS320 generic model: "MURS")
+    swr=0.0,             # series resistance between the Thiele network and the speaker terminal (speaker-protection
+                         # switch: relay contacts + two MOSFETs); 0 = none; asbuilt uses 0.22 ohm unless swr > 0
+    tvs=False,           # bidirectional TVS at the speaker terminal: 200 pF + anti-series 33 V clamp (ZTVS)
+    railz=False,         # real rails: ideal source -> bulk (10 mF, ESR 20 mOhm) -> cable (15 mOhm + 1 uH per conductor)
+                         # -> local decoupling (1000 uF, ESR 25 mOhm, ESL 20 nH, + 100 nF) on the output-stage rails
+    biascap=False,       # 10 uF + 100 nF from the upper reference (alb) to the filtered +rail and from the lower
+                         # cascode reference (cb) to the filtered -rail
+    asbuilt=False,       # all of the above together (gsclamp, outclamp, tvs, railz, biascap; swr 0.22 ohm)
     cl_led_shunt=0.0,    # resistor in parallel with each limiter LED (R145/R146 of the design; 0 = none, needs cl_led)
     cl_inj=None,         # limiter loop break at the collector (Middlebrook): (half, mode), half "upper"/"lower",
                          # mode "v" (AC 1 V in series, + at the diode side) or "i" (AC 1 A into the collector node)
@@ -138,6 +149,16 @@ def netlist(c, source, analysis):
     ac = {"vcc": "", "vee": ""}
     if c["rail_ac"]:
         ac[c["rail_ac"]] = " AC 1"
+    # as-built switches (asbuilt turns every one on; swr 0.22 ohm unless a value is given)
+    AB = {k: bool(c[k] or c["asbuilt"]) for k in ("gsclamp", "outclamp", "tvs", "railz", "biascap")}
+    swr = c["swr"] if c["swr"] > 0 else (0.22 if c["asbuilt"] else 0.0)
+    rails = [f"VCC vcc 0 {c['vcc']}{ac['vcc']}", f"VEE vee 0 {-c['vcc']}{ac['vee']}"]
+    if AB["railz"]:
+        # each rail: ideal source (vsp / vsn) -> bulk at the supply end -> cable -> local decoupling at the output stage
+        rails = [f"VCC vsp 0 {c['vcc']}{ac['vcc']}", "RBKP vsp nbkp 0.02", "CBKP nbkp 0 10m", "RCBP nbkp ncbp 0.015",
+                 "LCBP ncbp vcc 1u", "RLDP vcc nldp 0.025", "LLDP nldp nldp2 20n", "CLDP nldp2 0 1000u", "CDP vcc 0 100n",
+                 f"VEE vsn 0 {-c['vcc']}{ac['vee']}", "RBKN vsn nbkn 0.02", "CBKN nbkn 0 10m", "RCBN nbkn ncbn 0.015",
+                 "LCBN ncbn vee 1u", "RLDN vee nldn 0.025", "LLDN nldn nldn2 20n", "CLDN nldn2 0 1000u", "CDN vee 0 100n"]
     buf = []
     if c["buffer"]:
         # the front end's output buffer: the source drives the follower's input (node bufin); its output is vin
@@ -145,7 +166,7 @@ def netlist(c, source, analysis):
         buf = BUFFERS[c["buffer"]](c)
     lines = [f"* Stage 4 study", f".include {MODELS}/all.lib",
              f".options temp={tg:g} tnom=25 reltol=1e-5 abstol=1e-12 vntol=1e-7 itl1=500 itl4=200",
-             f"VCC vcc 0 {c['vcc']}{ac['vcc']}", f"VEE vee 0 {-c['vcc']}{ac['vee']}",
+             *rails,
              # input: buffer (47 ohm) -> optional coupling capacitor -> Rin -> stopper/low-pass -> LTP base
              source, *buf,
              f"Rsrc vin src {c['rsrc']}"]
@@ -224,6 +245,14 @@ f"QV vc vas ev {D['vas']} temp={T['tair']}",
         # Zobel, Thiele, load
         "R15 outs zb 10", "C2 zb 0 100n",
     ]
+    if AB["outclamp"]:     # output clamp diodes to the (local) rails
+        lines += ["DCLU outs vcc MURS", "DCLL vee outs MURS",
+                  ".model MURS D(IS=1e-9 N=1.7 RS=0.05 CJO=25p TT=35n BV=200)"]
+    if AB["gsclamp"]:      # gate-source clamp: anti-series Zeners (anodes joined), breakdown 12 V + one forward drop
+        lines += ["DZAN mzn gn ZDIO", "DZBN mzn sn ZDIO", "DZAP mzp gp ZDIO", "DZBP mzp sp ZDIO",
+                  ".model ZDIO D(IS=1e-14 N=1 BV=12 IBV=0.1 RS=2.5 CJO=0)"]
+    if AB["biascap"]:      # bias-string decoupling: upper reference alb (PNP base) and lower cascode reference cb
+        lines += [f"CBP1 alb {P} 10u", f"CBP2 alb {P} 100n", f"CBN1 cb {N} 10u", f"CBN2 cb {N} 100n"]
     if c["climit"]:
         def lim_half(up):
             """One limiter half: sense divider, transistor, blocking diode and the optional stability parts."""
@@ -283,10 +312,15 @@ f"QV vc vas ev {D['vas']} temp={T['tair']}",
             lines += [f"QVL vas {ve} {N} {D['vas']} temp={T['tair']}"]
         else:
             lines += [f"QVL vas {ve} vle {D['vas']} temp={T['tair']}", f"DVL vle {N} {D['diode']} temp={T['tair']}"]
+    # speaker path: Thiele network outs -> spkx, then the switch resistance spkx -> spk (the speaker terminal, where
+    # the load, the TVS and every probe of the speaker voltage sit); without a switch spkx is spk
+    th = "spkx" if swr else "spk"
     if c["thiele"]:
-        lines += [f"RTH outs spk {c['rth']:g}", "LTH outs spk 1.5u"]
+        lines += [f"RTH outs {th} {c['rth']:g}", f"LTH outs {th} 1.5u"]
     else:
-        lines += ["VTH outs spk 0"]
+        lines += [f"VTH outs {th} 0"]
+    if swr:
+        lines += [f"RSW spkx spk {swr:g}"]
     if c["vforce"] is not None:        # output held at a DC voltage through RL (limiter characteristic sweeps)
         lines += [f"RL spk vf {c['rl']}", f"VF vf 0 DC {c['vforce']}"]
     elif c["lser"]:
@@ -296,6 +330,9 @@ f"QV vc vas ev {D['vas']} temp={T['tair']}",
     else:
         lines += [f"RL spk 0 {c['rl']}"]
     lines += [f"CLOAD spk 0 {c['cload']}"] if c["cload"] else []
+    if AB["tvs"]:
+        lines += ["CTVS spk 0 200p", "DTVA mtv spk ZTVS", "DTVB mtv 0 ZTVS",
+                  ".model ZTVS D(IS=1e-14 N=1 BV=33 IBV=1e-3 RS=0.5 CJO=0)"]
     # feedback network (optionally broken by a series voltage source for loop-gain measurement)
     if c["loopinj"]:
         lines += ["VINJ fbtop outs DC 0 AC 1"]
