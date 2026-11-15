@@ -60,12 +60,15 @@ BASE = dict(
     cl_side="both",
     cl_led=False,        # optocoupler LED (model OPTOLED) in series with each limiter collector, after the blocking
                          # diode, both halves (layer-2 "limiter acting" detection); the VLN/VLP probes carry its current
+    cl_led_shunt=0.0,    # resistor in parallel with each limiter LED (R145/R146 of the design; 0 = none, needs cl_led)
     cl_inj=None,         # limiter loop break at the collector (Middlebrook): (half, mode), half "upper"/"lower",
                          # mode "v" (AC 1 V in series, + at the diode side) or "i" (AC 1 A into the collector node)
     vaslim=0,            # VAS current limiter: 0 none; 1 NPN across VAS base / R4 (V_BE); 2 the same + emitter diode
     clprobe=False,       # 0 V sources: limiter collectors (VLN/VLP) and VAS emitter (VVAS)
     lser=0.0, cser=0.0,  # reactive load: inductor or capacitor in series with RL (0 = resistive load)
     vforce=None,         # output held at this DC voltage through RL (None = normal load to ground)
+    bias_fault=None,     # bias network fault (bias "two" only): "open_ra" (RA = 1e12), "open_tl" (TL431 removed),
+                         # "open_bd" (BD139 removed, collector open), "open_r1" (R1B removed); None = intact
 )
 
 # Servo op-amps for the behavioural OPAMP, measured from the TI models by simulations/model_check/check_models.py:
@@ -200,9 +203,15 @@ f"QV vc vas ev {D['vas']} temp={T['tair']}",
         *comp,
     ]
     if c["bias"] == "two":
-        lines += [f"QB top bb mid BD139 temp={T['tsense']}", f"R1B top bb {c['r1']}", f"R2B bb mid {c['r2']}",
-                  ("XTL mid ovas tref TL431" if c["tl431"] == "behav" else "XTL tref ovas mid TL431_TI"),
-                  "RA mid tref 10k", f"RB tref ovas {c['rb']}"]
+        bf = c["bias_fault"]
+        if bf not in (None, "open_ra", "open_tl", "open_bd", "open_r1"):
+            raise ValueError(f"unknown bias_fault {bf!r}")
+        lines += ([] if bf == "open_bd" else [f"QB top bb mid BD139 temp={T['tsense']}"])
+        lines += ([] if bf == "open_r1" else [f"R1B top bb {c['r1']}"])
+        lines += [f"R2B bb mid {c['r2']}"]
+        if bf != "open_tl":
+            lines += [("XTL mid ovas tref TL431" if c["tl431"] == "behav" else "XTL tref ovas mid TL431_TI")]
+        lines += [f"RA mid tref {'1e12' if bf == 'open_ra' else '10k'}", f"RB tref ovas {c['rb']}"]
     else:
         lines += [f"QB top bb ovas BD139 temp={T['tsense']}", f"R1B top bb {c['r1p']}", f"R2B bb ovas {c['r2p']}"]
     lines += [
@@ -238,10 +247,12 @@ f"QV vc vas ev {D['vas']} temp={T['tair']}",
             if up:      # current: top -> DLN -> (LED) -> (R) -> probe -> collector
                 out += [f"DLN {inj} {dn} {D['diode']} temp={T['tdrv']}"]
                 out += [f"DLED{S} {dn} {dl} OPTOLED temp={T['tdrv']}"] if led else []
+                out += [f"RLED{S}SH {dn} {dl} {c['cl_led_shunt']:g}"] if led and c["cl_led_shunt"] > 0 else []
                 out += [f"RL{S}C {dl} {bn} {c['cl_rc']:g}"] if rc else []
             else:       # current: collector -> probe -> (R) -> (LED) -> DLP -> ovas
                 out += [f"DLP {dn} {inj} {D['diode']} temp={T['tdrv']}"]
                 out += [f"DLED{S} {dl} {dn} OPTOLED temp={T['tdrv']}"] if led else []
+                out += [f"RLED{S}SH {dn} {dl} {c['cl_led_shunt']:g}"] if led and c["cl_led_shunt"] > 0 else []
                 out += [f"RL{S}C {bn} {dl} {c['cl_rc']:g}"] if rc else []
             if inj_mode == "v":       # probe turned (diode side -> collector) and carrying the AC test voltage
                 out += [f"VL{S} {bn} {col} DC 0 AC 1"]

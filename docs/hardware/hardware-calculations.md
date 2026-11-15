@@ -1,12 +1,12 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.557
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.558
 
-Nov 14, 2026 · @Cristian Camilo Osorio Mesa
+Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.557* (what) and *Hardware Specifications Rev. 0.5.557* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.558* (what) and *Hardware Specifications Rev. 0.5.558* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.558:** new §13.11, the bias fail-safe (HW-PROT-011, HW-PSU-023, HW-PSU-024, CR-31): the bias-string faults and their power, why neither the converter's over-current shutdown nor the rail fuses stop them, LED current and trip time, the rails-off time budget, junction estimates during the trip, the boot blanking (C321 / R336 / Q305) against the C320 power-up time, ratings of the new parts; the junction excursion during the trip accepted; the power-up order of HW-PSU-024 derived from the blanking time; the fault simulated (`biasfault`: four faults, output +19 … +20 V, lower MOSFET 144–174 W, lower LED 13.5–15.3 mA). New §13.12: RF immunity of the speaker terminals (HW-PROT-012, CR-32), simulated results against the ≤ 89 µV criterion. §13.9: comparator 4 inputs swapped and output inverted by Q307 (pointer to §13.11).
 
 **Changes in Rev. 0.5.557:** §14.7 item 7 closed: gate stoppers R121 / R122 rated 1 W (§14.2 row); new §14.10, rail fuses (2 × T 12.5 A) as backup to the converter's over-current shutdown (HW-PSU-022, CR-30). new §13.10, the output-MOSFET gate–source clamp (HW-PROT-010, CR-29): two back-to-back SMBJ5349B per MOSFET, clamp levels, fault current and power, pad area, capacitance assumption; §14.7: new follow-up on the gate stoppers' dissipation in that fault; DS list: EVVOSEMI SMBJ5333A–5388A. §9.6: the set-up value is read between the new test vias across both source resistors in series, 297 mV for 450 mA (was 149 mV across one), with the error from the output-node copper inside the reading and the meter resolution. §14 (tolerances, R123 / R124): restated for the two-resistor reading.
 
@@ -854,7 +856,7 @@ With the 1 kΩ shunt the LED takes current only above ≈ 1 V: at 0.71 mA the sh
 - Gaps of ≤ 0.12 ms recharge the node through R331 (τ = 0.48 s) by < 0.1 %: no effect. A limiting episode shorter than ≈ 35 ms (wires brushing) does not latch: the limiter alone carries it.
 - Power-up: C320 charges from 0 V through R331 and passes 2.49 V after 0.48 s × ln(12 / (12 − 2.49)) = **0.11 s**; meanwhile `LIM_TRIP_N` low holds `DCF_x_N` low, which the arming of block 4 ignores (≥ 1.89 s, §13.6): no false fault.
 - Dark current: ≤ 100 nA per transistor at 25 °C (DS), ≈ 0.05 µA typical at 60 °C (DS-curve, Fig. 9): 4 × 0.1 µA × 220 kΩ ≈ 0.09 V on the node. The datasheet gives no hot maximum; even 2.5 µA per transistor at 60 °C (Assumption) would leave the node at ≈ 9.8 V, far above 2.49 V.
-- Comparator: U303D (TLV1824, rail-to-rail input up to V+, DS), IN4+ `LIM_RC`, IN4− `VREF_RM`; its open-drain output pulls `DCF_L_N` and `DCF_R_N` through D311 / D312 to ≈ 0.7 V, below the CD4093B's lowest negative-going threshold (3.1 V, §13.6), sinking 2 × 0.12 mA from R321 / R322. No hysteresis is needed: the action is latched.
+- Comparator: U303D (TLV1824, rail-to-rail input up to V+, DS), IN4+ `LIM_RC`, IN4− `VREF_RM` (Rev. 0.5.558: inputs swapped, output `LIM_TRIP` inverted by Q307 onto `LIM_TRIP_N`, same result; §13.11); its open-drain output pulls `DCF_L_N` and `DCF_R_N` through D311 / D312 to ≈ 0.7 V, below the CD4093B's lowest negative-going threshold (3.1 V, §13.6), sinking 2 × 0.12 mA from R321 / R322. No hysteresis is needed: the action is latched.
 
 **Ratings (D1–D3).** Q117 / Q118: V\_CE ≤ ≈ 57 V against 160 V / 150 V (DS), dissipation ≤ 10 mA × a few volts. Rv: ≤ 56 V, ≤ 38 mW. Ra, Rb: < 5 mW. Ccb: V\_CB up to ≈ 60 V (rail to output) → **100 V C0G** (60 %, D2). Cb: < 1 V. LED: I\_F ≤ 10 mA settled, ≤ ≈ 18 mA in transients, against 50 mA (derated above 60 °C, DS); reverse voltage held near 0 V by the shunt (rating 6 V). R145 / R146: (1.25 V)² / 1 kΩ = 1.6 mW. D114 / D115 (1N4148W): ≤ 18 mA. R331: 0.65 mW; R330: ≤ 14 mW; C320: ≤ 12.6 V on 50 V film. +12 V load: 55 µA in the pull-up, inside the detector estimate of §13.4.
 
@@ -881,6 +883,76 @@ With the 1 kΩ shunt the LED takes current only above ≈ 1 V: at 0.71 mA the sh
 - **Power in the fault:** the blocking Zener ≈ 13 V × 80 mA ≈ **1.05 W**, the forward one ≈ 0.06 W. Nothing guarantees the fault ends quickly if the limiter has failed, so it is rated as continuous: at 60 °C board temperature P\_max = (150 − 60) / R\_θJA needs **R\_θJA ≤ 86 °C/W**, i.e. ≤ 61 °C/W from the leads to the air; the recommended footprint gives 90 °C/W (1.0 W): **enlarge the pads** (a few cm² of copper per Zener; confirm at layout).
 - **Capacitance:** not in the datasheet. A 5 W junction is large, so it may be hundreds of pF per Zener (the 3 W onsemi 1SMB5927B, rejected, specifies ≈ 550 pF at 0 V); a back-to-back pair at V\_GS ≈ 5 V would add a fraction of the MOSFET's ≈ 1.3 nF. **Assumed not to affect stability** (decided Nov 14, 2026, without simulation); bench: measure a sample (LCR meter, 0 V and ≈ 5 V reverse) and check the square-wave response with the clamps fitted.
 - **Gate stoppers in the same fault:** R121 / R122 carry the current: with the driver emitter at ≈ +V\_PA − 1 V = 27.5 V (rail 28.5 V) and the gate clamped at ≈ 13 V, (27.5 − 13) V / 220 Ω ≈ 66 mA, **≈ 1.0 W** (≈ 1.3 W with the pessimistic 30 V above); rated **1 W** since Rev. 0.5.557 (§14.7).
+
+### 13.11 Bias fail-safe: rails off on continuous limiting (HW-PROT-011, HW-PSU-023, CR-31; Rev. 0.5.558)
+
+**The fault.** A single fault that opens the bias string between the driver bases: open R118 (Ra), open TLA431 U101, open BD139 Q108, open R116 (the multiplier's base gets no drive), or RV102 at zero with R119 shorted (TLA431 REF on its anode, so it stops conducting). The VAS current source (≈ 6.3 mA, §13.9) then pulls the upper driver base to the rail.
+
+Simulated (SIM: `run_limiter.py biasfault`, `out/limiter/summary.json` key `biasfault`; the four open faults, no load and 8 Ω, drivers at 25 / 50 °C, 1 kΩ LED shunts in the model, settled values over 60–80 ms; the shorted-Rb case acts like the open TLA431):
+
+| Quantity | Simulated, all faults | Baseline (no fault) |
+| --- | --- | --- |
+| Output DC voltage | +18.7 … +20.4 V | 1 mV |
+| Upper MOSFET | 3.1 … 3.7 A (no load), 5.6 … 6.2 A (8 Ω) at ≈ 7–8 V: 21–45 W, not limited | 0.45 A, 12.5 W |
+| Lower MOSFET | **3.1 … 3.8 A at ≈ 45–47 V: 144–174 W**, held by its limiter | 0.45 A, 12.5 W |
+| Lower LED (diode current, with the 1 kΩ shunt) | **13.5 … 15.3 mA**, continuous from the start | 0 |
+| Upper LED | 0 (the upper limiter does not act) | 0 |
+| V\_GS upper / lower | +5.1 … +5.6 V / −4.5 … −4.6 V | +4.3 / −4.2 V |
+| Oscillation | none (one flag at 50 °C, 8 Ω, open R116, checked: a 1.9 µV numerical artefact) | none |
+
+The output does not stay at 0 V: the upper MOSFET is driven on, the loop pulls the lower one on as far as its limiter allows, and the output settles where the two currents balance. Model caveats: the TLA431 model outside regulation, no bench data.
+
+- **Nothing else stops it.** Each rail carries ≈ 3–4 A per faulted channel without load (≈ 6 A with the speaker until the DC detection opens the switch), below the 10 A × 10 ms peaks that the converter's over-current shutdown must ignore (HW-PSU-022), and ≤ 0.5 × I\_N of the T 12.5 A fuses, which then never open (§14.10). The DC detection disconnects the speakers (+19 V ≫ 1.5 V, ≤ 25 ms, §13.1), which does not stop this current.
+- **Sustained:** T\_j ≈ T\_sink + P · (R\_θJC + R\_θCS) = 55 + 172 × (0.83 + 0.5) ≈ **285 °C** (R\_θJC 0.83 K/W, DS; case to sink 0.5 K/W, §13.9), and the heatsink would rise by ≈ 200 W × 0.40 K/W ≈ 80 K on top: the MOSFET fails within seconds.
+
+**Detection.** The lower LED carries 13.5 … 15.3 mA (SIM), against the ≥ 2 mA the trip needs: the phototransistor sinks ≥ 50 % × 0.85 × 13.5 mA ≈ 5.7 mA (DS, DS-curve Fig. 7) ≥ the 1.2 mA that saturates it (§13.9). LED rating: 15.3 mA continuous until the rails go, against 50 mA (DS). The hand estimate of Rev. 0.5.558's first draft (≈ 5 mA in the upper LED) is superseded: in the simulation the upper limiter never acts.
+
+**Rails-off time in operation.**
+
+| Step | Time | Source |
+| --- | --- | --- |
+| Filter C320 falls to 2.49 V | 37 ms nominal, 33 … 45 ms | §13.9 |
+| U303D releases `LIM_TRIP`; R334 charges Q306's and Q307's gates (≈ 2 × 30 pF … 50 pF through 100 kΩ) | ≈ 10 µs | DS (2N7002 C\_iss ≤ 50 pF) |
+| Main converter stops after `PSU_OFF_N` falls | ≤ 50 ms | HW-PSU-023 (REQ) |
+| **Total** | **≤ ≈ 95 ms** | ≤ 100 ms (HW-PROT-011) |
+
+After the converter stops, the rail capacitors discharge through the same path; their charge (Assumption: ≈ 10 mF per rail, ≈ 4 J at 28 V; set in the power-supply stage) adds a few joules while the dissipation falls with the voltage.
+
+**Junction during the trip.** T\_j ≈ T\_sink + P\_idle · (R\_θJC + R\_θCS) + (P − P\_idle) · Z\_th(t), for the lower MOSFET at P = 172 W (SIM, 25 °C). P\_idle = 0.45 A × 28 V = 12.6 W → 17 K; Z\_th(≈ 0.1 s) ≈ 0.7 K/W (DS-curve, IRFP240 Fig. 11, single pulse; the IRFP9240 has the same R\_θJC) → (172 − 12.6) × 0.7 ≈ 112 K. Heatsink 45 … 55 °C (room 25 … 35 °C, §8): **T\_j ≈ 174 … 184 °C**, plus a few K from the rail capacitors: a brief excursion **above the 150 °C rating** (DS). The fail-safe prevents the destruction of the sustained fault; it does not keep the MOSFETs inside their rating. A faster converter would gain little: after it stops, the rail capacitors keep feeding the fault while the rails fall (≈ 3–4 A from ≈ 10 mF, Assumption: ≈ 70–90 ms to 0 V, ≈ 4 J into the lower MOSFET, the equivalent of ≈ 25–30 ms at full power), so ≤ 10 ms instead of ≤ 50 ms lowers T\_j by only ≈ 5–10 K. Only stopping the current inside the amplifier (collapsing the bias at the trip) or a shorter filter would keep T\_j inside the rating; the 37 ms filter is set by the short-circuit design (no trip on brief limiting, §13.9). **Decided (Nov 15, 2026): accepted as is** (first decided on the hand estimate of 158 … 168 °C, re-confirmed the same day with the simulated power, 174 … 184 °C). The excursion happens only in a single-fault condition, and the fail-safe prevents destruction; after a bias-fault trip the output MOSFETs of that channel are suspect and are replaced at the repair of the bias network (Hardware Specifications §8.2).
+
+**Boot blanking.** At power-up C320 starts empty, so `LIM_RC` is below 2.49 V and `LIM_TRIP` is high until C320 charges; without blanking Q306 would shut the converter down at every power-up.
+
+- C320 time (§13.9, worst case): 220 kΩ × 1.01 × 2.2 µF × 1.05 = 0.513 s; × ln(11.4 / (11.4 − 2.524)) = 0.250 → **≤ 0.128 s** (0.11 s nominal).
+- Blanking: C321 (220 nF) follows +12 V up, so `BLANK_RC` starts at V\_12 and decays through R336 (1 MΩ): τ = 0.22 s. Q305 holds `PSU_G` low while `BLANK_RC` ≥ ≈ V\_th of Q305 (it sinks only 12 V / 110 kΩ ≈ 0.11 mA, less than the 250 µA at which V\_th is specified, so it holds slightly below V\_th). t = τ · ln(V\_12 / V\_th), with V\_th 1.0 … 2.5 V (2N7002, DS):
+  - shortest: τ = 0.99 MΩ × 176 nF (220 nF −10 % tolerance, −10 % DC-bias loss at 12 V on a 50 V X7R: Assumption) = 0.174 s; V\_12 = 11.4 V, V\_th = 2.5 V → 0.174 × ln(4.56) = **0.264 s**, ≥ 2 × the C320 time;
+  - longest: τ = 1.01 MΩ × 242 nF = 0.244 s; V\_12 = 12.6 V, V\_th ≈ 0.9 V → 0.244 × ln(14) = **0.644 s**.
+- A +12 V rise of ≤ 50 ms (Assumption) lowers the starting point of `BLANK_RC` by ≤ 11 % and delays C320 by about as much: no effect on the margin.
+- When +12 V falls, C321 drives `BLANK_RC` negative; D315 clamps it at ≈ −0.7 V and C321 discharges, so a quick re-power is blanked again (Q305 V\_GS stays within ±20 V, DS, anyway). In operation a +12 V step of +0.6 V (5 %) moves `BLANK_RC` by 0.6 V, below V\_th: no blanking; a dip only makes `BLANK_RC` negative for a moment, which leaves Q306 free to act.
+- **Fault present at power-up.** Without a fixed power-up order the rails would go off only when the blanking ends, ≤ 0.644 s + 50 ms ≈ 0.69 s: Z\_th(0.7 s) ≈ 0.8 K/W (DS-curve) → 172 W × 0.8 ≈ 138 K, plus the case rising over its pad (Assumption ≈ 10 … 30 K after 0.7 s): T\_j ≈ 175 … 195 °C from a cold heatsink, ≈ 30 K more after a hot re-power. Hence **HW-PSU-024** (Nov 15, 2026): ±V\_PA starts ≥ 0.65 s after +12 V is in regulation, after the longest blanking (0.644 s, counted from the start of the +12 V rise, so the margin is the +12 V rise time plus 6 ms). The fault then starts after the blanking and the normal ≤ 95 ms trip applies: from a cold heatsink (25 °C, no idle heat yet) T\_j ≈ 25 + 172 × 0.7 ≈ **145 °C**, plus a few K from the rail capacitors: at the rating.
+
+**After a trip.** With ±V\_PA gone the limiters stop, C320 recharges and `LIM_TRIP` falls ≈ 0.11 s later, releasing `PSU_OFF_N`: the converter must hold itself off (HW-PSU-023, latched). The DC latches stay set (block 4, §13.6).
+
+**Ratings (D1–D3).** Q305 / Q306 / Q307 (2N7002: 60 V, 115 mA, V\_GS ±20 V, DS): V\_DS ≤ 12.6 V (Q306 ≤ 15 V from the power-supply-side pull-up), I\_D ≤ 0.24 mA (Q307: R321 / R322 through D311 / D312), ≤ 5 mA (Q306, HW-PSU-023 interface), 0.11 mA (Q305); V\_GS ≤ 12.6 V, ≥ −0.7 V. R334: (12.6 V)² / 100 kΩ = 1.6 mW, continuous while comparator 4 holds `LIM_TRIP` low. R335: < 0.1 mW. R336: ≤ 0.16 mW. C321: ≤ 12.6 V on 50 V X7R (25 %, D2). D315 (1N4148, SOD-723): reverse ≤ 12.6 V; forward only while C321 discharges after +12 V falls. +12 V load: 0.13 mA in R334, inside the ≈ 5 mA detector estimate of §13.4.
+
+### 13.12 RF immunity of the speaker terminals (HW-PROT-012, CR-32; Rev. 0.5.558)
+
+**Requirement.** IEC 61000-4-6 at 3 V (0.15–80 MHz) and IEC 61000-4-3 at 3 V/m (80 MHz–6 GHz), 80 % AM at 1 kHz: demodulated audio at the speaker terminals ≤ 89 µV (REQ: the whole-system noise allowed at maximum volume by HW-SYS-001, 100 dB below 10 W into 8 Ω: 8.94 V × 10^(−100/20) = 89 µV).
+
+**Simulation** (SIM: `simulations/stage4/run_rf.py`, `out/rf/summary.json`, Nov 14, 2026; CR-24 design, current limiter off, 8 Ω). The RF is injected at the speaker node from a 150 Ω source (the IEC 61000-4-6 coupling impedance) with 3 V RMS at 80 % AM: 7.64 V carrier peak at the AM peak. Above 80 MHz the same injection stands in for the 3 V/m field (Assumption: the field-to-cable coupling is not modelled; the bench test decides). Layout parasitics included (key `sens_cw_para`): terminal TVS 200 pF + 3 nH, Zobel 10 nH, Thiele coil 5 pF, MOSFET source leads 7 nH each, injection lead 20 nH. Audio = square-law detection of the carrier's DC shift, scaled by the service's envelope (key `services_para_full`).
+
+| Carrier / service | Demodulated audio (RMS) | dB re 2.83 V | Against 89 µV |
+| --- | --- | --- | --- |
+| 0.15 … 30 MHz, AM 80 % 1 kHz | ≤ 0.2 µV | ≤ −141 | pass |
+| 100 MHz (FM, constant envelope) | DC shift 0.4 µV only | — | pass |
+| LTE 700 | 35 µV | −98.2 | pass, 8.1 dB margin |
+| GSM 900 | 34 µV | −98.4 | pass, 8.3 dB margin |
+| 5G NR 3.5 GHz | 9.3 µV | −109.7 | pass |
+| Wi-Fi 5.5 GHz | ≤ 1.7 µV | ≤ −124.4 | pass |
+| 1.7 … 2.6 GHz (GSM / LTE 1800, Wi-Fi, Bluetooth 2.4 GHz) | runs failed (no output; probably memory) | — | open: EMC test |
+
+Results above ≈ 300 MHz are indicative only (lumped model). The bands that did not converge lie between 900 MHz (34 µV) and 3.5 GHz (9 µV); accepted as bounded by them (Nov 14, 2026), confirmed by the EMC test. The audio frequencies of the pulsed services (217 Hz, 500 Hz) are attenuated by A-weighting (≈ −10 dB at 217 Hz, ≈ −3 dB at 500 Hz), which the unweighted figures above do not take: the margin with A-weighting is larger.
+
+**Protection under RF.** The largest DC shift at the output is 0.10 mV (GSM 900), against the DC detector's ±1.5 V threshold (§13.1): no false DC trip. The current limiter was off in these runs; with the limiter on, its LED must stay dark under RF (bench check with the EMC test). The RF reaches the input stage mainly through the feedback network (−66 … −105 dB at the feedback node, key `ac`).
 
 ## 14. Stage 4 component ratings (power, voltage, tolerance)
 

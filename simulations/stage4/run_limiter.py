@@ -21,6 +21,11 @@ Run: python run_limiter.py <study> ...
   fine20   : the 20 Hz short with a 200 ns maximum step for the fixes in CL_FIX (key fine20_<names>)
   led      : v1 + Ccb 220 pF with / without the optocoupler LED in the collector paths (key led_v1_ccb220p)
   diag     : diagnosis figures: limiter loop gain with / without Ccb, unfixed upper limit cycle (key stab_diag)
+  biasfault: bias network faults (stage4 key bias_fault: open_ra, open_tl, open_bd, open_r1) against the intact bias,
+             no speaker and 8 ohm, drivers at 25 and 50 C, no input, 80 ms from the operating point, recorded from
+             t = 0 and analysed over the last 20 ms: MOSFET currents, V_DS, power, output, LED currents (diode current
+             = limiter collector current minus the 1 kohm shunt current), V_GS, oscillation, time to LED > 2 mA
+             (key biasfault; figure plots/limiter/biasfault.png)
 Options via environment: CL_RA, CL_RB, CL_RV, CL_CB, VASLIM (override the limiter values).
 """
 import json, os, re, subprocess, sys
@@ -1229,6 +1234,149 @@ def plot_led(res, names, key):
         axs[i, 0].legend(fontsize=7)
     save(fig, f"{key}_short.png")
     _plot_loopgain(res, key, sets=("-", "v1"))
+
+
+# ------------------------------------------------------------------------------------------- bias network faults
+BF_FAULTS = (None, "open_ra", "open_tl", "open_bd", "open_r1")
+BF_LOADS = dict(noload=dict(rl=1e6), ohm8=dict(rl=8.0))     # 1 MOhm stands for no speaker
+BF_TDRV = (25.0, 50.0)
+BF_TSTOP, BF_TMAX, BF_T0 = 80e-3, 0.5e-6, 60e-3      # analysis window: BF_T0 .. BF_TSTOP (last 20 ms)
+BF_LED_NODES = ("qlnd", "qlndl", "qlpd", "qlpdl")    # LED anode/cathode nodes, upper and lower (stage4.lim_half)
+BF_SHUNT = 1000.0
+BF_THR = 2e-3
+
+
+def bf_design(**kw):
+    """The v1 limiter with Ccb 220 pF, the optocoupler LEDs and their 1 kOhm shunts (as the design)."""
+    return dict(c0(), **lim_set("v1"), cl_ccb=220e-12, cl_led=True, cl_led_shunt=BF_SHUNT, **kw)
+
+
+def bias_tran(c, tag, src="VIN vin 0 DC 0"):
+    """Transient from the operating point to BF_TSTOP, recorded from t = 0 (raw binary). The same three-attempt
+    retry as tran(): default options, RELAXED, RELAXED with gear."""
+    c = dict(c, clprobe=True)
+    vec = "v(spk) v(outs) v(sn) v(sp) v(top) v(ovas) i(VDN) i(VDP) i(VLN) i(VLP) i(VVAS) v(gn) v(gp) " + \
+        " ".join(f"v({n})" for n in BF_LED_NODES)
+    last = None
+    for extra in ("", r2.RELAXED, r2.RELAXED + " method=gear"):
+        an = f".options{extra or ' reltol=1e-4'}\n.save {vec}\n.tran {BF_TMAX} {BF_TSTOP} 0 {BF_TMAX}"
+        try:
+            log = run_raw(s.netlist(c, src, an), tag)
+            if "stepping failed" in log and "completed" not in log.split("stepping failed")[-1]:
+                raise RuntimeError("operating point not solved")
+            return read_raw(tag + ".raw"), dict(options=extra or "reltol=1e-4")
+        except RuntimeError as e:
+            last = e
+            raw = os.path.join(s.OUT, tag + ".raw")
+            if os.path.exists(raw):
+                os.remove(raw)
+    raise last
+
+
+def _wmean(t, w, x, win):
+    return float((x[win] * w[win]).sum() / w[win].sum())
+
+
+def _osc(d, win):
+    """Direction reversals of the currents, output and V_GS in the window (hysteresis 2 % of peak-to-peak, floored
+    at 1 uA / 1 uV), the dominant component above 50 kHz of the MOSFET currents and the output (0.5 us grid)."""
+    tw = d["t"][win]
+    sig = {"i_VDN": d["i_VDN"][win], "i_VDP": d["i_VDP"][win], "v_spk": d["v_spk"][win],
+           "vgs_u": (d["v_gn"] - d["v_sn"])[win], "vgs_l": (d["v_gp"] - d["v_sp"])[win]}
+    rev = {}
+    for k, v in sig.items():
+        pp = float(v.max() - v.min())
+        rev[k] = reversals(v, max(0.02 * pp, 1e-6))
+    grid = np.arange(tw[0], tw[-1], BF_TMAX)
+    hf = {}
+    for k in ("i_VDN", "i_VDP", "v_spk"):
+        y = np.interp(grid, tw, sig[k]); y = y - y.mean()
+        Y = np.abs(np.fft.rfft(y * np.hanning(len(y)))) * 4 / len(y)
+        fr = np.fft.rfftfreq(len(y), BF_TMAX); sel = fr > 50e3
+        i = int(np.argmax(Y[sel]))
+        hf[k] = dict(f_khz=round(float(fr[sel][i]) / 1e3, 2), amp=float(Y[sel][i]))
+    return dict(rev=rev, rev_max=max(rev.values()), oscillates=bool(max(rev.values()) > 10), hf=hf,
+                dt_min=float(np.diff(tw).min()), npts=int(win.sum()))
+
+
+def bf_metrics(d, c):
+    t = d["t"]; vcc = c["vcc"]; w = np.gradient(t)
+    win = t >= BF_T0 - 1e-12
+    m = dict(npts_total=int(len(t)), t_end_ms=float(t[-1] * 1e3))
+    iu = np.abs(d["i_VDN"]); il = np.abs(d["i_VDP"])
+    vdsu = vcc - d["v_sn"]; vdsl = d["v_sp"] + vcc          # |V_DS| (upper: vcc - v_sn; lower: v_sp - vee)
+    pu = iu * vdsu; pl = il * vdsl
+    vu = d["v_gn"] - d["v_sn"]; vl = d["v_gp"] - d["v_sp"]
+    # LED diode current = limiter collector current - shunt current; upper LED anode qlnd -> cathode qlndl,
+    # lower LED anode qlpdl -> cathode qlpd (the collector current flows into the probe in both halves)
+    ledu = d["i_VLN"] - (d["v_qlnd"] - d["v_qlndl"]) / BF_SHUNT
+    ledl = d["i_VLP"] - (d["v_qlpdl"] - d["v_qlpd"]) / BF_SHUNT
+    def stat(name, x, scale=1.0):
+        m[name] = dict(mean=_wmean(t, w, x, win) * scale, min=float(x[win].min()) * scale,
+                       max=float(x[win].max()) * scale)
+    stat("I_D_upper_A", iu); stat("I_D_lower_A", il)
+    stat("V_DS_upper_V", vdsu); stat("V_DS_lower_V", vdsl)
+    stat("P_upper_W", pu); stat("P_lower_W", pl)
+    stat("v_outs_V", d["v_outs"]); stat("v_spk_V", d["v_spk"])
+    stat("V_GS_upper_V", vu); stat("V_GS_lower_V", vl)
+    stat("I_coll_upper_A", d["i_VLN"]); stat("I_coll_lower_A", d["i_VLP"])
+    stat("LED_upper_mA", ledu, 1e3); stat("LED_lower_mA", ledl, 1e3)
+    both = np.maximum(ledu, ledl)
+    m["LED_either_min_mA"] = float(both[win].min() * 1e3)           # >= 2 mA throughout the window?
+    m["LED_either_ge_2mA_continuously"] = bool(both[win].min() >= BF_THR)
+    for nm, x in (("upper", ledu), ("lower", ledl)):
+        idx = np.flatnonzero(x > BF_THR)
+        m[f"t_LED_{nm}_gt_2mA_ms"] = float(t[idx[0]] * 1e3) if len(idx) else None
+    m["osc"] = _osc(d, win)
+    return m
+
+
+def biasfault_job(job):
+    try:
+        d, info = bias_tran(job["c"], job["tag"])
+    except Exception as e:      # noqa: BLE001 - reported, not hidden
+        return job["key"], dict(error=str(e)[:200])
+    r = bf_metrics(d, job["c"]); r["options"] = info["options"]
+    if job["keep"]:
+        ledu = (d["i_VLN"] - (d["v_qlnd"] - d["v_qlndl"]) / BF_SHUNT) * 1e3
+        ledl = (d["i_VLP"] - (d["v_qlpdl"] - d["v_qlpd"]) / BF_SHUNT) * 1e3
+        r["plot"] = dict(t=d["t"] * 1e3, led_u=ledu, led_l=ledl, iu=np.abs(d["i_VDN"]), il=np.abs(d["i_VDP"]))
+    return job["key"], r
+
+
+def study_biasfault():
+    jobs = []
+    for f in BF_FAULTS:
+        nm = f or "none"
+        for ln, ld in BF_LOADS.items():
+            for td in BF_TDRV:
+                jobs.append(dict(fn=biasfault_job, key=f"{nm}|{ln}|{int(td)}", tag=f"bf_{nm}_{ln}_{int(td)}",
+                                 c=bf_design(bias_fault=f, tdrv=td, **ld),
+                                 keep=(f == "open_ra" and ln == "noload" and td == 25.0)))
+    res = pool_run(jobs, int(os.environ.get("NPROC", 4)))
+    plot = None
+    for k in list(res):
+        if "plot" in res[k]:
+            plot = res[k].pop("plot")
+    cases = {k: res[k] for k in sorted(res)}
+    summary["biasfault"] = dict(design="limiter v1 + Ccb 220 pF + LED with 1 kOhm shunt", led_shunt_ohm=BF_SHUNT,
+                                method=dict(tstop_ms=BF_TSTOP * 1e3, window_ms=[BF_T0 * 1e3, BF_TSTOP * 1e3],
+                                            tmax_us=BF_TMAX * 1e6, start="operating point, no input (VIN 0 V)"),
+                                cases=cases)
+    if plot is not None:
+        fig, axs = plt.subplots(2, 1, figsize=(9, 6.5), sharex=True)
+        axs[0].plot(plot["t"], plot["led_u"], lw=.5, label="upper LED")
+        axs[0].plot(plot["t"], plot["led_l"], lw=.5, label="lower LED")
+        axs[0].axhline(2.0, color="k", ls=":", lw=.8, label="2 mA")
+        axs[0].set_ylabel("LED current (mA)")
+        axs[1].plot(plot["t"], plot["iu"], lw=.5, label="upper MOSFET |I_D|")
+        axs[1].plot(plot["t"], plot["il"], lw=.5, label="lower MOSFET |I_D|")
+        axs[1].set_ylabel("MOSFET current (A)"); axs[1].set_xlabel("ms from operating point")
+        for a in axs:
+            a.legend(fontsize=7); a.grid(alpha=.3); a.axvline(BF_T0 * 1e3, color="grey", ls="--", lw=.8)
+        axs[0].set_title("Bias fault open_ra, 25 C, no speaker, no input (dashed: start of 20 ms analysis window)",
+                         fontsize=9)
+        save(fig, "biasfault.png")
 
 
 if __name__ == "__main__":
