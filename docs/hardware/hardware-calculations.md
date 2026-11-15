@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.555
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.556
 
 Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 14, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.555* (what) and *Hardware Specifications Rev. 0.5.555* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.556* (what) and *Hardware Specifications Rev. 0.5.556* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.556:** §12.8: input over-voltage of the DC servo checked, no parts needed; new §14.9: output clamp diodes D116 / D117 (MURS320) from the output to each rail. §13.5: new "Speaker-terminal TVS" paragraph and rating row: D109 / D209 (Littelfuse SZ1SMB30CAT3G, bidirectional) from `SPK_x` to `PGND` at the speaker terminal block for ESD (HW-PROT-009, CR-28, Hardware Requirements Rev. 0.5.556): stand-off, ESD rating, clamp, sharing of the inductive kick with D108, temperature derating, capacitance. DS list: Littelfuse SZ1SMB datasheet.
 
 **Changes in Rev. 0.5.555:** §13.6: new "Short drop-outs" paragraph: how much of the power-on delay remains after a rail or +12 V drop-out of a given length (HW-PROT-003 restated in Hardware Requirements Rev. 0.5.555). §13.1, §13.8: the false DC-fault latch after a deep +12 V dip is accepted as a known limitation (was a follow-up). New §13.9 (Nov 14, 2026): the output current limiter (V-I, set v1, 220 pF collector–base fix) and the latched short-circuit disconnect (LTV-827S, 1 kΩ LED shunts, 10 kΩ / 220 kΩ / 2.2 µF, U303 comparator 4), HW-PROT-008, CR-27; §14.7 item 5 updated; DS list: Lite-On LTV-8X7. §13.4: worst-case +12 V load ≈ 106 mA (12.6 V, coil resistance −10 %), against HW-PSU-014 restated as ≥ 150 mA (Nov 14, 2026). §13.2, §13.5, §13.8: the +12 V tolerance of 12 V ± 5 % is now a requirement (HW-PSU-014, REQ); it was an Assumption.
 
@@ -504,6 +506,7 @@ Two capacitors C1 = C2 = 100 pF in series between the VAS input and output, with
 - Injection resistor 10 × R\_f = **10 kΩ**.
 - Output offset ≈ V\_os(op-amp) + I\_b · 2.2 MΩ: OPA141 3.5 mV max (DS) + 20 pA × 2.2 MΩ = 0.04 mV → **≤ 3.5 mV** (REQ-08: ±5 mV).
 - Correction range: the servo output reaches the feedback node through 10 kΩ, working against R\_f ∥ R\_i = 49.7 Ω, so it cancels an input DC of up to V\_servo,max × 49.7 / 10 000. With the simulation's ±13.5 V that is **±67 mV** (SIM: ≈ 65 mV); the OPA141's own swing to within ≈ 0.4 V of its ±17 V rails gives ≈ ±82 mV. HW-PA-005 keeps the front end within ±50 mV.
+- **Input over-voltage (Rev. 0.5.556).** The servo input is the output through R129 = 2.2 MΩ into `SRV_P_x` (C108 100 nF to `SGND`) and the OPA2141's non-inverting input, on ±17 V. With the output stuck at a rail (DC fault, 28.5 V) `SRV_P_x` rises past 17.5 V and the input's clamp diode to +17 V conducts: (28.5 − 17.5 − 0.7) V / 2.2 MΩ ≈ **5 µA**, against the ≤ 10 mA the datasheet allows for inputs driven beyond the rails (DS: "input terminals are diode-clamped to the power-supply rails; signals more than 0.5 V beyond the rails should be current limited to 10 mA"). With ±17 V off while the rails are still up, the same few µA flow into the unpowered op-amp: harmless. Above (V+) − 3.5 V the input leaves its common-mode range, but the OPA141 has no phase reversal (DS), and this only happens in a DC fault, which the DC detector clears in ≤ 23.5 ms (§13.1). C108 sees ≤ 28.5 V on its 50 V rating (57 %). No added parts.
 
 ### 12.9 Drivers and R10
 
@@ -660,6 +663,16 @@ Per channel: two CSD19531Q5A source to source (Q113, Q114), VOM1271 driver (U102
 - In normal operation the switch output follows the amplifier, at most ±28.5 V, below V\_WM = 30 V: leakage ≤ 1 µA (DS), no conduction.
 - Energy at switch-off: E = ½ · L · I² = ½ × 2 mH × 8.9² = **79 mJ**. The TVS conducts for ≈ L · I / V\_C = 2 mH × 8.9 A / 48.4 V ≈ 0.37 ms, starting at ≈ 8.9 × 48.4 ≈ 430 W and falling to zero (≈ 215 W average): inside the 600 W rating, which is given for a longer 10/1000 µs pulse (DS). The MOSFETs never avalanche (77 V < 100 V); their 180 mJ avalanche rating (DS) remains a backup.
 
+**Speaker-terminal TVS (D109 / D209; HW-PROT-009, CR-28, Rev. 0.5.556).** D108 sits behind the relay, so while the relay is open (amplifier off, starting up, after a trip) nothing but the open contacts stands between a discharge at the terminal and the circuit. D109 (Littelfuse SZ1SMB30CAT3G, bidirectional, SMB) goes from `SPK_x` to `PGND` at J101; D108 stays. Checked against the part specification set on Nov 14, 2026:
+
+- Bidirectional, because the output swings both ways (a unidirectional TVS would conduct every negative half-wave at ≈ −0.7 V). Stand-off V\_WM = 30 V ≥ 28.5 V maximum output (REQ, HW-PSU-021); I\_R ≤ 5 µA at 30 V; V\_BR 33.3 … 36.8 V (DS). V\_BR has a positive temperature coefficient (DS), so it is lower in the cold: with ≈ 0.1 %/°C (Assumption, typical for this voltage class; the datasheet gives the formula, not the value for this part) it is ≈ 31.8 V at −20 °C, still above 28.5 V.
+- ESD: rated to IEC 61000-4-2 30 kV contact / 30 kV air (DS), against the ±8 kV contact / ±15 kV air of HW-PROT-009. For scale, an 8 kV contact discharge has a first current peak of ≈ 30 A rising in ≈ 1 ns (IEC 61000-4-2, 3.75 A/kV).
+- Clamp: V\_C = 48.4 V at 12.4 A (DS), the same as D108. With the relay closed and the MOSFET switch off (after a trip, until the relay opens 27 … 71 ms later; during connection, 32 … 92 ms, §13.6) the MOSFETs see ≤ 28.5 + 48.4 = **76.9 V**, 77 % of 100 V (D3), as with D108 alone.
+- Inductive kick: D108 and D109 are in parallel through the closed relay (≤ 2 × 100 mΩ contacts, DS); with equal ratings they share the current, but part spread decides the split, so each is checked for the whole kick: 8.9 A peak, 79 mJ in ≈ 0.37 ms (above). Derated to 60 °C board temperature (≈ 88 %, DS-curve, Fig. 3): ≈ 530 W, I\_PP ≈ 10.9 A ≥ 8.9 A; the pulse is shorter than the 1 ms rating pulse, for which the datasheet allows more power (DS-curve, Fig. 1).
+- Capacitance ≈ 150 … 250 pF at 0 V (DS-curve, Fig. 5, between the curves of the 18 V and 48 V parts): it sits after the Thiele network, and the amplifier is designed for 2.2 µF loads; at 20 kHz and 28 V peak it draws ≈ 2 · π · 20 kHz × 28 V × 250 pF ≈ 0.9 mA.
+- Isolation: D109 joins the + terminal only to the − terminal (`PGND`); with the relay open the terminals remain isolated from the amplifier (HW-PROT-005).
+- An ESD hit on the − post enters `PGND` directly; its path to the chassis is set with the earthing scheme of the power-supply stage (follow-up).
+
 **Driver LED.** I\_F = (V\_12 − V\_F − V\_DS(Q115)) / R133, with V\_F = 1.2–1.6 V (DS) and Q115's drop ≈ 10.5 mA × 7.5 Ω = 0.08 V (DS):
 
 - Typical (12 − 1.4 − 0.08) / 1 kΩ = **10.5 mA**; range 9.7 mA (11.4 V, V\_F 1.6 V) … 11.4 mA (12.6 V, V\_F 1.2 V); absolute maximum 50 mA (DS).
@@ -685,6 +698,7 @@ Per channel: two CSD19531Q5A source to source (Q113, Q114), VOM1271 driver (U102
 | Gate drive of Q115 / Q116 | 0 / 12 V from block 4 (EN\_SW, EN\_RLY) | V\_GS ±20 V | 60 % |
 | D107 (1N4148 SOD-723) | Coil current at release ≤ 37 mA, decaying; V\_R ≤ 12.6 V | I\_O 100 mA; V\_R 80 V | 37 %; 16 % |
 | D108 (SMBJ30CA) | See above | 600 W | — |
+| D109 (SZ1SMB30CAT3G) | See above ("Speaker-terminal TVS") | 600 W; IEC 61000-4-2 30 kV | — |
 | R132 (10 MΩ) | 8.4² V² / 10 MΩ = 7 µW | Any size | — |
 | R134, R135 (100 kΩ) | 12.6² V² / 100 kΩ = 1.6 mW | Any size | — |
 
@@ -963,8 +977,18 @@ Each channel's speaker output leaves the board through a 2-pole PCB screw termin
 | Continuous sine at the 1 % clipping point into 4 Ω (largest continuous current) | 20.0 V / 4 Ω = 5.0 A peak, **3.54 A RMS** | §14.1 |
 | Same into 8 Ω | 21.2 V / 8 Ω = 2.65 A peak, 1.87 A RMS | §14.1 |
 | DC fault, a rail at 28.5 V into 4 Ω, until the speaker protection opens | 28.5 / 4 = 7.1 A for ≤ 20 ms (≈ 12 ms for a full-rail fault) | HW-PROT-002, Spec §8.2 |
-| Output short | Set by the current limiter, protection item #4 (DEC-26) | Pending |
+| Output short | Set by the current limiter and the latched disconnect (CR-27, §13.9) | Done (Rev. 0.5.555) |
 
 - **Current:** 3.54 A RMS / 0.5 = **≥ 7.1 A → 10 A** (next common catalogue rating). Contact heating follows the RMS current; the 7.1 A DC fault lasts ≤ 20 ms and does not set the rating.
 - **Voltage:** the largest voltage at the terminal is a rail stuck at 28.5 V: 28.5 / 0.8 = **≥ 36 V**. This is below 60 V DC (safety extra-low voltage), so touch-proof terminals are not required; insulated posts are used because the − terminal is PGND and must not touch a metal panel (§2.3 star ground).
 - **Wiring, board to panel:** 1.5 mm² copper ≈ 12.1 mΩ/m (Assumption, IEC 60228 class 5 conductor); 0.2 m each way → **≈ 4.8 mΩ**, plus a few mΩ of screw contacts. Against 4 Ω that is ≈ 0.1 % (0.01 dB), and smaller than the speaker-protection switch in series (Spec §8.2), so it has no audible effect. 1.5 mm² carries 3.54 A RMS with a large margin.
+
+### 14.9 Output clamp diodes (Rev. 0.5.556)
+
+D116 (`OUT_x` → `+VPA`) and D117 (`-VPA` → `OUT_x`) per channel, XINNUO MURS320 (DS: version 02 of the MURS320–MURS360 series).
+
+- **Without them:** a current forced out of the output beyond a rail returns through a MOSFET's body diode and its 0.33 Ω source resistor. IRFP240: V\_SD ≤ 2.0 V at 20 A, t\_rr ≤ 610 ns; IRFP9240: V\_SD ≤ **5.0 V** at 12 A, t\_rr ≤ 300 ns (DS). At 9 A (a 4 Ω speaker's peak current, rounded up): ≈ 1.5 V + 3.0 V ≈ 4.5 V past +V\_PA, ≈ 4 V + 3.0 V ≈ 7 V past −V\_PA (body-diode voltages read from DS-curve Fig. 7), i.e. down to ≈ −35.5 V at 28.5 V rails: the speaker-side TVSs (D108, D109; V\_BR ≥ 33.3 V) would conduct.
+- **With them:** V\_F ≤ 0.95 V at 3 A (DS), ≈ 1.1 V at 9 A (DS-curve, Fig. 2): the output stays within ≈ rail + 1.1 V, below the TVSs' breakdown; the body diodes and source resistors carry little of the current.
+- **Ratings (D3):** reverse voltage ≤ 2 × 28.5 V = 57 V on 200 V (29 %); a 9 A pulse against I\_FSM = 110 A (8.3 ms half-sine); average current zero in use. Leakage at 57 V (28 % of V\_RRM): ≈ 0.1 µA at 25 °C, a few µA at 100 °C (DS-curve, Fig. 4), from both rails in opposite directions: negligible against the output stage, and the DC servo removes any residue. Capacitance 25 pF typical (DS) from the output to each rail, against the 2.2 µF the amplifier is designed to drive. t\_rr ≤ 35 ns (DS).
+- **When they conduct:** practically never in normal use — at clipping the output stays ≈ 7 V inside the rails and a reactive load's reverse current flows through the channel of the MOSFET that is driven on; the switch-off kick of the speaker happens on the speaker side, where D108 clamps it (§13.5). They cover the unusual events: a speaker's stored energy at a fault, a cone driven mechanically, an external voltage on the output.
+- **Package:** SMC (DO-214AB), larger than the SMA / SMB first asked; the same type is offered in SMB by other makers if space is short (check at layout).
