@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.559
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.560
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.559* (what) and *Hardware Specifications Rev. 0.5.559* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560* (what) and *Hardware Specifications Rev. 0.5.560* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI; heatsink, Rev. 0.5.559: Fischer Elektronik SK 651 75 SA data sheet page, with the Digi-Key product attributes of the same part) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI; heatsink, Rev. 0.5.559: Fischer Elektronik SK 651 75 SA data sheet page, with the Digi-Key product attributes of the same part; front end, Rev. 0.5.560: PESD5V0G1BL: Nexperia product data sheet; OPA1642: TI, input common-mode range (V−) − 0.1 V to (V+) − 3.5 V) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.560:** §4 extended to the whole input network (front-end Stage 1, CR-33): input impedance against frequency with the RF filter, the DC-blocking capacitor and the ESD diode; low corner; ESD clamp and leakage. §5.1 restated with the clipping limit of each front-end op-amp in its own configuration (was one ±15.5 V level). DS list: Nexperia PESD5V0G1BL; OPA1642.
 
 **Changes in Rev. 0.5.559:** new §14.11, local supply and bias-string decoupling (C115 … C122); §14.7 item 5: the front-end buffer fault is deferred to the front-end stage. New §8.6, the selected heatsink (Fischer SK 651 cut to 100 mm): thermal resistance from the maker's length curve and the distributor's 75 mm value, margin, temperatures recomputed, cut-off margin. DS list: Fischer SK 651 data sheet.
 
@@ -110,17 +112,47 @@ SR\_min = 2π · f · V\_peak
 
 Simulated Stage 4 (SIM: Round 3 §10.4): +43 / −59 V/µs with the input filter bypassed (REQ-06 as restated), +36 / −39 V/µs with it; the filter (§12.6) is what limits the edge, by design.
 
-## 4. Input RF filter (HW-IN-001)
+## 4. Input network (HW-IN-001, HW-IN-014 … 016; Stage 1, CR-33)
 
-f\_c = 1 / (2π · R · C) = 1 / (2π · 1 kΩ · 220 pF) = **723 kHz** (Rev. 2.0 values), far above the audio band and the 100 kHz bandwidth target.
+Per connector, in signal order (Hardware Specifications §3.1, Rev. 0.5.560): ESD diode (PESD5V0G1BL) to ground → 4.7 µF in series → 100 kΩ to ground → 1 kΩ series → 220 pF to ground → Z-buffer (RCA) or jack ×2 stage.
+
+**RF filter.** f\_c = 1 / (2π · R · C) = 1 / (2π · 1 kΩ · 220 pF) = **723 kHz** (Rev. 2.0 values), far above the audio band and the 100 kHz bandwidth target.
+
+**Input impedance** (Rev. 0.5.560). Z\_in = 1/(jω · 4.7 µF) + [100 kΩ ∥ (1 kΩ + 1/(jω · 220 pF)) ∥ 1/(jω · C\_ESD)], C\_ESD = 11 pF typ / 18 pF max (DS); the buffer input is negligible:
+
+| Frequency | No ESD diode | C\_ESD 11 pF | C\_ESD 18 pF | HW-IN-001 |
+| --- | --- | --- | --- | --- |
+| 1 kHz | 99.0 kΩ | 98.9 kΩ | 98.9 kΩ | ≥ 95 kΩ: met (−1 % for a 1 % resistor: 97.9 kΩ) |
+| 10 kHz | 58.2 kΩ | 56.4 kΩ | 55.3 kΩ | — |
+| 20 kHz | 33.7 kΩ | 32.3 kΩ | 31.5 kΩ | ≥ 30 kΩ: met, ≈ 5 % margin at C\_ESD max |
+
+The 220 pF filter capacitor already loads the input from ≈ 1 kHz up; "≥ 100 kΩ" (Rev. 0.5.559 and earlier) could not hold with it. With a 1 kΩ source the level change is ≤ 0.014 dB over 20 Hz–20 kHz (front-end round 1, §2).
+
+**DC blocking** (HW-IN-015). f\_L = 1 / (2π · 100 kΩ · 4.7 µF) = **0.34 Hz**; at 20 Hz −0.0012 dB and 0.97° of phase. Whole amplifier from the analog inputs, with Stage 4's 0.0725 Hz (SIM, round 3): ≈ √(0.34² + 0.07²) ≈ **0.35 Hz** ≤ 0.5 Hz (REQ-05 restated). The capacitor sees at most the source's DC plus the signal (a few V) and the ESD diode's 13 V clamp: ≥ 50 V rating, polypropylene for low dielectric absorption and distortion.
+
+**ESD** (HW-IN-016). PESD5V0G1BL (DS): V\_RWM 5 V, V\_BR 5.8–7.8 V, V\_CL 13 V at 5.5 A (8/20 µs), R\_dyn 0.2 Ω (TLP 100 ns), IEC 61000-4-2 level 4, ±30 kV contact. At the 8 kV contact discharge (≈ 30 A first peak) the clamp is ≈ 6.8 V + 30 A × 0.2 Ω ≈ **13 V** (estimate).
+
+- Powered: 13 V is below the +17 V rail, so the op-amp's input diodes do not conduct.
+- Unpowered (rails at 0 V): the pulse passes the 4.7 µF; the 1 kΩ + 220 pF filter (τ = 220 ns) slows it at the op-amp pin, so during the ≈ 60 ns pulse the pin stays well below 13 V and the current into the input diode is a fraction of (13 − 0.7) V / 1 kΩ ≈ 12 mA (Assumption: within the op-amp's pulse capability; the OPA1642 datasheet limits input current to 10 mA). Bench: ESD test powered and unpowered.
+- Signal never reaches the diode's breakdown: 2.83 V peak (RCA maximum) against V\_BR ≥ 5.8 V.
+- Leakage: ≤ 100 nA at 5 V (1 nA typ, DS), flowing into the source (the diode sits before the capacitor). A leakage that varied with the signal would add distortion through the source resistance: with a 1 kΩ source the worst-case bound (100 nA, all of it non-linear) is 0.1 mV, 0.0035 % of 2.83 V peak; with the typical 1 nA it is 0.00004 %. The bound is far above reality (the 100 nA is at 5 V, not 2.8 V), but the datasheet gives no lower figure: bench THD with a 1 kΩ source at 2 V RMS (front end ≤ 0.002 %, HW-FE-001).
 
 ## 5. Gain structure and signal levels (CR-19, HW-GAIN)
 
 ### 5.1 Front-end headroom (HW-GAIN-001)
 
-- Front-end clipping level: V\_clip ≈ V\_rail − 1.5 V = 17 − 1.5 = **15.5 V peak** (≈ 11.0 V RMS). The 1.5 V allowance is an Assumption, conservative against the OPA1612's ≈ 0.6 V swing to the rails into 2 kΩ (DS, TI product page).
-- Worst signal: 2 V RMS source (REQ: HW-IN-003) × unity front end × 12 dB EQ boost: 2 · 10^(12/20) = 7.96 V RMS = **11.26 V peak**.
-- Margin: 20 · log₁₀(15.5 / 11.26) = **2.8 dB** (requirement ≥ 2.5 dB).
+- Worst signal: 2 V RMS source (REQ: HW-IN-003) × unity front end × 12 dB EQ boost: 2 · 10^(12/20) = 7.96 V RMS = **11.26 V peak**, at the EQ output.
+- **Clipping limits per op-amp and configuration** (Rev. 0.5.560; was one ±15.5 V level for the whole front end, an Assumption). On ±17 V rails: the output swing limit, and for a follower also the input common-mode limit, whichever is lower (DS; front-end round 1, §0 and §2):
+
+| Stage | Op-amp, configuration | Limit | Largest signal | Margin (≥ 2.5 dB) |
+| --- | --- | --- | --- | --- |
+| Jack ×2 stage | OPA1642, gain 2 | ±16.65 V (output 0.35 V from the rails) | 2.83 V peak (1 V RMS × 2) | 15.4 dB |
+| Stage 1 Z-buffer | OPA1642, follower | **+13.5 V** (input common mode ≤ V+ − 3.5 V) / −16.5 V; simulated +13.5 / −16.5 V | 2.83 V peak | 13.6 dB |
+| Stage 2 preamp | OPA1612, follower | ±15 V (input common mode) | 2.83 V peak | 14.5 dB |
+| EQ summing / output stages | OPA1612 | ±16.4 V (output 0.6 V from the rails) | 11.26 V peak | 3.3 dB |
+| EQ internal stages (gyrators, filters) | — | per design | — | to be set when the EQs are designed |
+
+- The tightest point is the EQ output: 20 · log₁₀(16.4 / 11.26) = **3.3 dB** (the single ±15.5 V level gave 2.8 dB). An OPA1642 follower carrying more than ≈ 11 V peak would fail; none does in Stage 1.
 
 For comparison, the earlier ±15 V rails (13.5 V peak) gave 1.6 dB, and the Rev. 2.0 preamp gain of ×3 limited the source to 13.5 / √2 / 3 / 3.98 = 0.80 V RMS (finding F-03).
 

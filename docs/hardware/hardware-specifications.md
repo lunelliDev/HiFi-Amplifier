@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.559
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.560
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,9 +6,9 @@ Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.559*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.559 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.559 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.560 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,11 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.560** (front-end Stage 1 design, CR-33, decided Nov 15, 2026; the front end is designed stage by stage from this revision on, starting from the proposal below and the front-end simulation round 1):
+
+- §3.1: input network per connector redrawn in order: ESD diode (Nexperia PESD5V0G1BL, HW-IN-016), 4.7 µF polypropylene DC-blocking capacitor (HW-IN-015), 100 kΩ, RF filter 1 kΩ + 220 pF; input impedance stated with frequency (HW-IN-001 restated). Jack ×2 stage: Rf = Rg = 1 kΩ 0.1 %. K-ANA / K-SRC: contact characteristics; the part is chosen with the control stage, where options without relays are compared again.
+- §7.3: Stage 1 Z-buffer confirmed as OPA1642. §11: new rows (input ESD diodes, DC-blocking capacitors, jack-stage resistors); signal-relay row: alternatives to be compared again. §12: input rows and Stage 1 updated.
 
 **Changes in Rev. 0.5.559** (Stage 4 heatsink and thermal cut-off, decided Nov 15, 2026):
 
@@ -229,16 +234,20 @@ Four sources reach one analog front end. Two relays choose them: K-ANA picks the
 | Requirement | HW-IN-001 | HW-IN-004 |
 | Connector | RCA pair, rear panel, gold-plated, insulated from chassis | 3.5 mm TRS, panel mount, insulated; tip = L, ring = R, sleeve = ground |
 | Location | Main PCB, Zone S (rear panel) | Front panel, Zone A (PROP, DEC-24) |
-| Input impedance | R\_in = 100 kΩ to signal ground per channel (Rev. 2.0) | Same, 100 kΩ per channel |
+| ESD protection (NEW, Rev. 0.5.560) | Nexperia **PESD5V0G1BL** (bidirectional, 5 V, ≤ 100 nA, 11 pF typ, IEC 61000-4-2 level 4) from each signal pin to signal ground, at the connector, before the capacitor (HW-IN-016) | Same, on tip and ring |
+| DC blocking (NEW, Rev. 0.5.560) | **4.7 µF polypropylene, ≥ 50 V**, in series after the ESD diode: with the 100 kΩ, −3 dB at 0.34 Hz (HW-IN-015) | Same |
+| Input impedance | R\_in = 100 kΩ to signal ground per channel (Rev. 2.0), after the capacitor; with the RF filter: 98.9 kΩ at 1 kHz, ≈ 56 kΩ at 10 kHz, 31.5–32.3 kΩ at 20 kHz (HW-IN-001: ≥ 95 kΩ at 1 kHz, ≥ 30 kΩ to 20 kHz; Calculations §4) | Same, 100 kΩ per channel |
 | RF filter | 1 kΩ series + 220 pF C0G shunt, f\_c ≈ 723 kHz (Rev. 2.0) | Same network, placed at the jack |
 | Typical sources | CD player, external DAC, streamer | Phone, laptop, portable player |
 | Level | 2 V RMS (2.83 V peak) maximum (HW-IN-003) | 1 V RMS maximum; +6 dB local gain brings it to the 2 V RMS line level (HW-IN-014) |
 
 The jack's built-in switch contacts (if the chosen part has them) are not used: input selection is always by the panel selector, with no automatic jack detection (not required).
 
-**Jack gain stage (HW-IN-014):** one dual OPA1642 next to the jack, one non-inverting ×2 section per channel (Rf = Rg, 0.1 % resistors, values set in SPICE), after the RF filter and the 100 kΩ input resistor, driving the jack throw of K-ANA. Phones and laptops typically deliver 0.5–1 V RMS at full volume (typical figures, not measured here), so a 1 V RMS source arrives at the same 2 V RMS level as an RCA source. A source above 1 V RMS on the jack loses EQ headroom; the jack is specified for 1 V RMS maximum.
+**Jack gain stage (HW-IN-014):** one dual OPA1642 next to the jack, one non-inverting ×2 section per channel, **Rf = Rg = 1 kΩ 0.1 %** (Rev. 0.5.560: the lowest noise of the simulated values, 1.68 µV(A); the OPA1642 drives 2 kΩ, 1.4 mA at 2.83 V peak), after the input network (ESD diode, 4.7 µF, 100 kΩ, RF filter), driving the jack throw of K-ANA. Phones and laptops typically deliver 0.5–1 V RMS at full volume (typical figures, not measured here), so a 1 V RMS source arrives at the same 2 V RMS level as an RCA source. A source above 1 V RMS on the jack loses EQ headroom; the jack is specified for 1 V RMS maximum.
 
 **K-ANA relay (HW-IN-013):** DPDT signal relay, both channels; de-energized = RCA, energized = jack. Its common contacts feed the "analog" throw of K-SRC. The unselected connector is left open (its own 100 kΩ keeps it defined). Relay type as K-SRC (§10.3).
+
+**Input relay contacts (K-ANA, K-SRC; Rev. 0.5.560).** Required of the part: DPDT; gold-clad contacts, preferably bifurcated, rated for dry circuits (minimum load ≈ 10 µA / 10 mV); contact resistance ≤ 100 mΩ initial; isolation between open contacts for ≥ 80 dB of crosstalk at 10 kHz (DEC-08); 5 V coil, ≤ 150 mW; sealed. The part is chosen with the control stage (coil drive, Zone D supply), one type for all five signal relays; there, switching without relays (analog switches, solid-state) is compared again before the choice (the "rejected" note in §11 is reopened).
 
 ### 3.2 Bluetooth receiver chip — Microchip IS2083BM (NEW, current candidate; section deferred)
 
@@ -525,7 +534,7 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | Stage | Source impedance | Part | Reason |
 | --- | --- | --- | --- |
 | Jack gain stage (×2) | Up to 100 kΩ | OPA1642 | JFET: same reason as Stage 1 |
-| Stage 1 Z-buffer | Up to 100 kΩ | OPA1642 (or OPA2134) | JFET: bias current × 100 kΩ negligible |
+| Stage 1 Z-buffer | Up to 100 kΩ | OPA1642 (confirmed Rev. 0.5.560) | JFET: bias current × 100 kΩ negligible (≤ 20 pA × 101 kΩ ≈ 2 µV); a follower clips at +13.5 V (input common mode ≤ V+ − 3.5 V), 13.6 dB above the 2.83 V peak it carries (Calculations §5.1) |
 | Stage 2 preamp | Low (follower at ×1) | OPA1612 | Lowest voltage noise |
 | GEQ gyrators (20) | Up to 47 kΩ | OPA1642 | Bipolar bias current would cause offsets and noisy pots |
 | GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain |
@@ -1061,7 +1070,10 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | LLC controller | UCC256404 family (TI) | LLC with integrated HV gate driver | To verify | NCP1399 (onsemi), L6599A (ST) |
 | Auxiliary flyback | Integrated QR flyback controller (UCC28881 class) | ≤ 15 W, multiple outputs | To verify | — |
 | Display | 2.4–2.8 in 320 × 240 IPS TFT, ST7789V on glass, FPC | SPI, no breakout board | Per panel datasheet (DEC-16) | 256 × 64 OLED, SSD1322 |
-| Signal relays ×5 | Small-signal DPDT, gold-clad contacts, 5 V coil (Omron G6K or Panasonic TQ class) | Low contact resistance and thermal EMF at signal level | To verify | Analog switches rejected (distortion at ±13.5 V swings) |
+| Signal relays ×5 | Small-signal DPDT, gold-clad contacts, 5 V coil (Omron G6K or Panasonic TQ class); contact characteristics in §3.1 (Rev. 0.5.560) | Low contact resistance and thermal EMF at signal level | To select with the control stage | Analog switches / solid-state switching: to be compared again with the control stage (Rev. 0.5.560; was "rejected, distortion at ±13.5 V swings") |
+| Input ESD diodes (NEW, Rev. 0.5.560) | **Nexperia PESD5V0G1BL** ×4 (RCA L/R, jack tip/ring): bidirectional, V\_RWM 5 V, V\_BR 5.8–7.8 V, I\_RM ≤ 100 nA (1 nA typ), C\_d 11 pF typ / 18 pF max, V\_CL 13 V at 5.5 A, IEC 61000-4-2 level 4 (±30 kV contact), DFN1006-2 (SOD882) | HW-IN-016; leadless 1.0 × 0.6 mm: reflow or assembly service | Checked (`docs/datasheets/` PESD5V0G1BL) | Bourns CDSOD323-T05C-Q (SOD-323; leakage only ≤ 5 µA at 5 V) |
+| Input DC-blocking capacitors (NEW, Rev. 0.5.560) | 4.7 µF polypropylene film, ≥ 50 V, ×4 | HW-IN-015; low corner 0.34 Hz | To select | — |
+| Jack-stage resistors (Rev. 0.5.560) | Rf = Rg = 1 kΩ, 0.1 % thin film, ×4 | Gain +6.0 dB ± 0.02 dB (HW-IN-014) | — | — |
 | Relay drivers | ULN2003A (TI) or discrete MOSFET + diode | 5 channels, flyback protection | To verify | — |
 | EQ sliders | 10 kΩ linear, 3-gang, centre detent, 45–60 mm | Gang tracking, 3-gang availability | To verify; sourcing risk (RISK-05) | — |
 | Parametric controls | 5-gang (f), 3-gang (Q, gain) rotary pots | Tracking, gang count | To verify; sourcing risk (RISK-05) | §4.5 alternatives |
@@ -1107,10 +1119,10 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 
 | Stage | 1. Status | 2. Required changes | 3. Added parts | 4. Depends on | 5. Interfaces | 6. Unresolved | 7. Completion criteria | 8. Scope |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RCA input + RF filter | Partial (Rev. 2.0) | None | K-ANA relay | — | RCA → K-ANA | — | Zin ≥ 100 kΩ measured; RF f\_c within 10 % | Initial |
-| 3.5 mm jack input + RF filter + gain stage | Undesigned | New | Jack, RF filter, 100 kΩ, dual OPA1642 (×2) | DEC-24 | Jack → K-ANA | Panel position | Same as RCA; gain +6 dB ± 0.2 dB; jack-to-RCA crosstalk ≥ 80 dB at 10 kHz | Initial |
-| Input relays K-ANA, K-SRC | Undesigned | New | 2 relays, drivers | MCU | Inputs → Stage 1 | — | All four sources routed per §3.4 | Initial |
-| Stage 1 Z-buffer | Partial | Op-amp OPA1642/OPA2134; TL072 dropped | — | §7 | K-SRC → Stage 2 | — | 0 dB ± 0.1 dB; noise budget met | Initial |
+| RCA input + RF filter | Designed (Rev. 0.5.560; front-end round 1 without the new capacitor and ESD diode) | ESD diode, 4.7 µF DC block (CR-33) | K-ANA relay, PESD5V0G1BL, 4.7 µF | — | RCA → K-ANA | — | Zin ≥ 95 kΩ at 1 kHz, ≥ 30 kΩ at 20 kHz measured; RF f\_c within 10 %; ESD per HW-IN-016 | Initial |
+| 3.5 mm jack input + RF filter + gain stage | Designed (Rev. 0.5.560; front-end round 1) | New | Jack, PESD5V0G1BL, 4.7 µF, RF filter, 100 kΩ, dual OPA1642 (×2), Rf = Rg = 1 kΩ | DEC-24 | Jack → K-ANA | Panel position | Same as RCA; gain +6 dB ± 0.2 dB; jack-to-RCA crosstalk ≥ 80 dB at 10 kHz | Initial |
+| Input relays K-ANA, K-SRC | Contacts specified (Rev. 0.5.560); part and drive with the control stage | New | 2 relays, drivers | MCU | Inputs → Stage 1 | Relays or solid-state switching (to compare) | All four sources routed per §3.4 | Initial |
+| Stage 1 Z-buffer | Designed (Rev. 0.5.560; front-end round 1: −0.009 dB, 0.72 µV(A)) | Op-amp OPA1642 confirmed; TL072 dropped | — | §7 | K-SRC → Stage 2 | — | 0 dB ± 0.1 dB; noise budget met | Initial |
 | Stage 2 preamp | Partial | Gain ×1 (CR-19, DEC-03 resolved); ±17 V rails | — | — | Stage 1 → EQ section | — | No clipping at 2 V RMS + 12 dB, ≥ 2.5 dB margin | Initial |
 | Mode routing (K-EQ1/2, K-MUTE) | Undesigned | New | 3 relays, drivers | MCU | Stage 2 → EQs → volume | DEC-13, DEC-22 | Correct path in all 16 input × mode cases; click below TBD mV | Initial |
 | 10-band graphic EQ | Proposal (values §4.4) | Replaces 5-band Stage 3 | 11 dual op-amps, 3-gang sliders | Slider sourcing, DEC-15 | Stage 2 → K-EQ2 | DEC-15, RISK-05 | f0 within ±5 %, ±12 dB ± 1 dB, L/R tracking ≤ 1 dB | Initial |

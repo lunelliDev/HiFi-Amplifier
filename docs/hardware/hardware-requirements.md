@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.559
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.559 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.559 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.559 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.560 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.560 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.560 (Nov 15, 2026):** CR-33 front-end Stage 1 design (the front-end design restarted from the Specifications' proposal, stage by stage). **HW-IN-001** restated: Z\_in ≥ 95 kΩ at 1 kHz and ≥ 30 kΩ up to 20 kHz (nominal 100 kΩ input resistor); "≥ 100 kΩ" could not hold together with the RF filter it also asks for (99 kΩ at 1 kHz, ≈ 33 kΩ at 20 kHz). **HW-IN-014** refers to it. New **HW-IN-015**: block DC from the sources at each analog input (low corner ≤ 0.5 Hz), so a source's DC offset can no longer reach the volume control or Stage 4 (it reopens CR-24's DC-coupled front end; F-04 updated). **REQ-05** now applies to Stage 4 alone (≤ 0.1 Hz); the whole amplifier from its analog inputs is ≤ 0.5 Hz. New **HW-IN-016**: the RCA and jack inputs withstand IEC 61000-4-2 level 4 ESD (±8 kV contact, ±15 kV air) without damage. Specifications Rev. 0.5.560 §3.1, §7.3, §11, §12; Calculations Rev. 0.5.560 §4, §5.1 (front-end clipping limits per op-amp). New CR-33 rows; DEC-26 updated. The firmware documents are unchanged.
 
 **Rev. 0.5.559 (Nov 15, 2026):** Stage 4 thermal cut-off confirmed (the last Stage 4 item of the §4.13 list): HW-THM-005 unchanged, 65 °C ± 3 °C with automatic restart; on a trip the speakers are disconnected by the rail monitor and reconnected through the power-on delay, and the MCU reads "waiting" (Hardware Specifications Rev. 0.5.559 §8.1). Heatsink selected for HW-THM-003 (natural convection, no fan; DEC-21 stands): Fischer Elektronik SK 651 cut to 100 mm, ≈ 0.39 °C/W, only ≈ 2–3 % margin on the 0.40 °C/W need (Hardware Design Calculations Rev. 0.5.559 §8.6); RISK-12 updated; Hardware Specifications §8.1 recommends (optionally) a provision for a slow, quiet fan, to be decided after the heat run. Local supply decoupling added to Stage 4 (Hardware Specifications Rev. 0.5.559 §8.1): low-ESR bulk and HF capacitors on each rail at each output stage, and capacitors across the reference diode strings. The front-end buffer fault (Calculations §14.7 item 5) is deferred to the front-end stage. No requirement text changes. The firmware documents are unchanged.
 
@@ -113,6 +115,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-29 | Stage 4 output-MOSFET gate–source clamp | HW-PROT-010, DEC-26 |
 | CR-30 | Stage 4 rail fuses and supply over-current shutdown | HW-PSU-022, DEC-26 |
 | CR-31 | Stage 4 bias fail-safe: continuous current limiting switches the main converter off, latched | HW-PROT-011, HW-PSU-023, HW-PSU-024, DEC-26 |
+| CR-33 | Front-end Stage 1 design: input DC blocking, input-connector ESD, input impedance qualified with frequency, per-op-amp clipping limits | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001, DEC-26 |
 | CR-32 | Stage 4 speaker-terminal RF immunity: IEC 61000-4-6 3 V and IEC 61000-4-3 3 V/m, demodulated audio ≤ 89 µV | HW-PROT-012, DEC-26 |
 
 ## 1. Product definition and intended use
@@ -166,7 +169,7 @@ Four of the ten Rev. 2.0 requirements remain valid as written; REQ-05 was reword
 | REQ-02 | ≥ 10 W RMS/ch, 8 Ω, both channels driven, THD+N ≤ 0.005 % at 1 kHz | MOD (CR-18) | Was ≥ 25 W. Rated swing 12.6 V peak, 1.6 A peak; the ±28 V rails allow ≈ 20 V peak, ≈ 4 dB of headroom above rated power. Test conditions in §4.9 |
 | REQ-03 | ≥ 20 W RMS/ch, 4 Ω, Ipeak 3.2 A, THD+N per HW-DIST-003 | MOD (CR-18) | Was ≈ 50 W / 5 A. Same 12.6 V peak rated swing as REQ-02, same headroom; closes F-05 |
 | REQ-04 | Class A to ≈ 3.2 W / 8 Ω (≈ 1.6 W / 4 Ω), Iidle 450 mA per channel | MOD (CR-18) | DEC-04 resolved; closes F-06. Push-pull Class A limit P = 2·Iq²·R\_L |
-| REQ-05 | −3 dB from ≤ 0.1 Hz to > 100 kHz, into 8 Ω and 4 Ω | MOD (CR-24) | Restated from "0 Hz": the DC servo sets a sub-hertz low corner by design (F-04 closed). Simulated: 0.0725 Hz to 219 kHz (8 Ω), 182 kHz (4 Ω) |
+| REQ-05 | Stage 4: −3 dB from ≤ 0.1 Hz to > 100 kHz, into 8 Ω and 4 Ω. Whole amplifier from the analog inputs: low corner ≤ 0.5 Hz (HW-IN-015) | MOD (CR-24; CR-33) | Restated from "0 Hz": the DC servo sets a sub-hertz low corner by design (F-04 closed). Rev. 0.5.560: the input DC-blocking capacitors set the whole amplifier's low corner (0.34 Hz). Simulated: 0.0725 Hz to 219 kHz (8 Ω), 182 kHz (4 Ω) |
 | REQ-06 | Slew rate ≥ 40 V/µs, measured on Stage 4 with its input filter bypassed | MOD (CR-24) | Margin ≈ 3.2× over the 12.6 V/µs need at the full ±28 V swing, 20 V peak at 100 kHz (Hardware Specifications §7.1). With the input filter in place the edges are set by the filter (≈ 222 kHz with the buffer's source resistance) and the whole-system limit is HW-SYS-008. Simulated: +43 / −59 V/µs bypassed, +36 / −39 V/µs with the filter |
 | REQ-07 | THD+N ≤ 0.005 % at 1 kHz, 10 W, 8 Ω | MOD (CR-18) | Test conditions added (§4.9); companion limits HW-DIST-001 … 005. Applies to the power stage; whole-system limits in REQ-12 |
 | REQ-08 | Output DC offset ≤ ±5 mV | CONF | — |
@@ -184,7 +187,7 @@ Rev. 2.0 stage descriptions keep their status: Stage 1 buffer and Stage 2 preamp
 | F-01 | Rev. 2.0 shows an **RCA** input; the change request calls it the existing **stereo jack**. | Connector, panel layout | Resolved: both — RCA kept, 3.5 mm jack added (DEC-02, CR-16) |
 | F-02 | REQ-10 lists 5 bands; CR-05 requires 10. Rev. 2.0 gyrator values (Q ≈ 3.9 at 63 Hz) suit 5 bands, not octave spacing. | Stage 3 redesign | Superseded by HW-EQ-010 … 015 |
 | F-03 | **Gain staging.** Preamp gain is ×3 (+9.5 dB) and the EQ (+12 dB boost) sits *before* the volume control. A 1 V RMS source becomes 3 V RMS, then up to 12 V RMS at a boosted band — above the 9.54 V RMS swing on ±15 V. A 2 V RMS DAC source clips at +3.6 dB boost. | Audible clipping in modes 2 and 3 | Resolved by CR-19 (DEC-03): Stage 2 ×1, 2 V RMS maximum input, front-end rails ±17 V; ≈ 2.8 dB margin at +12 dB boost (HW-GAIN-001); volume stays after the EQ (HW-GAIN-005) |
-| F-04 | REQ-05 claims flat response to 0 Hz, but the DC servo (1 MΩ, 1 µF) removes DC by design, creating a sub-hertz high-pass corner. The DC-coupled front end also passes any source DC offset to Stage 4. | Spec wording, servo range | **Resolved (CR-24):** REQ-05 restated as −3 dB ≤ 0.1 Hz (simulated 0.0725 Hz with the ESP servo); the servo nulls up to ≈ 65 mV of DC from the front end (Stage 4 Simulation Report, Round 3, §10.8), and HW-PA-005 keeps the front end within ±50 mV |
+| F-04 | REQ-05 claims flat response to 0 Hz, but the DC servo (1 MΩ, 1 µF) removes DC by design, creating a sub-hertz high-pass corner. The DC-coupled front end also passes any source DC offset to Stage 4. | Spec wording, servo range | **Resolved (CR-24):** REQ-05 restated as −3 dB ≤ 0.1 Hz (simulated 0.0725 Hz with the ESP servo); the servo nulls up to ≈ 65 mV of DC from the front end (Stage 4 Simulation Report, Round 3, §10.8), and HW-PA-005 keeps the front end within ±50 mV. Rev. 0.5.560 (CR-33): DC-blocking capacitors at the analog inputs (HW-IN-015) stop the source's DC; only the front end's own op-amp offsets remain |
 | F-05 | 50 W into 4 Ω needs 20 V peak at 5 A. From ±28 V unregulated rails, the source-follower output stage loses gate drive headroom (V\_GS at 5 A), 1.65 V across the 0.33 Ω source resistor and driver drops, plus rail sag under load. | REQ-03 may not be met | Resolved by CR-18: rated 20 W into 4 Ω needs only 12.6 V peak at 3.2 A, well inside ±28 V; the remaining swing is headroom for transients, not a rated figure (Hardware Specifications §9.6) |
 | F-06 | Rev. 2.0 §1 says Class A to 9 W at 750 mA with a "base adjustment of 100 mA". At ±28 V, 750 mA idle is ≈ 42 W per channel (84 W total) of continuous dissipation, which the 120–160 VA transformer cannot sustain alongside 2 × 50 W. | Heatsink, PSU sizing | Resolved: DEC-04 sets 450 mA per channel, ≈ 25 W per channel (≈ 50 W total) at ±28 V |
 | F-07 | The 80 °C bimetallic switch has no stated action (what it interrupts). The µPC1237 has no stated interface to any controller. | Protection behaviour | Thermal part resolved by CR-21: a 65 °C cut-off switches off the power-amp rails (HW-THM-005). The µPC1237 and the speaker relay were removed in Rev. 0.4 (CR-22); speaker protection is redesigned from zero (DEC-26) |
@@ -245,7 +248,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 
 | ID | The hardware shall… | Status | Verify |
 | --- | --- | --- | --- |
-| HW-IN-001 | Provide an RCA stereo input pair with Zin ≥ 100 kΩ and an RF filter (1 kΩ + 220 pF) per channel | CONF | M |
+| HW-IN-001 | Provide an RCA stereo input pair with an RF filter (1 kΩ + 220 pF) per channel and Zin ≥ 95 kΩ at 1 kHz and ≥ 30 kΩ up to 20 kHz (nominal 100 kΩ input resistor) | CONF; MOD Rev. 0.5.560 (CR-33) | M |
 | HW-IN-002 | Provide exactly two analog inputs: the RCA pair (HW-IN-001) and a 3.5 mm stereo jack (HW-IN-004) | NEW (DEC-02 resolved) | I |
 | HW-IN-003 | Accept 2 V RMS (2.83 V peak) maximum on the RCA input and 1 V RMS maximum on the jack, without clipping at +12 dB EQ boost (HW-GAIN-001) | NEW (CR-19, DEC-03 resolved) | A, M |
 | HW-IN-004 | Provide a 3.5 mm TRS stereo jack (tip L, ring R, sleeve ground) with the same Zin and RF filter as the RCA input; panel position per DEC-24 | NEW | M, I |
@@ -253,7 +256,9 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-IN-011 | Provide a four-position source selector (RCA, Jack, Bluetooth, Optical) read by the MCU as one-hot lines | NEW (MOD from 3-position) | T |
 | HW-IN-012 | Mute before any source change and unmute only after switching has settled | NEW | T, M |
 | HW-IN-013 | Select between RCA and jack with a signal relay whose de-energized state is RCA; no automatic jack detection | NEW | T |
-| HW-IN-014 | Amplify the jack input by +6 dB ± 0.2 dB before the input selection, keeping Zin ≥ 100 kΩ, so a 1 V RMS portable source reaches the 2 V RMS line level | NEW (CR-19) | M |
+| HW-IN-014 | Amplify the jack input by +6 dB ± 0.2 dB before the input selection, keeping the input impedance of HW-IN-001, so a 1 V RMS portable source reaches the 2 V RMS line level | NEW (CR-19); MOD Rev. 0.5.560 | M |
+| HW-IN-015 | Block DC at each analog input (RCA, jack), so no DC from a source reaches the front end, with the low-frequency −3 dB point ≤ 0.5 Hz | NEW (CR-33) | A, M |
+| HW-IN-016 | Withstand electrostatic discharges at the RCA and jack inputs (signal contacts) per IEC 61000-4-2 level 4 (±8 kV contact, ±15 kV air) without damage, powered or not; normal operation continues afterwards (a click during the discharge is allowed) | NEW (CR-33) | T |
 
 ### 4.3 Bluetooth (Spec §3.2)
 
@@ -481,6 +486,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-30 | HW-PSU-022 | — | — | Power-supply stage: over-current shutdown test on each rail, latch, no trip on 10 A × 10 ms peaks (T) |
 | CR-31 | HW-PROT-011, HW-PSU-023, HW-PSU-024 | — (the trip reads as a DC fault on both status lines; the rails off read as "waiting") | — | Hand calculation of the trip and blanking times; bias-fault simulation, four faults (A); bench: bias string opened with a current-limited supply, trip time, rails latched off; power-up with no fault, no trip; power-up delay of ±V\_PA after +12 V and `PSU_OFF_N` shutdown time in the power-supply stage (T) |
 | CR-32 | HW-PROT-012 | — | — | RF simulation of the speaker terminal with layout parasitics (A; 1.8–2.4 GHz not converged); EMC test per IEC 61000-4-6 / -4-3 with demodulated-audio measurement and protection-status check (T) |
+| CR-33 | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001 | — | — | Hand calculation and front-end round 1 (A; the input capacitor and ESD diode are not yet in a simulation); bench: Zin at 1 kHz and 20 kHz, low corner, THD with a 1 kΩ source at 2 V RMS, ESD per IEC 61000-4-2 at RCA and jack (M, T) |
 
 ## 6. Decisions, risks and first experiments
 
@@ -515,7 +521,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-23 | Service button | Open — none; console only | Panel |
 | DEC-24 | 3.5 mm jack position: front or rear panel | **New** — front panel (portable sources), in Zone A | Panel, Zone A |
 | DEC-25 | Temperature-flat part of the bias network: select-on-test resistor or TL431 shunt reference | **Resolved (Rev. 0.3.5):** TL431 with select-on-test Rb; the diode-referenced VAS current source drifts ≈ −0.31 %/°C, too much for a resistor (Spec §8.1, Calculations §9.5). Rev. 0.5.5 (CR-24): the part is the TLA431 (industrial grade, stable with any capacitive load), with the BD139 on the MOSFET body and a warm trim. Spec Rev. 0.5.52: Rb is a 10 kΩ 25-turn coarse trimmer in series with 3.3 kΩ instead of a select-on-test resistor | — |
-| DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. **Stage 4 speaker protection resolved (CR-25):** discrete detector, hybrid relay + MOSFET switch, HW-PROT-001 … 007. **Output short circuit resolved (CR-27):** HW-PROT-008. **Speaker-terminal ESD resolved (CR-28):** HW-PROT-009. **Output-MOSFET gate clamp resolved (CR-29):** HW-PROT-010. **Rail fuses and supply over-current shutdown (CR-30):** HW-PSU-022. **Bias fail-safe (CR-31):** HW-PROT-011, HW-PSU-023, HW-PSU-024. **Speaker-terminal RF immunity (CR-32):** HW-PROT-012. **65 °C cut-off confirmed (Rev. 0.5.559):** HW-THM-005 unchanged. Every Stage 4 item is now specified; the whole set is reviewed again with the other stages. The UPC1237 alternative was not chosen (no SPICE model, transformer-AC sensing ill-suited to the SMPS) | Stage 4 output, Zone D, PSU |
+| DEC-26 | Protection layer designed from zero (CR-22): speaker protection (power-on delay, DC detection, power-off release), output over-current and short circuit, MCU status signals, ESD on accessible connectors; mains-input and SMPS protections in the power-supply stage | Open — protection review in progress. **Stage 4 speaker protection resolved (CR-25):** discrete detector, hybrid relay + MOSFET switch, HW-PROT-001 … 007. **Output short circuit resolved (CR-27):** HW-PROT-008. **Speaker-terminal ESD resolved (CR-28):** HW-PROT-009. **Output-MOSFET gate clamp resolved (CR-29):** HW-PROT-010. **Rail fuses and supply over-current shutdown (CR-30):** HW-PSU-022. **Bias fail-safe (CR-31):** HW-PROT-011, HW-PSU-023, HW-PSU-024. **Speaker-terminal RF immunity (CR-32):** HW-PROT-012. **Input-connector ESD (CR-33):** HW-IN-016. **65 °C cut-off confirmed (Rev. 0.5.559):** HW-THM-005 unchanged. Every Stage 4 item is now specified; the whole set is reviewed again with the other stages. The UPC1237 alternative was not chosen (no SPICE model, transformer-AC sensing ill-suited to the SMPS) | Stage 4 output, Zone D, PSU |
 | DEC-27 | Stage 4 input-pair emitter degeneration R\_E and compensation | **Resolved (CR-24):** R\_E = 100 Ω with two-pole compensation (100 pF + 100 pF, RTP 2.2 kΩ, Rz 330 Ω). Round 3: no Miller setting meets HW-DIST-002 at 20 kHz (and R\_E 220 Ω with Miller fails SMPTE IMD); the chosen design gives 0.0032 % at 20 kHz, 59.7° of phase margin, 27 dB of gain margin and +43 V/µs with the input filter bypassed (Spec §8) | — |
 | DEC-28 | Stage 4 driver pair: TTC004B/TTA004B or MJE15032/MJE15033 | **Resolved (CR-23):** TTC004B/TTA004B. In simulation the MJE pair's ≈ 90 pF base–collector capacitance slows the rising edge (21 against 32 V/µs), overshoots 18 % on a square wave and gives the smallest stability margins (Spec §8) | — |
 | DEC-29 | Stage 4 DC handling: DC servo or coupling capacitors | **Resolved (CR-23):** ESP non-inverting DC servo. Coupling capacitors gave 7–163 mV of output offset in every simulated variant (REQ-08: ±5 mV); with the servo the offset is the servo op-amp's own Vos. The Rev. 2.0 servo is positive feedback at DC (polarity error) and is not used (Spec §8) | — |
