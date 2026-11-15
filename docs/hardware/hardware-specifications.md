@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.560
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.565
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,9 +6,9 @@ Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.560 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.565 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,13 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.5.565** (front-end Stage 2 design, CR-34, decided Nov 15, 2026):
+
+- New §4.9, Stage 2 preamp: OPA1612 follower with an output isolation network (R\_iso 47 Ω, R\_f 100 Ω from the load side, C\_f 4.7 nF C0G), stable into 0–10 nF (HW-FE-003); DC-coupled from the Z-buffer, output DC limit (HW-FE-004); decoupling per §2.4.
+- §4, §4.1–§4.3: the mode relays switch the input as well as the output of each EQ, and the unselected EQ's input is grounded (HW-MODE-002); HW-EQ-103 restated; each EQ presents ≥ 600 Ω to Stage 2 (HW-EQ-104). §4.7: Stage 2 bullet.
+- §7.3 Stage 2 row; §11: new isolation-network row, signal-relay count note; §12: Stage 2 and mode-routing rows.
+- Follow-ups: the relay arrangement, §10.3 / §10.6 and the firmware routing table, with the control stage; the PCM5102A's output offset against HW-FE-004 (its datasheet is not yet in `docs/datasheets/`).
 
 **Changes in Rev. 0.5.560** (front-end Stage 1 design, CR-33, decided Nov 15, 2026; the front end is designed stage by stage from this revision on, starting from the proposal below and the front-end simulation round 1):
 
@@ -304,7 +311,7 @@ Sources: [IS2083 data sheet (Microchip, via Farnell)](https://www.farnell.com/da
 
 ## 4. Equalization implementation
 
-Each EQ setting is made once on a shared multi-gang control and applied to separate L and R analog filter networks (HW-EQ-001/002). Both EQ blocks are fed permanently from Stage 2; two relays pick which output reaches the volume control. Firmware selects the path and reads control positions for the display, but never shapes the sound.
+Each EQ setting is made once on a shared multi-gang control and applied to separate L and R analog filter networks (HW-EQ-001/002). Relays connect Stage 2 to the selected EQ (or, in bypass, straight to the pad) and that EQ's output to the volume control; the input of each unselected EQ is grounded (Rev. 0.5.565, HW-MODE-002). Firmware selects the path and reads control positions for the display, but never shapes the sound.
 
 ### 4.1 Shared versus independent elements
 
@@ -313,7 +320,7 @@ Each EQ setting is made once on a shared multi-gang control and applied to separ
 | User controls | One multi-gang control per parameter (2 audio gangs + 1 sense gang; 4 + 1 for parametric frequency) | — |
 | EQ parameters | Set by the shared control | — |
 | Filter networks, summing amps | — | One network per channel |
-| Mode relays | One coil per relay | DPDT contacts switch each channel |
+| Mode relays | One coil per relay | DPDT contacts switch each channel; the input and the output of each EQ are switched (Rev. 0.5.565) |
 | Digital decoding, DAC | One IC each | Two channels inside each IC, never summed |
 | MCU, display | One each | — |
 
@@ -326,11 +333,13 @@ Each EQ setting is made once on a shared multi-gang control and applied to separ
 | 3 Parametric | on | on | Stage 2 → PEQ → pad → volume |
 | 4 Auto digital (not implemented) | off | off | Same as bypass |
 
-Relay de-energized state = bypass, so a dead MCU leaves the path in bypass (HW-MODE-003). The rejected alternative (DEC-13) was a multi-pole rotary switch in the audio path.
+Relay de-energized state = bypass, so a dead MCU leaves the path in bypass (HW-MODE-003).
+
+**Input and output switching (Rev. 0.5.565, CR-34, HW-MODE-002).** The relays switch the input as well as the output of each EQ. Stage 2 drives only the selected path: the graphic-EQ input, the parametric-EQ input, or the pad in bypass. The input of each unselected EQ is grounded through a de-energized contact, so with every relay off (bypass) both EQ inputs are grounded and both outputs disconnected. Stage 2 therefore drives one load at a time, and each EQ only has to present ≥ 600 Ω (HW-EQ-104). The table above gives the paths, not the coils: the relay arrangement (count, poles, coils) is chosen with the control stage, and §10.3, §10.6 and the firmware routing table follow it if more coils are needed. The rejected alternative (DEC-13) was a multi-pole rotary switch in the audio path.
 
 ### 4.3 Mode 1 — Bypass
 
-Active stages: input RF filter, input relays, Stage 1 (×1), Stage 2 (×1), K-EQ1 contacts, −12 dB pad, volume pot, output buffer, K-MUTE, Stage 4. No EQ op-amp is in the path (HW-EQ-101). Bypass gain equals flat-EQ gain within ±0.5 dB (HW-EQ-102): both EQs are designed for unity gain at 0 dB settings. The EQ blocks stay connected to Stage 2 in every mode, so Stage 2 sees the same load and the volume pot is always driven from the K-EQ1 common (HW-EQ-103).
+Active stages: input RF filter, input relays, Stage 1 (×1), Stage 2 (×1), K-EQ1 contacts, −12 dB pad, volume pot, output buffer, K-MUTE, Stage 4. No EQ op-amp is in the path (HW-EQ-101). Bypass gain equals flat-EQ gain within ±0.5 dB (HW-EQ-102): both EQs are designed for unity gain at 0 dB settings. Only the selected path is connected to Stage 2 (in bypass, the pad) and the EQ inputs are grounded (§4.2). The volume pot is always driven from the pad at the K-EQ1 common, so it sees the same source impedance in every mode, and Stage 2's feedback holds its output level within ±0.05 dB whatever its load (HW-EQ-103, §4.9).
 
 ### 4.4 Mode 2 — 10-band graphic EQ
 
@@ -385,7 +394,7 @@ The signal stays at line level (2 V RMS) through the front end and the EQ, where
 
 - **Front-end limit:** ±17 V rails; with ≈ 1.5 V allowed for op-amp output swing (OPA1612 swings within 0.6 V of the rails into 2 kΩ), the front end clips at ≈ 15.5 V peak (≈ 11.0 V RMS).
 - **Sources:** RCA 2 V RMS (2.83 V peak); jack 1 V RMS × 2 (+6 dB, §3.1) = 2 V RMS; DAC 0 dBFS through its pad = 2.0 V RMS. All three arrive at Stage 1 at the same 2 V RMS maximum.
-- **Stage 1 and Stage 2:** ×1 (HW-GAIN-002); Stage 2 becomes a follower (Rf = 0 Ω, or the gain network removed).
+- **Stage 1 and Stage 2:** ×1 (HW-GAIN-002); Stage 2 is a follower with an output isolation network (§4.9).
 - **Pad (HW-GAIN-004):** −12 dB divider at the K-EQ1 common, before the volume pot: 3.0 kΩ series, 1.0 kΩ shunt (in parallel with the volume pot, taken as 50 kΩ from the 12.5 kΩ worst-case source impedance in §7.3): ratio 0.246, −12.2 dB, 0.74 kΩ output impedance, 4.0 kΩ load on the EQ outputs and Stage 2 (2.8 mA peak at full boost). Starting values; final values in SPICE.
 - **Stage 4:** ×20.12, 26.1 dB (HW-GAIN-003; Rf 1 kΩ / Ri 52.3 Ω). The output buffer's 47 Ω and Stage 4's 1 kΩ input divide by 0.955 (−0.40 dB), so from the buffer the gain is ×19.2 (25.7 dB): rated 10 W / 8 Ω at ≈ 0.47 V RMS from the buffer; ±28 V swing limit (≈ 20 V peak, ≈ 25 W / 8 Ω) at ≈ 0.74 V RMS (Calculations §5.2).
 
@@ -426,6 +435,40 @@ The EQ's 17 µV(A) is the tightest figure in the budget (RISK-11): it covers Sta
 **Slew rate.** Stage 4 alone ≥ 40 V/µs (REQ-06); every front-end op-amp ≥ 10 V/µs (HW-OPA-001, 9.7 V/µs needed at 15.5 V peak, 100 kHz); whole system ≥ 25 V/µs at the speaker (HW-SYS-008). In the whole chain the limit is Stage 4 and the overall bandwidth, not the front end: the front end runs at ≤ 2.8 V peak for rated power, and the input RF filter (723 kHz) and the pad/volume network (≤ 0.74 kΩ source) are far faster than the need.
 
 **Digital sources.** The PCM5102A adds its own noise and distortion on the Bluetooth and optical paths; these are not inside the HW-SYS limits, which are verified on the RCA input. The DAC's datasheet figures are to be checked and recorded at the digital-input bring-up (experiment 6).
+
+### 4.9 Stage 2 preamp (CR-34, Rev. 0.5.565)
+
+Stage 2 is a unity-gain follower (HW-GAIN-002) between the Stage 1 Z-buffer and the mode relays. It is kept apart from the Z-buffer because the two jobs need different op-amps: the Z-buffer faces up to 100 kΩ of source impedance (JFET OPA1642, negligible bias current), while Stage 2 drives the selected EQ input or the pad (bipolar OPA1612: lowest voltage noise, strong output). One dual OPA1612 serves both channels (HW-OPA-003).
+
+**Circuit (per channel):**
+
+- The op-amp output drives the Stage 2 output through **R\_iso = 47 Ω**.
+- Feedback at audio frequencies is taken after R\_iso, from the Stage 2 output through **R\_f = 100 Ω** to the inverting input, so the drop across R\_iso is inside the loop and the gain stays ×1 whatever the load (HW-EQ-103).
+- **C\_f = 4.7 nF C0G** from the op-amp output to the inverting input takes over the feedback above 1 / (2π · R\_f · C\_f) ≈ 340 kHz, ahead of R\_iso, so the load capacitance no longer adds phase lag inside the loop (HW-FE-003). The plain follower of the earlier proposal had 14° of phase margin with 330 pF and oscillated with 1 nF or more.
+- DC-coupled from the Z-buffer, with no capacitor in the path: a coupling capacitor at the input would add offset from the OPA1612's bias current or need hundreds of µF, and one at the output would need ≈ 530 µF into 600 Ω (Calculations §5.5). The input capacitors of §3.1 already stop the sources' DC; what remains is the op-amps' own offset (HW-FE-004).
+- Supply: ±17 V from Zone A's LDOs; 100 nF X7R at each supply pin and 10 µF X7R, 50 V, 1206 per rail at the package (§2.4).
+
+| Part (per channel) | Value | Function |
+| --- | --- | --- |
+| Op-amp | ½ OPA1612 (SOIC-8 dual, L and R) | Follower ×1 |
+| R\_iso | 47 Ω 1 %, thin film, ≥ 0.1 W | Isolates the load capacitance from the op-amp output (≤ 16 mW at a 15.5 V peak sine into 600 Ω) |
+| R\_f | 100 Ω 1 %, thin film | Feedback from the load side of R\_iso |
+| C\_f | 4.7 nF C0G, 50 V, 5 % | High-frequency feedback ahead of R\_iso |
+| Decoupling (per package) | 2 × 100 nF X7R 50 V 0603; 2 × 10 µF X7R 50 V 1206 | §2.4 |
+
+**Simulated (SIM, Stage 2 alone, TI OPA1612 model, loads 361 Ω / 1.4 kΩ / 100 kΩ, each with 0–10 nF; `simulations/frontend/run_stage2_iso.py`; design evidence, not a measurement):**
+
+| Quantity | Result | Requirement |
+| --- | --- | --- |
+| Phase margin | ≥ 67° at every load; the loop phase never reaches −180° up to 100 MHz | ≥ 45° (HW-FE-003) |
+| ±1 V square wave, 20 ns edges | 0 % overshoot up to 1 nF; ≤ 15.8 % at 10 nF, settling | No sustained oscillation (HW-FE-003) |
+| Closed-loop response | ≤ 2.0 dB peaking (10 nF, above the audio band) | — |
+| Gain | 1 kHz within 0.0001 dB; 20 Hz–20 kHz within 0.03 dB | ×1 ± 0.1 dB (HW-GAIN-002) |
+| Level change, 100 kΩ → 361 Ω load | 0.00002 dB at 1 kHz, 0.006 dB at 20 kHz | ±0.05 dB (HW-EQ-103) |
+| Output noise, A-weighted | 0.20 µV(A), 1.80 nV/√Hz at 1 kHz (plain follower 0.14 µV(A)); the rise is R\_f's thermal noise | Front-end allowance 16.8 µV(A) at the EQ output (§4.8) |
+| THD, 2.83 V peak, 1 kHz and 20 kHz | At the simulation's numerical floor | ≤ 0.002 % for the whole front end (HW-FE-001) |
+
+With 1 kΩ / 470 pF (same time constant) the network was as stable, but R\_f's noise gave 0.51 µV(A); 100 Ω / 4.7 nF was chosen. At the minimum load of 600 Ω, Stage 2 delivers 4.7 mA peak at 2.83 V and 25.8 mA at the 15.5 V peak front-end clipping level (OPA1612 short-circuit current 62 mA typical, DS). Output DC, worst case from datasheet maxima: ≤ 4.0 mV on the RCA path plus the DAC's own offset on the DAC path, ≤ 11.0 mV on the jack path (Calculations §5.5).
 
 ## 5. Frequency-response display
 
@@ -535,7 +578,7 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | --- | --- | --- | --- |
 | Jack gain stage (×2) | Up to 100 kΩ | OPA1642 | JFET: same reason as Stage 1 |
 | Stage 1 Z-buffer | Up to 100 kΩ | OPA1642 (confirmed Rev. 0.5.560) | JFET: bias current × 100 kΩ negligible (≤ 20 pA × 101 kΩ ≈ 2 µV); a follower clips at +13.5 V (input common mode ≤ V+ − 3.5 V), 13.6 dB above the 2.83 V peak it carries (Calculations §5.1) |
-| Stage 2 preamp | Low (follower at ×1) | OPA1612 | Lowest voltage noise |
+| Stage 2 preamp | Low (Z-buffer output) | OPA1612 (confirmed Rev. 0.5.565) | Lowest voltage noise; drives the selected EQ input (≥ 600 Ω, HW-EQ-104) or the pad through R\_iso 47 Ω, with feedback taken after it (§4.9) |
 | GEQ gyrators (20) | Up to 47 kΩ | OPA1642 | Bipolar bias current would cause offsets and noisy pots |
 | GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain |
 | PEQ SVFs (18) | 1–100 kΩ | OPA1642 | Low bias current across the tuning range |
@@ -1062,6 +1105,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | DAC | PCM5102A (TI) | No MCLK needed, 2.1 V RMS ground-centred out, hardware mode, XSMT | [Product page](https://www.ti.com/product/PCM5102A), to verify | PCM5122 (I²C control) |
 | Op-amp, high-Z | OPA1642 (TI) | JFET, 20 V/µs, 5.1 nV/√Hz, 20 pA max, ±18 V | [Checked](https://www.ti.com/product/de-de/OPA1642) | OPA2134 (CONF) |
 | Op-amp, low-Z | OPA1612 (TI) | Bipolar, 27 V/µs, 1.1 nV/√Hz, ±18 V | [Checked](https://www.ti.com/product/OPA1612-Q1) | LME49720 / LM4562 (to verify) |
+| Stage 2 isolation network (NEW, Rev. 0.5.565) | Per channel: 47 Ω and 100 Ω 1 % thin film, 4.7 nF C0G 50 V 5 % | Stability into 0–10 nF with ×1 gain and low noise (§4.9) | — | — |
 | DC servo op-amp | OPA2141 (TI), one dual for both channels (MOD, CR-24) | JFET input, Ib ±20 pA max, Vos ±3.5 mV max, ±2.25 … ±18 V | Checked (`docs/datasheets/` opa141) | OPA2134 / TL072H (OPA134 maximum offset to verify) |
 | Analog mux (sense) | CD74HC4051 (TI) ×3 | 8:1, 3.3 V | To verify | 74HC4067 (16:1) |
 | ADC reference 3.0 V | REF3030 (TI) | Low drift | To verify | — |
@@ -1070,7 +1114,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | LLC controller | UCC256404 family (TI) | LLC with integrated HV gate driver | To verify | NCP1399 (onsemi), L6599A (ST) |
 | Auxiliary flyback | Integrated QR flyback controller (UCC28881 class) | ≤ 15 W, multiple outputs | To verify | — |
 | Display | 2.4–2.8 in 320 × 240 IPS TFT, ST7789V on glass, FPC | SPI, no breakout board | Per panel datasheet (DEC-16) | 256 × 64 OLED, SSD1322 |
-| Signal relays ×5 | Small-signal DPDT, gold-clad contacts, 5 V coil (Omron G6K or Panasonic TQ class); contact characteristics in §3.1 (Rev. 0.5.560) | Low contact resistance and thermal EMF at signal level | To select with the control stage | Analog switches / solid-state switching: to be compared again with the control stage (Rev. 0.5.560; was "rejected, distortion at ±13.5 V swings") |
+| Signal relays ×5 (the count may rise with the EQ input switching, §4.2, Rev. 0.5.565) | Small-signal DPDT, gold-clad contacts, 5 V coil (Omron G6K or Panasonic TQ class); contact characteristics in §3.1 (Rev. 0.5.560) | Low contact resistance and thermal EMF at signal level | To select with the control stage | Analog switches / solid-state switching: to be compared again with the control stage (Rev. 0.5.560; was "rejected, distortion at ±13.5 V swings") |
 | Input ESD diodes (NEW, Rev. 0.5.560) | **Nexperia PESD5V0G1BL** ×4 (RCA L/R, jack tip/ring): bidirectional, V\_RWM 5 V, V\_BR 5.8–7.8 V, I\_RM ≤ 100 nA (1 nA typ), C\_d 11 pF typ / 18 pF max, V\_CL 13 V at 5.5 A, IEC 61000-4-2 level 4 (±30 kV contact), DFN1006-2 (SOD882) | HW-IN-016; leadless 1.0 × 0.6 mm: reflow or assembly service | Checked (`docs/datasheets/` PESD5V0G1BL) | Bourns CDSOD323-T05C-Q (SOD-323; leakage only ≤ 5 µA at 5 V) |
 | Input DC-blocking capacitors (NEW, Rev. 0.5.560) | 4.7 µF polypropylene film, ≥ 50 V, ×4 | HW-IN-015; low corner 0.34 Hz | To select | — |
 | Jack-stage resistors (Rev. 0.5.560) | Rf = Rg = 1 kΩ, 0.1 % thin film, ×4 | Gain +6.0 dB ± 0.02 dB (HW-IN-014) | — | — |
@@ -1123,8 +1167,8 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | 3.5 mm jack input + RF filter + gain stage | Designed (Rev. 0.5.560; front-end round 1) | New | Jack, PESD5V0G1BL, 4.7 µF, RF filter, 100 kΩ, dual OPA1642 (×2), Rf = Rg = 1 kΩ | DEC-24 | Jack → K-ANA | Panel position | Same as RCA; gain +6 dB ± 0.2 dB; jack-to-RCA crosstalk ≥ 80 dB at 10 kHz | Initial |
 | Input relays K-ANA, K-SRC | Contacts specified (Rev. 0.5.560); part and drive with the control stage | New | 2 relays, drivers | MCU | Inputs → Stage 1 | Relays or solid-state switching (to compare) | All four sources routed per §3.4 | Initial |
 | Stage 1 Z-buffer | Designed (Rev. 0.5.560; front-end round 1: −0.009 dB, 0.72 µV(A)) | Op-amp OPA1642 confirmed; TL072 dropped | — | §7 | K-SRC → Stage 2 | — | 0 dB ± 0.1 dB; noise budget met | Initial |
-| Stage 2 preamp | Partial | Gain ×1 (CR-19, DEC-03 resolved); ±17 V rails | — | — | Stage 1 → EQ section | — | No clipping at 2 V RMS + 12 dB, ≥ 2.5 dB margin | Initial |
-| Mode routing (K-EQ1/2, K-MUTE) | Undesigned | New | 3 relays, drivers | MCU | Stage 2 → EQs → volume | DEC-13, DEC-22 | Correct path in all 16 input × mode cases; click below TBD mV | Initial |
+| Stage 2 preamp | Designed (Rev. 0.5.565; simulated alone, `run_stage2_iso.py`) | Gain ×1 (CR-19, DEC-03 resolved); ±17 V rails; output isolation network, DC-coupled (CR-34) | R\_iso 47 Ω, R\_f 100 Ω, C\_f 4.7 nF per channel | §7 | Stage 1 → mode relays | — | 0 dB ± 0.1 dB; stable into 600 Ω … open ∥ 0–10 nF (square wave); output DC within HW-FE-004; level change between modes ≤ ±0.05 dB; no clipping at 2 V RMS + 12 dB, ≥ 2.5 dB margin | Initial |
+| Mode routing (K-EQ1/2, K-MUTE) | Undesigned | New; inputs and outputs of each EQ switched, unselected EQ input grounded (CR-34) | 3 relays or more (arrangement with the control stage), drivers | MCU | Stage 2 → EQs → volume | DEC-13, DEC-22 | Correct path in all 16 input × mode cases; click below TBD mV | Initial |
 | 10-band graphic EQ | Proposal (values §4.4) | Replaces 5-band Stage 3 | 11 dual op-amps, 3-gang sliders | Slider sourcing, DEC-15 | Stage 2 → K-EQ2 | DEC-15, RISK-05 | f0 within ±5 %, ±12 dB ± 1 dB, L/R tracking ≤ 1 dB | Initial |
 | 3-band parametric EQ | Proposal (topology) | New | 10 dual op-amps, multi-gang pots | DEC-14 | Stage 2 → K-EQ2 | DEC-14 | HW-PEQ-001/002 ranges met in SPICE and bench | Initial |
 | Sense network + muxes | Undesigned | New | 3 × CD74HC4051, REF3030, RC filters | Pot sense gangs | Sense → MCU | — | Each control monotonic, noise ≤ 1 % of travel | Initial |

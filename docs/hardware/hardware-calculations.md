@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.560
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.565
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,18 +6,20 @@ Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560* (what) and *Hardware Specifications Rev. 0.5.560* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565* (what) and *Hardware Specifications Rev. 0.5.565* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
 | Tag | Meaning |
 | --- | --- |
 | **REQ** | A decided requirement value |
-| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI; heatsink, Rev. 0.5.559: Fischer Elektronik SK 651 75 SA data sheet page, with the Digi-Key product attributes of the same part; front end, Rev. 0.5.560: PESD5V0G1BL: Nexperia product data sheet; OPA1642: TI, input common-mode range (V−) − 0.1 V to (V+) − 3.5 V) |
+| **DS** | Read from a datasheet in `docs/datasheets/` (IRFP240, IRFP9240: Vishay; BD139: onsemi BD135/D; TLA431: TI SNVSCR4D; TTC004B / TTA004B: Toshiba; OPA141: TI; TL431: SLKOR, SOT-23, used up to Rev. 0.2.1; speaker-protection switch, Rev. 0.5.54: G2RL: Omron en-g2rl; CSD19531Q5A: TI SLPS406B; VOM1271: Vishay 83469 Rev. 1.9; SMBJ: Vishay SMBJ5.0A thru SMBJ188A; 2N7002: onsemi NDS7002A/D Rev. 11; 1N4148 SOD-723: SLKOR Rev. 1; DC detector, Rev. 0.5.55: TLV1824: TI SNOSDC8E; rail monitor, Rev. 0.5.551: TLV1822 (same datasheet), TLA431B (TI SNVSCR4D); timing and latch, Rev. 0.5.552: CD4093B: TI SCHS115D, CD4013B: TI SCHS023; status lines, Rev. 0.5.553: STM32G0C1xC/xE: ST DS13564 Rev. 5, used as the STM32G0-family reference for the I/O characteristics until the selected MCU's own datasheet is added; short-circuit disconnect, Rev. 0.5.555: LTV-827S: Lite-On LTV-8X7 series DS-70-96-0016 Rev. S; speaker-terminal TVS, Rev. 0.5.556: SZ1SMB series: Littelfuse, revised 10/25/24 v.2; output clamp diodes, Rev. 0.5.556: MURS320: XINNUO MURS320 thru MURS360, version 02; gate–source clamp, Rev. 0.5.557: SMBJ5333A–SMBJ5388A Zener diodes: EVVOSEMI; heatsink, Rev. 0.5.559: Fischer Elektronik SK 651 75 SA data sheet page, with the Digi-Key product attributes of the same part; front end, Rev. 0.5.560: PESD5V0G1BL: Nexperia product data sheet; OPA1612: TI, V\_os, I\_b, short-circuit current (Rev. 0.5.565); OPA1642: TI, input common-mode range (V−) − 0.1 V to (V+) − 3.5 V) |
 | **SIM** | Result of the Stage 4 simulations (ngspice, manufacturer models), with the report section |
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.5.565:** new §5.5, the Stage 2 preamp (front-end Stage 2, CR-34): the output isolation network (feedback crossover, R\_iso dissipation), output current at the 600 Ω minimum load (HW-EQ-104), noise of R\_f, the output DC budget (HW-FE-004) and why no coupling capacitor is used. Simulated figures from `simulations/frontend/run_stage2_iso.py` are tagged SIM.
 
 **Changes in Rev. 0.5.560:** §4 extended to the whole input network (front-end Stage 1, CR-33): input impedance against frequency with the RF filter, the DC-blocking capacitor and the ESD diode; low corner; ESD clamp and leakage. §5.1 restated with the clipping limit of each front-end op-amp in its own configuration (was one ±15.5 V level). DS list: Nexperia PESD5V0G1BL; OPA1642.
 
@@ -189,6 +191,34 @@ Levels with a 2 V RMS source, flat EQ, volume at maximum:
 
 - Jack stage ×2 (R\_f = R\_g): 20 · log₁₀(2) = **+6.0 dB**, so a 1 V RMS portable source reaches 2 V RMS.
 - DAC pad: 2.1 V RMS full scale (DS, PCM5102A product page) → 2.0 V RMS: ratio 2.0 / 2.1 = 0.952 = **−0.42 dB**. Starting values 100 Ω series / 2.0 kΩ shunt: 2000 / 2100 = 0.952.
+
+### 5.5 Stage 2 preamp (HW-FE-003, HW-FE-004, HW-EQ-103, HW-EQ-104; CR-34, Rev. 0.5.565)
+
+OPA1612 follower with R\_iso = 47 Ω at the output, R\_f = 100 Ω from the load side to the inverting input and C\_f = 4.7 nF from the op-amp output to the inverting input (Hardware Specifications §4.9). SIM figures: Stage 2 alone, TI OPA1612 model, `simulations/frontend/run_stage2_iso.py`.
+
+**Isolation network.**
+
+- Crossover between the two feedback paths: f\_x = 1 / (2π · R\_f · C\_f) = 1 / (2π · 100 Ω · 4.7 nF) = **339 kHz**. Below it the feedback comes from the load side of R\_iso (gain ×1 whatever the load); above it, from the op-amp output (the load capacitance is outside the loop).
+- Same time constant as the 1 kΩ / 470 pF set (470 ns); both are stable (SIM: phase margin ≥ 67° and ≥ 74° from 0 to 10 nF); they differ in noise (below).
+- Level change with load (HW-EQ-103, ±0.05 dB): SIM 0.00002 dB at 1 kHz and 0.006 dB at 20 kHz between 100 kΩ and 361 Ω (with 100 pF).
+- R\_iso dissipation, worst case: a 15.5 V peak sine (front-end clipping, §5.1) into the 600 Ω minimum load (REQ: HW-EQ-104): I\_RMS = 15.5 / √2 / 600 Ω = 18.3 mA; P = (18.3 mA)² × 47 Ω = **15.7 mW** (0.1 W part).
+
+**Output current at the minimum load (HW-EQ-104).** 2.83 V peak (REQ: HW-IN-003) / 600 Ω = **4.7 mA** peak; at the 15.5 V peak clipping level, 15.5 / 600 = **25.8 mA** peak. OPA1612 short-circuit current −62 mA typical (DS). DS Figure 27 (output voltage against output current), read on the ≈ 60 °C curve: at 25.8 mA the output voltage moves by only a few mV (DS-curve), so the ±16.4 V output limit of §5.1 still holds at the minimum load. SIM: 1.43 mA RMS at 2.83 V peak, 20 kHz into 1.4 kΩ ∥ 100 pF, of which 40 µA flows in C\_f.
+
+**Noise.** Thermal noise of R\_f, which sits in series with the inverting input: √(4kTR) = √(4 × 1.38 × 10⁻²³ × 300 K × 100 Ω) = **1.29 nV/√Hz** (Assumption: 300 K). With the plain follower's SIM 1.25 nV/√Hz: √(1.25² + 1.29²) = 1.80 nV/√Hz (SIM: 1.80 nV/√Hz, **0.20 µV(A)**; plain follower 0.14 µV(A); with R\_f = 1 kΩ, 0.51 µV(A)). Against the 16.8 µV(A) allowed at the EQ output (§6) it is negligible: √(16.8² − 0.20²) = 16.799 µV(A) is left for the rest.
+
+**Output DC (HW-FE-004).** Datasheet maxima at 25 °C, all assumed to add (temperature drift not included). DS: OPA1642 V\_os ≤ 3.5 mV (±18 V), I\_b ≤ 20 pA; OPA1612 V\_os ≤ 0.5 mV (±15 V), I\_b ≤ 300 nA (350 nA over temperature).
+
+| Contribution | RCA / DAC path | Jack path |
+| --- | --- | --- |
+| Jack ×2 stage: OPA1642 V\_os × 2 | — | 7.0 mV |
+| Z-buffer: OPA1642 V\_os (I\_b × 101 kΩ ≈ 2 µV, negligible) | 3.5 mV | 3.5 mV |
+| Stage 2: OPA1612 V\_os + I\_b × R\_f = 0.5 mV + 300 nA × 100 Ω | 0.53 mV | 0.53 mV |
+| **Total** | **4.0 mV** (≤ 5 mV) | **11.0 mV** (≤ 12 mV) |
+
+On the DAC path the PCM5102A's own output offset adds to the 4.0 mV and must stay ≤ 1 mV for the limit to hold; its datasheet is not yet in `docs/datasheets/` (to check). Downstream, the pad divides the DC by 4 (§5.3): ≤ 2.7 mV at the volume control, far inside HW-PA-005 (±50 mV at the Stage 4 input) and the servo's ±67 mV range (§12.8).
+
+**Why no coupling capacitor.** At the Stage 2 input a capacitor needs a bias resistor R\_b, whose drop I\_b × R\_b is a new offset: 300 nA × 100 kΩ = 30 mV, worse than without it; a low R\_b needs hundreds of µF to keep the low corner (HW-IN-015 allows ≤ 0.5 Hz for the whole chain and the input network already takes 0.34 Hz, §4). At the output, into 600 Ω for 0.5 Hz: C = 1 / (2π × 600 Ω × 0.5 Hz) = **530 µF**, an electrolytic in the signal path.
 
 ## 6. Noise budget (HW-SYS-001 … 003)
 

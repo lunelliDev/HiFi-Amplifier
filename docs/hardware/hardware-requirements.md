@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.560 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.560 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.560 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.565 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.565 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.5.565 (Nov 15, 2026):** CR-34 front-end Stage 2 design (preamp). **HW-EQ-103** restated around its purpose: the preamp's output level changes by no more than ±0.05 dB (20 Hz–20 kHz) between modes and over the whole EQ control range, and the volume control is fed from the same source impedance in every mode. "Load the preamp equally in every mode" could not be met (the pad hangs on the preamp only in bypass, and the EQ controls change the load) and is not needed once the preamp's output is corrected by its feedback. **HW-MODE-002** changed: the mode relays switch the input as well as the output of each EQ, and the input of an unselected EQ is grounded, so the preamp drives one load at a time; the relay arrangement is chosen with the control stage. New **HW-EQ-104**: each EQ presents ≥ 600 Ω to the preamp, 20 Hz–20 kHz, at every control position (the lowest load for which the preamp op-amp's datasheet gives figures). New **HW-FE-003**: the preamp stays stable (phase margin ≥ 45°, no sustained oscillation) into any load from 600 Ω to open circuit in parallel with 0–10 nF. New **HW-FE-004**: DC at the preamp output ≤ ±5 mV on the RCA and DAC paths and ≤ ±12 mV on the jack path, worst case from datasheet maxima. Specifications Rev. 0.5.565 §4, §4.9 (new), §7.3, §11, §12; Calculations Rev. 0.5.565 §5.5 (new). New CR-34 rows. Follow-ups: if the input switching needs more relay coils, the firmware mode-routing table (K-EQ1, K-EQ2) and the GPIO budget (Specifications §10.6) change; this is settled with the control stage. The firmware documents are unchanged.
 
 **Rev. 0.5.560 (Nov 15, 2026):** CR-33 front-end Stage 1 design (the front-end design restarted from the Specifications' proposal, stage by stage). **HW-IN-001** restated: Z\_in ≥ 95 kΩ at 1 kHz and ≥ 30 kΩ up to 20 kHz (nominal 100 kΩ input resistor); "≥ 100 kΩ" could not hold together with the RF filter it also asks for (99 kΩ at 1 kHz, ≈ 33 kΩ at 20 kHz). **HW-IN-014** refers to it. New **HW-IN-015**: block DC from the sources at each analog input (low corner ≤ 0.5 Hz), so a source's DC offset can no longer reach the volume control or Stage 4 (it reopens CR-24's DC-coupled front end; F-04 updated). **REQ-05** now applies to Stage 4 alone (≤ 0.1 Hz); the whole amplifier from its analog inputs is ≤ 0.5 Hz. New **HW-IN-016**: the RCA and jack inputs withstand IEC 61000-4-2 level 4 ESD (±8 kV contact, ±15 kV air) without damage. Specifications Rev. 0.5.560 §3.1, §7.3, §11, §12; Calculations Rev. 0.5.560 §4, §5.1 (front-end clipping limits per op-amp). New CR-33 rows; DEC-26 updated. The firmware documents are unchanged.
 
@@ -117,6 +119,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-31 | Stage 4 bias fail-safe: continuous current limiting switches the main converter off, latched | HW-PROT-011, HW-PSU-023, HW-PSU-024, DEC-26 |
 | CR-33 | Front-end Stage 1 design: input DC blocking, input-connector ESD, input impedance qualified with frequency, per-op-amp clipping limits | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001, DEC-26 |
 | CR-32 | Stage 4 speaker-terminal RF immunity: IEC 61000-4-6 3 V and IEC 61000-4-3 3 V/m, demodulated audio ≤ 89 µV | HW-PROT-012, DEC-26 |
+| CR-34 | Front-end Stage 2 design: preamp output isolation and capacitive-load stability, EQ input and output selection, minimum EQ input impedance, preamp DC limit; HW-EQ-103 restated | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 |
 
 ## 1. Product definition and intended use
 
@@ -302,14 +305,15 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-EQ-015 | Use film/C0G ±2 % capacitors and 0.1 % resistors where they set frequency | PROP | I |
 | HW-EQ-101 | In bypass, keep only buffer, preamp, pad, volume and output buffer in the path | NEW | I, M |
 | HW-EQ-102 | Make bypass gain equal flat-EQ gain within ±0.5 dB | PROP | M |
-| HW-EQ-103 | Load the preamp and drive the volume control equally in every mode | NEW | A |
+| HW-EQ-103 | Keep the preamp output level within ±0.05 dB, 20 Hz–20 kHz, between modes and over the whole EQ control range, and feed the volume control from the same source impedance in every mode | NEW; MOD Rev. 0.5.565 (CR-34) | A, M |
+| HW-EQ-104 | Present an input impedance ≥ 600 Ω to the preamp from each EQ, 20 Hz–20 kHz, at every control position | NEW (CR-34) | A, M |
 | HW-PEQ-001 | Provide 3 parametric bands: Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz | PROP | M |
 | HW-PEQ-002 | Provide gain ±12 dB and Q 0.5–5 per band | PROP | M |
 | HW-PEQ-003 | Implement each band as a state-variable filter per channel | PROP | A |
 | HW-PEQ-004 | Adjust frequency, Q and gain with analog controls, each with a sense gang | PROP | A |
 | HW-PEQ-005 | Use ≤ 20 op-amp sections for the stereo parametric EQ | PROP | I |
 | HW-MODE-001 | Provide a four-position EQ selector read by the MCU as one-hot lines | NEW | T |
-| HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) | PROP (DEC-13) | T |
+| HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) that switch both the input and the output of each EQ; ground the input of an unselected EQ, so the preamp drives only the selected path | PROP (DEC-13); MOD Rev. 0.5.565 (CR-34) | T |
 | HW-MODE-003 | Fall back to bypass with all relays de-energized; position 4 uses the bypass path and applies no processing | NEW | T |
 | HW-MODE-004 | Mute every mode change | NEW | T, M |
 
@@ -400,6 +404,8 @@ The power stage has its own limits (§4.9). These add limits for the front end (
 | --- | --- | --- | --- |
 | HW-FE-001 | Keep front-end THD+N ≤ 0.002 % | NEW (CR-20, DEC-18 resolved) | M |
 | HW-FE-002 | Keep front-end SMPTE IMD (60 Hz + 7 kHz, 4:1) ≤ 0.002 % at a 2 V RMS-equivalent peak level | NEW (CR-20) | M |
+| HW-FE-003 | Keep the preamp (Stage 2) stable, with ≥ 45° phase margin and no sustained oscillation, into any load from 600 Ω to open circuit in parallel with 0–10 nF | NEW (CR-34) | A, M |
+| HW-FE-004 | Keep the DC at the preamp output within ±5 mV on the RCA and DAC paths and ±12 mV on the jack path, worst case from datasheet maxima | NEW (CR-34) | A, M |
 | HW-SYS-001 | Give a whole-system SNR ≥ 100 dB(A) in mode 1 (bypass), RCA input shorted, volume at maximum (≤ 89 µV(A) at the speaker) | NEW (CR-20) | A, M |
 | HW-SYS-002 | Give a whole-system SNR ≥ 100 dB(A) in modes 2 and 3 with all controls flat, same conditions | NEW (CR-20) | A, M |
 | HW-SYS-003 | Keep the residual output noise ≤ 30 µV(A) with the volume at minimum (output buffer and Stage 4 only) | NEW (CR-20) | M |
@@ -487,6 +493,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-31 | HW-PROT-011, HW-PSU-023, HW-PSU-024 | — (the trip reads as a DC fault on both status lines; the rails off read as "waiting") | — | Hand calculation of the trip and blanking times; bias-fault simulation, four faults (A); bench: bias string opened with a current-limited supply, trip time, rails latched off; power-up with no fault, no trip; power-up delay of ±V\_PA after +12 V and `PSU_OFF_N` shutdown time in the power-supply stage (T) |
 | CR-32 | HW-PROT-012 | — | — | RF simulation of the speaker terminal with layout parasitics (A; 1.8–2.4 GHz not converged); EMC test per IEC 61000-4-6 / -4-3 with demodulated-audio measurement and protection-status check (T) |
 | CR-33 | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001 | — | — | Hand calculation and front-end round 1 (A; the input capacitor and ESD diode are not yet in a simulation); bench: Zin at 1 kHz and 20 kHz, low corner, THD with a 1 kΩ source at 2 V RMS, ESD per IEC 61000-4-2 at RCA and jack (M, T) |
+| CR-34 | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 | — (pending: the mode-routing table, if the input switching adds relay coils) | — | Stage 2 simulation (A: `simulations/frontend/run_stage2_iso.py`: loop gain, square wave, load regulation, noise, THD); hand calculation of the DC budget (A); bench: square wave into 600 Ω ∥ 0–10 nF, output DC on each path, level change between modes (M) |
 
 ## 6. Decisions, risks and first experiments
 
