@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.565
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.7
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565* (what) and *Hardware Specifications Rev. 0.5.565* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.7* (what) and *Hardware Specifications Rev. 0.7* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.7:** §11 (graphic-EQ gyrator cells) marked superseded: the graphic EQ changed to an interpolating constant-Q design with one 2nd-order multiple-feedback band-pass filter per band (CR-35, Hardware Specifications Rev. 0.7 §4.4). Its calculations follow when the summing stage and values are decided.
 
 **Changes in Rev. 0.5.565:** new §5.5, the Stage 2 preamp (front-end Stage 2, CR-34): the output isolation network (feedback crossover, R\_iso dissipation), output current at the 600 Ω minimum load (HW-EQ-104), noise of R\_f, the output DC budget (HW-FE-004) and why no coupling capacitor is used. Simulated figures from `simulations/frontend/run_stage2_iso.py` are tagged SIM.
 
@@ -511,7 +513,9 @@ These figures support the mains-input protections to be designed with the power 
 - X-capacitor discharge (1 µF total, Assumption) from 264 V × √2 to 60 V in 1 s: R = t / (C · ln(373 / 60)) ≈ **540 kΩ**, dissipating ≈ 0.13 W at 264 V. The limit (voltage and time) must be confirmed in IEC 62368-1.
 - Earth leakage of the Y capacitors: I = 2π · f · C · V = 2π × 60 Hz × 4.7 nF × 264 V ≈ **0.47 mA**, below the 3.5 mA Class I limit.
 
-## 11. Graphic EQ gyrator cells (HW-EQ-010 … 013, Spec §4.4)
+## 11. Graphic EQ gyrator cells (superseded, Rev. 0.7)
+
+**Superseded (CR-35):** the graphic EQ is now an interpolating constant-Q design with one 2nd-order multiple-feedback band-pass filter per band (Hardware Specifications §4.4). This section is kept as the record of the earlier proposal.
 
 Each band is a series-resonant cell made from a capacitor C\_s and a gyrator-simulated inductor:
 

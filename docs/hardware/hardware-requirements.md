@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.7
 
 Nov 15, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.5.565 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.5.565 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.5.565 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.7 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.7 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.7 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.7 (Nov 15, 2026):** CR-35 front-end Stage 3, graphic EQ, first part (revisions 0.7 … below 0.75 are kept for the graphic EQ, 0.75 … below 0.8 for the parametric EQ). Topology changed from gyrator cells on one summing amplifier to an **interpolating constant-Q** EQ: each band has its own active 2nd-order band-pass filter (multiple-feedback, one op-amp), and the slider sets how much of that band is added or removed. The proposal's problems (simulated in front-end round 1: range against noise, band frequencies drifting up to 25 %, neighbouring boosts adding up to +20 dB) came from all cells loading the same two nodes. **HW-EQ-011** gains a tolerance (±12 dB ± 1 dB). **HW-EQ-012** restated for constant Q (each band's Q varies by ≤ ±10 % between the ±3 dB and ±12 dB settings; the value is set by design). **HW-EQ-013** restated for the new topology. New **HW-EQ-016** (interpolation: two adjacent sliders at the same setting give a response within ±1 dB of that setting between their centres), **HW-EQ-017** (band centres within ±5 %) and **HW-EQ-018** (boost/cut symmetry within ±1 dB). Still open for the graphic EQ: the summing stage and the band Q (being simulated), headroom with several bands boosted, sliders, part values, op-amps and noise share, stability. Specifications Rev. 0.7 §4.4, §7.3, §7.4, §12; Calculations Rev. 0.7 §11 (gyrator cells, superseded). New CR-35 rows. The firmware documents are unchanged (still ten sliders with sense gangs).
 
 **Rev. 0.5.565 (Nov 15, 2026):** CR-34 front-end Stage 2 design (preamp). **HW-EQ-103** restated around its purpose: the preamp's output level changes by no more than ±0.05 dB (20 Hz–20 kHz) between modes and over the whole EQ control range, and the volume control is fed from the same source impedance in every mode. "Load the preamp equally in every mode" could not be met (the pad hangs on the preamp only in bypass, and the EQ controls change the load) and is not needed once the preamp's output is corrected by its feedback. **HW-MODE-002** changed: the mode relays switch the input as well as the output of each EQ, and the input of an unselected EQ is grounded, so the preamp drives one load at a time; the relay arrangement is chosen with the control stage. New **HW-EQ-104**: each EQ presents ≥ 600 Ω to the preamp, 20 Hz–20 kHz, at every control position (the lowest load for which the preamp op-amp's datasheet gives figures). New **HW-FE-003**: the preamp stays stable (phase margin ≥ 45°, no sustained oscillation) into any load from 600 Ω to open circuit in parallel with 0–10 nF. New **HW-FE-004**: DC at the preamp output ≤ ±5 mV on the RCA and DAC paths and ≤ ±12 mV on the jack path, worst case from datasheet maxima. Specifications Rev. 0.5.565 §4, §4.9 (new), §7.3, §11, §12; Calculations Rev. 0.5.565 §5.5 (new). New CR-34 rows. Follow-ups: if the input switching needs more relay coils, the firmware mode-routing table (K-EQ1, K-EQ2) and the GPIO budget (Specifications §10.6) change; this is settled with the control stage. The firmware documents are unchanged.
 
@@ -120,6 +122,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-33 | Front-end Stage 1 design: input DC blocking, input-connector ESD, input impedance qualified with frequency, per-op-amp clipping limits | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001, DEC-26 |
 | CR-32 | Stage 4 speaker-terminal RF immunity: IEC 61000-4-6 3 V and IEC 61000-4-3 3 V/m, demodulated audio ≤ 89 µV | HW-PROT-012, DEC-26 |
 | CR-34 | Front-end Stage 2 design: preamp output isolation and capacitive-load stability, EQ input and output selection, minimum EQ input impedance, preamp DC limit; HW-EQ-103 restated | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 |
+| CR-35 | Front-end Stage 3 graphic EQ, first part: interpolating constant-Q topology with active 2nd-order band-pass filters; range tolerance, constant Q, interpolation, band accuracy, boost/cut symmetry | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 |
 
 ## 1. Product definition and intended use
 
@@ -298,11 +301,14 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-EQ-001 | Never sum L and R | NEW (REQ-01) | I, M |
 | HW-EQ-002 | Track L and R of each shared control within 1 dB | PROP (DEC-14) | M |
 | HW-EQ-010 | Provide 10 graphic bands at 31.5, 63, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz | MOD (REQ-10) | M |
-| HW-EQ-011 | Provide ±12 dB per band with a 0 dB centre detent | MOD (REQ-10) | M |
-| HW-EQ-012 | Give Q ≈ 1.8 ± 20 % at full boost/cut | PROP | M |
-| HW-EQ-013 | Implement the graphic EQ with gyrator cells, one network per channel | CONF/MOD | A, I |
+| HW-EQ-011 | Provide ±12 dB ± 1 dB per band at full slider travel, with a 0 dB centre detent | MOD (REQ-10); MOD Rev. 0.7 (CR-35) | M |
+| HW-EQ-012 | Give each band a constant bandwidth: its Q varies by no more than ±10 % between the ±3 dB and ±12 dB settings (the Q value is set by the design) | PROP; MOD Rev. 0.7 (CR-35, was Q ≈ 1.8 ± 20 % at full boost/cut, proportional Q) | A, M |
+| HW-EQ-013 | Implement the graphic EQ as an interpolating constant-Q equalizer with one active 2nd-order band-pass filter per band, one network per channel | MOD Rev. 0.7 (CR-35, was gyrator cells) | A, I |
 | HW-EQ-014 | Use 10 shared physical sliders, each with a sense gang | PROP | I |
 | HW-EQ-015 | Use film/C0G ±2 % capacitors and 0.1 % resistors where they set frequency | PROP | I |
+| HW-EQ-016 | With two adjacent sliders at the same setting, keep the response between their centre frequencies within ±1 dB of that setting (interpolation) | NEW (CR-35) | A, M |
+| HW-EQ-017 | Keep each band's centre frequency within ±5 % of its nominal value | NEW (CR-35) | A, M |
+| HW-EQ-018 | Make boost and cut mirror images: a cut and the equal boost of the same band differ by no more than ±1 dB in shape (boost + cut within ±1 dB, 20 Hz–20 kHz) | NEW (CR-35) | A, M |
 | HW-EQ-101 | In bypass, keep only buffer, preamp, pad, volume and output buffer in the path | NEW | I, M |
 | HW-EQ-102 | Make bypass gain equal flat-EQ gain within ±0.5 dB | PROP | M |
 | HW-EQ-103 | Keep the preamp output level within ±0.05 dB, 20 Hz–20 kHz, between modes and over the whole EQ control range, and feed the volume control from the same source impedance in every mode | NEW; MOD Rev. 0.5.565 (CR-34) | A, M |
@@ -494,6 +500,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-32 | HW-PROT-012 | — | — | RF simulation of the speaker terminal with layout parasitics (A; 1.8–2.4 GHz not converged); EMC test per IEC 61000-4-6 / -4-3 with demodulated-audio measurement and protection-status check (T) |
 | CR-33 | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001 | — | — | Hand calculation and front-end round 1 (A; the input capacitor and ESD diode are not yet in a simulation); bench: Zin at 1 kHz and 20 kHz, low corner, THD with a 1 kΩ source at 2 V RMS, ESD per IEC 61000-4-2 at RCA and jack (M, T) |
 | CR-34 | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 | — (pending: the mode-routing table, if the input switching adds relay coils) | — | Stage 2 simulation (A: `simulations/frontend/run_stage2_iso.py`: loop gain, square wave, load regulation, noise, THD); hand calculation of the DC budget (A); bench: square wave into 600 Ω ∥ 0–10 nF, output DC on each path, level change between modes (M) |
+| CR-35 | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 | — (FW-DISPLAY curve model follows the final band shape; the controls are unchanged) | — | Graphic-EQ structure simulation (A: `simulations/frontend/run_geq_c.py`); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut (M) |
 
 ## 6. Decisions, risks and first experiments
 
