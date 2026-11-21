@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.74
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.741
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74* (what) and *Hardware Specifications Rev. 0.74* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74* (what) and *Hardware Specifications Rev. 0.741* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.741:** §15.3: R\_IN, R\_F and R\_B of the graphic EQ are 0.1 % (user decision, was an assumption of the output-DC bound); the bound is unchanged. The Hardware Requirements stay at Rev. 0.74.
 
 **Changes in Rev. 0.74:** §15 completed for the graphic EQ (CR-38): §15.2 values adopted (decision 8; DEC-15 resolved for the graphic EQ, E24); SIM figures replaced by the final round with those values (`out/stages/geq_final_cw10`: slider 20 kΩ, C\_W 10 µF, pilot on, node-level headroom); §15.3: C\_W set to 10 µF, worst-case output DC from datasheet maxima (new), slider-reading offset from the same DC errors (new; the Rev. 0.725 pilot residual of ≈ 1 mV was understated: ≈ 10 mV), headroom at node level.
 
@@ -1271,7 +1273,7 @@ With C at ±2 % (f₀ ∝ 1 / C) the worst centre error is ≈ −3.1 % / +2.8 %
 - **Wiper:** w\_DC = (1 − a) · x\_DC + a · y\_DC: ±0.497 V · (1 − 2a), linear. SIM (final round): span 0.496 V at the sense node (0.248 V first and last band), non-linearity ≤ 0.40 % (0.84 %) of span; a band's reading changes by 0.0 mV with the other sliders at either end.
 - **Sense node:** 1 MΩ from the wiper and 1 MΩ from V\_ref, 1 µF to ground: v = (w + 3.0 V) / 2 → 1.25 … 1.75 V. ADC: 3.0 V / 4096 = 0.73 mV per code → 0.5 V = **683 codes** (342 for the first and last band). RC: τ = (1 MΩ ∥ 1 MΩ) · 1 µF = 0.5 s, f\_c = 1 / (2π · 0.5 s) = **0.32 Hz**; 20 Hz is ≈ 20 / 0.32 ≈ 63× (36 dB) down. SIM (20 Hz, 2.83 V peak in, band 0 at full boost): 63 mV p-p on the sense node, 25 % of its 0.25 V span (1 kHz band at full boost: 45 mV, 9 %), removed by averaging over ≈ 1 s (Assumption: firmware averaging over many signal periods).
 - **Wiper capacitor C\_W = 10 µF film (Rev. 0.74):** blocks the band-pass input's DC path (R1 + R2 ≈ 44 kΩ to ground), so the wiper carries no DC current (≈ 0.5 V / 44 kΩ ≈ 11 µA without it). Its effect on the lowest band was estimated as negligible (corner ≈ 1 / (2π · 44 kΩ · 4.7 µF) ≈ 0.8 Hz), but it sits inside the stage's feedback loop: SIM 31.5 Hz band with 4.7 µF +11.31 dB, centre +2.2 % (Rev. 0.725); with 10 µF +11.71 dB, −0.03 %; with 22 µF +11.85 dB, −0.56 %. 10 µF chosen (smallest centre shift, smaller part).
-- **Output DC (Rev. 0.74, worst case).** DS maxima at 25 °C, all assumed to add with the same sign, temperature drift not included (as in §5.5): OPA1612 V\_os ≤ 0.5 mV, I\_b ≤ 300 nA; OPA1642 V\_os ≤ 3.5 mV, I\_b ≤ 20 pA. Assumption: non-inverting inputs grounded directly; R\_IN, R\_F, R\_B and the pilot resistors 0.1 %.
+- **Output DC (Rev. 0.74, worst case).** DS maxima at 25 °C, all assumed to add with the same sign, temperature drift not included (as in §5.5): OPA1612 V\_os ≤ 0.5 mV, I\_b ≤ 300 nA; OPA1642 V\_os ≤ 3.5 mV, I\_b ≤ 20 pA. Non-inverting inputs grounded directly; R\_IN, R\_F, R\_B (REQ, Rev. 0.741) and the pilot resistors 0.1 %.
   - Band-pass op-amp at DC: C\_W blocks its input and C1, C2 are open, so it is a follower of its own offset through R3: b\_DC = V\_os + I\_b · R3 ≤ 3.5 mV + 20 pA · 46.4 kΩ ≈ 3.5 mV, reaching the stage output as · R\_F / R\_B = 0.752 → **2.63 mV**.
   - Summing op-amp: noise gain 1 + R\_F / (R\_IN ∥ R\_B) = 1 + 10 / 5.71 = 2.75 (first and last stage, with 60.4 kΩ also on the node: 1 + 10 / 5.22 = 2.92): V\_os → 1.38 mV (1.46 mV); I\_b · R\_F = 300 nA · 10 kΩ = **3.0 mV**.
   - Per stage ≤ 1.38 + 3.0 + 2.63 = **7.01 mV** (first and last stage 7.09 mV). Each stage passes the DC before it with gain −1, so the errors add: 8 · 7.01 + 2 · 7.09 = **70.3 mV**.
