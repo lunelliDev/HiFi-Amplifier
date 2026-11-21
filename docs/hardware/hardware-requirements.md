@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.725
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74
 
-Nov 20, 2026 · @Cristian Camilo Osorio Mesa
+Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.725 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.725 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.725 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.74 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.74 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.74 (Nov 21, 2026):** CR-38 front-end Stage 3, graphic EQ, completed in simulation. **Part values decided (decision 8):** the E24 capacitors and E96 resistors of Hardware Design Calculations Rev. 0.74 §15.2, 20 kΩ dual-gang sliders, R\_B 13.3 kΩ, 10 pF across each summing amplifier's feedback resistor, DC pilot 60.4 kΩ 0.1 %, wiper capacitors C\_W 10 µF film. **DEC-15 resolved** for the graphic EQ: E24 capacitors. The final simulation round with these values (`simulations/frontend/run_geq_cas.py`, `out/stages/geq_final_cw10`) meets every graphic-EQ requirement except the two known non-compliances, whose figures are updated: **HW-EQ-012** −26 … −32 %, **HW-EQ-016** 1.13 dB at ±6 dB and +1.6 / −3.8 dB at full travel; all ten bands at full boost +15.8 dB (HW-GAIN-001 clause). The node-level headroom check of every op-amp output gives ≥ 2.73 dB for settings inside the HW-GAIN-001 clause (RISK-04). Worst-case output DC from datasheet maxima: ≤ 92 mV at the EQ output, ≤ 27 mV at the Stage 4 input (HW-PA-005 ±50 mV); the same DC errors can shift the slider readings by up to ≈ 18 % of a band's span in the worst case (≈ 0.6 % typical): left open (Specifications §4.4). Requirement wording unchanged; only the simulated figures in the remarks of HW-EQ-012 and HW-EQ-016, the example in HW-GAIN-001, DEC-15, RISK-04 and the CR-38 row of §5 are updated. Specifications Rev. 0.74 §4.4, §11, §12; Calculations Rev. 0.74 §15. The firmware documents are unchanged (follow-ups of Rev. 0.725 still pending).
 
 **Rev. 0.725 (Nov 20, 2026):** CR-38 front-end Stage 3, graphic EQ, second part (CR-36 and CR-37 are held by the parametric-EQ and control-stage drafts, not yet written). **Structure decided: a cascade of ten single-band stages per channel**, each an inverting summing amplifier with its own 2nd-order band-pass filter and the slider between the stage's input and output (exact boost/cut mirror, silent centre, bands stacking as a dB sum); the shared-node structures simulated before (feed-forward, reciprocal, centre-referenced) failed symmetry, noise, input impedance, stacking or stability. **HW-EQ-013** restated for the cascade. Band-pass Q 1.0. **HW-EQ-012** relaxed from ±10 % to ±20 % and kept although the cascade does not meet it (−27 … −33 %, simulated): recorded as a **known non-compliance**. **HW-EQ-016** kept at ±1 dB: met at ±3 dB settings, **known non-compliance** at ±6 dB (1.1 dB) and at full travel (+1.5 / −3.5 dB). **HW-EQ-014** changed: dual-gang sliders, the position read by the MCU without a separate sense gang (no 3-gang slider in the datasheets checked; DC-pilot sensing, Specifications §4.4). **HW-GAIN-001**: graphic-EQ clause (no-clipping guarantee for running totals ≤ +12 dB after each stage). Specifications Rev. 0.725 §4.4, §4.8, §7.3, §11, §12; Calculations Rev. 0.725 §15 (new). New CR-38 rows. Still open for the graphic EQ: part values (proposed), the wiper capacitor of the DC pilot, the final simulation round with a node-level headroom check, decoupling. The firmware documents are unchanged (follow-up: curve model of the cascade, ten positions read from the DC pilot with ≈ 1 s averaging).
 
@@ -305,11 +307,11 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-EQ-002 | Track L and R of each shared control within 1 dB | PROP (DEC-14) | M |
 | HW-EQ-010 | Provide 10 graphic bands at 31.5, 63, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz | MOD (REQ-10) | M |
 | HW-EQ-011 | Provide ±12 dB ± 1 dB per band at full slider travel, with a 0 dB centre detent | MOD (REQ-10); MOD Rev. 0.7 (CR-35) | M |
-| HW-EQ-012 | Give each band a constant bandwidth: its Q varies by no more than ±20 % between the ±3 dB and ±12 dB settings (the Q value is set by the design) | PROP; MOD Rev. 0.7 (CR-35, was Q ≈ 1.8 ± 20 % at full boost/cut, proportional Q); MOD Rev. 0.725 (CR-38, was ±10 %). **Known non-compliance:** the cascade (Spec §4.4) gives −27 … −33 % (SIM, Q 1.0); recorded, not met | A, M |
+| HW-EQ-012 | Give each band a constant bandwidth: its Q varies by no more than ±20 % between the ±3 dB and ±12 dB settings (the Q value is set by the design) | PROP; MOD Rev. 0.7 (CR-35, was Q ≈ 1.8 ± 20 % at full boost/cut, proportional Q); MOD Rev. 0.725 (CR-38, was ±10 %). **Known non-compliance:** the cascade (Spec §4.4) gives −26 … −32 % (SIM, Q 1.0, final values, Rev. 0.74); recorded, not met | A, M |
 | HW-EQ-013 | Implement the graphic EQ as a cascade of ten single-band stages, each with one active 2nd-order band-pass filter, one network per channel | MOD Rev. 0.7 (CR-35, was gyrator cells); MOD Rev. 0.725 (CR-38, was "an interpolating constant-Q equalizer with one active 2nd-order band-pass filter per band") | A, I |
 | HW-EQ-014 | Use 10 shared physical sliders (one audio gang per channel); the MCU reads each slider's position for the display without a separate sense gang | PROP; MOD Rev. 0.725 (CR-38, was "each with a sense gang": no 3-gang slider in the datasheets checked; position read from the audio gang by a DC pilot, Spec §4.4) | I, T |
 | HW-EQ-015 | Use film/C0G ±2 % capacitors and 0.1 % resistors where they set frequency | PROP | I |
-| HW-EQ-016 | With two adjacent sliders at the same setting, keep the response between their centre frequencies within ±1 dB of that setting (interpolation) | NEW (CR-35). **Known non-compliance** (Rev. 0.725, CR-38): met at ±3 dB settings (≤ 0.67 dB, SIM); 1.10 dB at ±6 dB and +1.5 / −3.5 dB at full travel (Q 1.0, Spec §4.4); recorded, not met | A, M |
+| HW-EQ-016 | With two adjacent sliders at the same setting, keep the response between their centre frequencies within ±1 dB of that setting (interpolation) | NEW (CR-35). **Known non-compliance** (Rev. 0.725, CR-38): met at ±3 dB settings (≤ 0.67 dB, SIM); 1.13 dB at ±6 dB and +1.6 / −3.8 dB at full travel (Q 1.0, final values, Rev. 0.74, Spec §4.4); recorded, not met | A, M |
 | HW-EQ-017 | Keep each band's centre frequency within ±5 % of its nominal value | NEW (CR-35) | A, M |
 | HW-EQ-018 | Make boost and cut mirror images: a cut and the equal boost of the same band differ by no more than ±1 dB in shape (boost + cut within ±1 dB, 20 Hz–20 kHz) | NEW (CR-35) | A, M |
 | HW-EQ-101 | In bypass, keep only buffer, preamp, pad, volume and output buffer in the path | NEW | I, M |
@@ -393,7 +395,7 @@ Signal levels are set once for the whole chain: sources at up to 2 V RMS, unity 
 
 | ID | The hardware shall… | Status | Verify |
 | --- | --- | --- | --- |
-| HW-GAIN-001 | Not clip anywhere from the input to the output buffer with the HW-IN-003 maximum input plus 12 dB EQ boost, keeping ≥ 2.5 dB margin below clipping on the ±17 V front-end rails. **Graphic EQ:** this holds for any setting whose running total — the response after each cascade stage in signal order (31.5 Hz → 16 kHz) — is ≤ +12 dB at every frequency; stacked boosts beyond that (e.g. all ten bands at full boost, +15.6 dB) are outside the guarantee | MOD (CR-19); MOD Rev. 0.725 (CR-38, graphic-EQ clause) | A, M |
+| HW-GAIN-001 | Not clip anywhere from the input to the output buffer with the HW-IN-003 maximum input plus 12 dB EQ boost, keeping ≥ 2.5 dB margin below clipping on the ±17 V front-end rails. **Graphic EQ:** this holds for any setting whose running total — the response after each cascade stage in signal order (31.5 Hz → 16 kHz) — is ≤ +12 dB at every frequency; stacked boosts beyond that (e.g. all ten bands at full boost, +15.8 dB) are outside the guarantee | MOD (CR-19); MOD Rev. 0.725 (CR-38, graphic-EQ clause) | A, M |
 | HW-GAIN-002 | Run Stage 1 (Z-buffer) and Stage 2 (preamp) at unity gain, ×1 ± 0.1 dB | NEW (CR-19, DEC-03 resolved) | A, M |
 | HW-GAIN-003 | Give Stage 4 a closed-loop gain of 26 dB (×20): rated 10 W / 8 Ω at ≈ 0.45 V RMS input | MOD (CR-19; Rev. 2.0 was 24 dB) | M |
 | HW-GAIN-004 | Attenuate by 12 dB ± 0.5 dB between the EQ merge (K-EQ1 common) and the volume control, so a 2 V RMS source at flat EQ and maximum volume drives Stage 4 to ≈ 12.6 W / 8 Ω, just above rated power and ≈ 3 dB below its clipping point | NEW (CR-19) | A, M |
@@ -504,7 +506,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-33 | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001 | — | — | Hand calculation and front-end round 1 (A; the input capacitor and ESD diode are not yet in a simulation); bench: Zin at 1 kHz and 20 kHz, low corner, THD with a 1 kΩ source at 2 V RMS, ESD per IEC 61000-4-2 at RCA and jack (M, T) |
 | CR-34 | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 | — (pending: the mode-routing table, if the input switching adds relay coils) | — | Stage 2 simulation (A: `simulations/frontend/run_stage2_iso.py`: loop gain, square wave, load regulation, noise, THD); hand calculation of the DC budget (A); bench: square wave into 600 Ω ∥ 0–10 nF, output DC on each path, level change between modes (M) |
 | CR-35 | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 | — (FW-DISPLAY curve model follows the final band shape; the controls are unchanged) | — | Graphic-EQ structure simulation (A: `simulations/frontend/run_geq_c.py`); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut (M) |
-| CR-38 | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 | — (FW-DISPLAY curve model: cascade of single-band responses at Q 1.0, the dB sum of the bands; the ten slider positions are read from the DC pilot with ≈ 1 s averaging instead of sense gangs — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Graphic-EQ cascade simulation (A: `simulations/frontend/run_geq_cas.py`, `out/stages/geq_cas3`, DC pilot `out/stages/geq_pilot`); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut, constant-Q change, slider readings against position, output DC (M) |
+| CR-38 | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 | — (FW-DISPLAY curve model: cascade of single-band responses at Q 1.0, the dB sum of the bands; the ten slider positions are read from the DC pilot with ≈ 1 s averaging instead of sense gangs — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Graphic-EQ cascade simulation (A: `simulations/frontend/run_geq_cas.py`, `out/stages/geq_cas3`, DC pilot `out/stages/geq_pilot`; final round with the decided values, node-level headroom included, `out/stages/geq_final_cw10`, Rev. 0.74); hand calculation of the worst-case output DC (A, Calculations §15.3); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut, constant-Q change, slider readings against position, output DC (M) |
 
 ## 6. Decisions, risks and first experiments
 
@@ -528,7 +530,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-12 | CS8416 software (I²C) vs hardware mode | Open — software mode | Firmware, main PCB Zone S |
 | DEC-13 | Relay routing vs multi-pole rotary switching | Open — relays | Zone A |
 | DEC-14 | Multi-gang pot sourcing / parametric frequency method | Open — confirm supplier before layout | PEQ |
-| DEC-15 | E12 vs E24 EQ capacitors | Open — E24 | GEQ |
+| DEC-15 | E12 vs E24 EQ capacitors | **Resolved for the graphic EQ (Rev. 0.74, CR-38):** E24 (±2 %, HW-EQ-015), values in Calculations §15.2; the parametric EQ's capacitors are set with its own revision | — |
 | DEC-16 | Display panel and backlight scheme | Open — 2.8 in IPS, fixed or ≥ 25 kHz PWM | Zone D |
 | DEC-17 | Display accuracy target | Open — ±1 dB vs SPICE at band centres | Firmware model |
 | DEC-18 | System noise and THD targets for the front end | **Resolved (CR-20):** HW-FE-001/002, HW-SYS-001 … 008 | — |
@@ -552,7 +554,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | RISK-01 | SMPS noise or EMI degrades the noise floor or fails emission limits | Core fidelity goal; legal sale | Early pre-compliance scan; LDO post-regulation; steel compartment |
 | RISK-02 | Offline SMPS safety approval effort | Mains safety; schedule | Qualified safety review |
 | RISK-03 | Radio type-approval with a bare Bluetooth chip | A chip, unlike a module, carries no radio certification; cost and time | Copy the vendor reference RF layout exactly; budget for RF testing |
-| RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | DEC-03 closed (CR-19), ≈ 2.8 dB margin at +12 dB boost. Adjacent graphic bands boosted together can exceed +12 dB and use up that margin: check in SPICE (experiment 1) |
+| RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | DEC-03 closed (CR-19), ≈ 2.8 dB margin at +12 dB boost. Adjacent graphic bands boosted together can exceed +12 dB and use up that margin: check in SPICE (experiment 1). Graphic EQ (Rev. 0.74, SIM node-level): ≥ 2.73 dB at every op-amp output for settings inside the HW-GAIN-001 clause; all ten bands at full boost −0.85 dB (clips, outside the clause) |
 | RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5 |
 | RISK-06 | 4 Ω swing at ±28 V short of the ≈ 4 dB headroom (gate drive, source-resistor and driver drops at 5 A) | Clean transients above rated power | Simulated (round 3, ideal rails): 0.91 % THD at 20.0 V peak / 50.2 W into 4 Ω, ≈ 4.0 dB above 20 W; bench on the real rails; rail may be raised slightly (Spec §9.6) |
 | RISK-07 | Relay switching clicks (five relays) | User experience | Mute sequencing; measure transients |
