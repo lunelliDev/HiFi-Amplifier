@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.78
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.781
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78* (what) and *Hardware Specifications Rev. 0.78* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78* (what) and *Hardware Specifications Rev. 0.781* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.781:** §16.2: the integrators' DC without a leak resistor, and the worst-case output DC of the parametric EQ (≈ 44 mV at the Stage 4 input, HW-PA-005 ±50 mV); §16.4: resistor tolerances (R\_d pair, R4 / R5, R\_bq / R\_Lq); new §16.8: the parametric-EQ supply branch filter. The Hardware Requirements stay at Rev. 0.78.
 
 **Changes in Rev. 0.78:** new §16, the parametric-EQ cascade (CR-36, Hardware Specifications Rev. 0.78 §4.5): stage relations, the state-variable filter (transfer, f₀, Q, unity band-pass peak), the frequency network and its law, the Q network (×0.5 values) and its load on the gain-pot wiper, dynamic-range scaling, compensation of the stage summers and the re-inverter, noise, and the simulated figures (tagged SIM, `simulations/frontend/run_peq_c.py`, `out/stages/peq_final2`). (Rev. 0.75 changed only the Requirements and Specifications.)
 
@@ -1333,6 +1335,10 @@ Solving: **bp / w = −γ · s · τ₂ / (s² · τ₁ · τ₂ + γ · s · τ
 
 The response curve's Q at ±12 dB (f₀ over the half-gain bandwidth, HW-PEQ-006) is ≈ 2 × the filter Q in the reciprocal stage (SIM, below).
 
+**DC without a leak resistor (Rev. 0.781).** At DC both integrators must have zero input current, so hp = 0 (integrator A2) and bp = 0 (A3); then hp = 2 · q − lp gives **lp = 2 · q = γ · w** (w and bp through the equal R\_d): the loop itself defines every node. The 100 MΩ of the simulations was for the solver only; not fitted.
+
+**Output DC (Rev. 0.781, worst case, DS maxima at 25 °C adding, drift not included; as §15.3).** With no current in R\_i, each integrator's input divider node sits at the op-amp's own V\_os, so bp\_DC = V\_os,A3 / D and hp\_DC = V\_os,A2 / D, D = (P\_f · t\_f + R\_bf) / (P\_f + R\_bf) = 0.108 (t\_f = 0, lowest frequency) … 1 (t\_f = 1). Worst case bp\_DC ≤ 3.5 mV / 0.108 = **32 mV** (OPA1642 V\_os ≤ 3.5 mV, DS), reaching the stage output through R\_B as × 0.752 = 24.3 mV; the stage summer adds 2.75 × 0.5 mV + 300 nA × 10 kΩ = 4.4 mV (OPA1612, DS): **≤ 28.7 mV per stage**. Five stages 143 mV, the re-inverter 2 × 0.5 mV + 3.0 mV = 4.0 mV, the preamp's ≤ 5 / 12 mV (HW-FE-004) passed with gain +1: **≤ 152 mV (RCA, DAC) / 159 mV (jack) at the EQ output**; after the pad (÷ 4) ≤ 40 mV, with the output buffer's ≈ 4.3 mV (Assumption, §15.3) **≈ 44 mV at the Stage 4 input: inside HW-PA-005 (±50 mV) with ≈ 12 % margin**, about twice the graphic EQ's 27 mV (there C\_W blocks the band-pass input). Typical values (OPA1642 1 mV, OPA1612 0.1 mV / 60 nA, random signs): ≈ 7 mV per stage at t\_f = 0, ≈ 16 mV over the cascade. The leak resistor would not change this (with 100 MΩ the integrators' DC gain is still 1 400 … 18 000). The same DC appears across the gain-pot track (x\_DC ≠ y\_DC) and drives a small DC current through its wiper into R\_d: ≲ (w − bp) / (2 · R\_d) ≈ 0.15 V / 8.2 kΩ ≈ 18 µA worst case, a few µA typical (wiper noise when the pot turns: bench).
+
 ### 16.3 Frequency network and law
 
 Each gang of the PTD905 (P\_f = 20 kΩ linear) is a divider from hp (resp. bp) with R\_bf = 2.43 kΩ at its bottom; its wiper feeds the integrator through R\_i = 5.62 kΩ to the virtual ground. With R\_top = P\_f · (1 − t\_f) and Z\_bot = (P\_f · t\_f + R\_bf) ∥ R\_i: **R\_eq = R\_i · (R\_top + Z\_bot) / Z\_bot**.
@@ -1364,6 +1370,7 @@ P\_q = 50 kΩ, R\_d = 4.12 kΩ, R\_bq = 7.87 kΩ, R\_Lq = 13.3 kΩ (×0.5 of Rev
 
 - SIM curve Q 0.50 … 4.97; with the Q pot at ×0.9 / ×1.1 the top end is 4.42–5.41 (HW-PEQ-006: ends within ±10 %, marginal at the top).
 - **Wiper load:** the network presents R\_d + R\_d ∥ (P\_q · t\_q + Z\_q) ≈ 7.1–8.0 kΩ to the gain-pot wiper (bp is an op-amp output). Against the 10 kΩ pot (up to 2.5 kΩ source at mid-travel) this bends the gain law toward the ends of the travel: SIM (Mid, t\_q 0.5) −12.2 / −3.2 / −0.1 / +3.0 / +5.6 / +7.9 / +12.0 dB at 0 / 25 / 50 / 75 / 87.5 / 93.75 / 100 %. With the ×0.2 network (≈ 3 kΩ load) +1.8 dB at 75 %; with the Rev. 0.75 ×1 network +3.9 dB (ideal).
+- **Tolerances (Rev. 0.781).** With R\_d1 ≠ R\_d2, q = γ · (w · R\_d2 + bp · R\_d1) / (R\_d1 + R\_d2) and the band-pass peak becomes bp = −(R\_d2 / R\_d1) · w = −(1 + ε) · w. In §16.1: full boost 1 / (1 − k · (1 + ε)), full cut 1 − k · (1 + ε): the cut is still the inverse of the boost (mirror exact) and the centre stays silent (w = 0 there); only the range moves, +0.27 dB per 1 % of ε. 0.1 % parts (ε ≤ 0.2 %): ≤ 0.05 dB; 1 % parts would give up to 0.54 dB per band and the same between L and R (HW-PEQ-010: 1 dB). R4 ≠ R5 (ρ = R5 / R4): hp = (1 + ρ) · q − ρ · lp, so f₀ ∝ √ρ and the band-pass peak is unchanged; 0.1 % gives ≤ 0.1 % of f₀. R\_bq and R\_Lq only scale γ (the Q law) by ≲ 1 % with 1 % parts, small against the ±20 % track of the Q pot itself (Assumption, PTD90 class).
 - Noise: the network's thermal noise scales with √R, so ×0.5 lowers its voltage noise by 3 dB, and the OPA1642's negligible current noise makes the summer's + input insensitive to the source impedance.
 
 ### 16.5 Dynamic-range scaling and headroom
@@ -1381,3 +1388,10 @@ P\_q = 50 kΩ, R\_d = 4.12 kΩ, R\_bq = 7.87 kΩ, R\_Lq = 13.3 kΩ (×0.5 of Rev
 - Op-amps per channel: 5 stage summers + 1 re-inverter OPA1612, 5 SVF summers + 10 integrators OPA1642: 21; stereo **42** (HW-PEQ-005), 6 + 15 duals (one dual per function and band, L and R).
 - Flat noise with the Rev. 0.75 values 22.0 µV(A): integrator op-amps 33 % of the noise power, SVF resistors 26 %, Q network 25 %, summing resistors 7 %, A0 4 %, A1 3 %, re-inverter ≈ 2 % (`run_eq_noise.py`). OPA1642 integrators: 18.2 µV(A) (`run_eq_noise2.py`); plus the Q network ×0.5: **15.27 µV(A)** flat (unweighted 17.3 µV, 149 nV/√Hz at 1 kHz) ≤ 16.8 µV(A) (§6). One band +12 dB: 16.47 µV(A) at Q min, **18.30 µV(A) at Q max**; all five +12 dB 50.4 µV(A) (outside HW-GAIN-001); all five −12 dB 5.8 µV(A).
 - Other SIM figures (final values): gain at full travel +11.93 … +12.15 / −12.13 … −12.39 dB; detent ≤ 0.14 dB (≤ 0.37 dB with the detent 2.5 % off centre); stacking ≤ 0.51 dB against the dB sum (five bands); Z\_in ≥ 1.66 kΩ; THD (Mid +12 dB, 1 kHz) 1.0 × 10⁻⁷ % at 11.26 V out (no distortion modelled in the OPA1642, bench); transients decay with behavioural op-amps. Full table: Hardware Specifications §4.5.
+
+### 16.8 Supply branch filter (Specifications §2.4, Rev. 0.781)
+
+The same parts as the graphic EQ (§15.5): per rail a ferrite bead (≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω) and 47 µF 35 V low-ESR electrolytic.
+
+- **Load:** 6 × OPA1612 dual (2 × 3.6 mA typ, 4.5 mA max, DS) + 15 × OPA1642 dual (2 × 1.8 mA typ, 2.3 mA max, DS) = **97 mA typ / 123 mA max** quiescent per rail. Drop ≤ 123 mA × 0.1 Ω = 12 mV.
+- **Resonance:** downstream ≈ 21 × 2 × 10 µF ≈ 420 µF + 47 µF ≈ 467 µF; with ≈ 1 µH (Assumption, as §15.5): f\_r ≈ 1 / (2π · √(1 µH · 467 µF)) ≈ **7.4 kHz**, Z₀ ≈ 0.046 Ω, peak impedance ≈ Z₀² / R\_DC ≈ 0.02–0.05 Ω: lower than the graphic EQ's, and harmless for the same reason (supply rejection ≥ 114 dB, DS).

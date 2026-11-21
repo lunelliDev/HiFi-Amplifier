@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.78
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.781
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -8,7 +8,7 @@ Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.78 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.781 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,13 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.781** (parametric EQ, open points of the front-end connection table closed, user decisions Nov 21, 2026):
+
+- §2.4: the parametric EQ gets the same branch filter as the graphic EQ (bead + 47 µF 35 V electrolytic per rail; Calculations §16.8).
+- §4.5: ratings and tolerances: integrator capacitors polypropylene 63 V (≥ 20 nF) / C0G 50 V, ±2 %; C\_F 10 pF and C\_FO 22 pF C0G 50 V ±5 %; R\_d (pair), R4, R5 0.1 % thin film; R\_bq, R\_Lq 1 %; re-inverter R\_IO = R\_FO 0.1 % (as R\_IN / R\_F); **integrator leak resistor not fitted** (the filter's own loop sets the integrators' DC; Calculations §16.2); worst-case output DC recorded (≈ 44 mV at the Stage 4 input, inside HW-PA-005).
+- §11: graphic-EQ branch-filter row extended to both EQs; new parametric-EQ network row.
+- The PTD903 / PTD905 pin numbers stay open until their datasheet is added (connection table). The Hardware Requirements stay at Rev. 0.78.
 
 **Changes in Rev. 0.78** (front-end Stage 3, parametric EQ, second part, CR-36: the simulation round, parametric-EQ decision 10, decided Nov 20, 2026, written Nov 21, 2026):
 
@@ -255,7 +262,7 @@ Zone S feeds Zone A with the RCA (L/R) and DAC output (L/R) pairs as traces on t
 ### 2.4 Power distribution
 
 - Zone A receives pre-regulated ±20 V from the SMPS auxiliary converter and makes ±17 V locally with low-noise LDOs (3 V of LDO headroom; ±17 V is the highest practical rail under the ±18 V op-amp rating, HW-PSU-013), so no SMPS ripple crosses the board on the final analog rails.
-- Every op-amp package gets 100 nF plus 10 µF per rail; each EQ block gets a ferrite-plus-capacitor branch filter. Graphic EQ (Rev. 0.742): per rail a ferrite bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω (14 mV drop at its 136 mA maximum quiescent load), followed by a 47 µF 35 V low-ESR aluminium electrolytic; with the ≈ 200 µF of package ceramics after it the branch resonates near 10 kHz with a low Q and ≤ 0.1 Ω of peak impedance, harmless with the op-amps' supply rejection (≥ 114 dB, DS) (Calculations §15.5).
+- Every op-amp package gets 100 nF plus 10 µF per rail; each EQ block gets a ferrite-plus-capacitor branch filter. Parametric EQ (Rev. 0.781): the same parts as the graphic EQ below (load 97 mA typ / 123 mA max quiescent; Calculations §16.8). Graphic EQ (Rev. 0.742): per rail a ferrite bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω (14 mV drop at its 136 mA maximum quiescent load), followed by a 47 µF 35 V low-ESR aluminium electrolytic; with the ≈ 200 µF of package ceramics after it the branch resonates near 10 kHz with a low Q and ≤ 0.1 Ω of peak impedance, harmless with the op-amps' supply rejection (≥ 114 dB, DS) (Calculations §15.5).
 - Zone D and Zone S each receive +6.5 V and make 3.3 V locally (a separate LDO for the DAC analog supply; the Bluetooth part's supply, 3.8 V for the IS2083BM BAT\_IN, is set with that part); relay coils run from the +6.5 V branch, never from an analog rail.
 - Zone P receives ±V\_PA and the +12 V protection line on the power-supply connectors, and ±17 V from Zone A's LDOs over the main PCB (for the Stage 4 DC servo). Sources, returns and on/off states of every network: Power Tree; currents: Power Budget.
 
@@ -440,20 +447,21 @@ Earlier figures (slider 22 kΩ, ideal capacitor values, `out/stages/geq_cas3`, p
 
 | Part (per band and channel) | Value |
 | --- | --- |
-| Summing R\_IN = R\_F / R\_B | 10 kΩ / 13.3 kΩ 0.1 % (k = 0.752); C\_F 10 pF C0G across R\_F (Rev. 0.78) |
+| Summing R\_IN = R\_F / R\_B | 10 kΩ / 13.3 kΩ 0.1 % (k = 0.752); C\_F 10 pF C0G 50 V ±5 % across R\_F (Rev. 0.78; rating Rev. 0.781) |
 | Gain pot | PTD903 10 kΩ linear, centre detent, between stage input and output |
-| Q network (Rev. 0.78) | R\_d 2 × 4.12 kΩ; Q pot PTD903 50 kΩ (divider to the SVF summer's + input); R\_bq 7.87 kΩ (bottom); R\_Lq 13.3 kΩ (wiper load) |
-| SVF summer | R5 = R4 = 10 kΩ (high-pass / low-pass feedback) |
+| Q network (Rev. 0.78) | R\_d 2 × 4.12 kΩ 0.1 % (the pair sets the ×1 band-pass peak; Rev. 0.781); Q pot PTD903 50 kΩ (divider to the SVF summer's + input); R\_bq 7.87 kΩ 1 % (bottom); R\_Lq 13.3 kΩ 1 % (wiper load; both shape the Q law only, Rev. 0.781) |
+| SVF summer | R5 = R4 = 10 kΩ 0.1 % (high-pass / low-pass feedback; their ratio sets f₀, Rev. 0.781) |
 | Frequency network | PTD905 20 kΩ as a divider before each integrator; R\_bf 2.43 kΩ (bottom); R\_i 5.62 kΩ (integrator input, law shaping) |
-| Integrator capacitors C2 / C1 (C1 ≈ C2 / 23, dynamic-range scaling) | Bass 620 nF / 27 nF; Lows 200 nF / 9.1 nF; Mid 62 nF / 2.7 nF; High 20 nF / 910 pF; Higher 6.2 nF / 270 pF (E24 ±2 %, film ≥ 20 nF, C0G below, HW-EQ-015; 620 nF and 62 nF film sourcing to check) |
+| Integrator capacitors C2 / C1 (C1 ≈ C2 / 23, dynamic-range scaling) | Bass 620 nF / 27 nF; Lows 200 nF / 9.1 nF; Mid 62 nF / 2.7 nF; High 20 nF / 910 pF; Higher 6.2 nF / 270 pF (E24 ±2 %, HW-EQ-015: polypropylene film 63 V ≥ 20 nF, C0G 50 V below, Rev. 0.781; 620 nF and 62 nF film sourcing to check); no leak resistor (Rev. 0.781) |
 | Op-amps (Rev. 0.78) | Stage summer A0 OPA1612; SVF summer A1 and integrators A2, A3 OPA1642 |
-| Re-inverter (per channel) | 10 kΩ / 10 kΩ, 22 pF C0G across the feedback resistor, R\_iso 47 Ω at the output; OPA1612 (Rev. 0.78) |
+| Re-inverter (per channel) | 10 kΩ / 10 kΩ 0.1 %, 22 pF C0G 50 V ±5 % across the feedback resistor, R\_iso 47 Ω 1 % at the output; OPA1612 (Rev. 0.78; ratings Rev. 0.781) |
 
   Ideal results with the Rev. 0.75 values (op-amp gain 1e8, `simulations/frontend/design/peq_values_check.py`; superseded by the simulated table below): every band ±12.11 dB; ranges 17–219, 52–664, 171–2193, 518–6639 Hz and 1.71–21.9 kHz; curve Q 0.50–5.17; Q law 0.50 / 1.02 / 1.62 / 2.53 / 5.00 at 0 / 25 / 50 / 75 / 100 % of the Q pot; frequency law at 50 % on the geometric middle; mirror exact; low-pass / high-pass nodes ≤ 0.99 × the stage input. **Caveats:** the ±10 % Q-pot tolerance moves the top Q to 4.51–5.55 (HW-PEQ-006's ±10 % marginal); the gain law is compressed near the centre (+3.9 dB at 75 % travel) by the Q network loading the wiper. Both caveats were reworked in decision 10 (below).
 - **Op-amps (decision 9, revised in decision 10, Rev. 0.78; HW-PEQ-005 ≤ 42):** **OPA1612** for the five stage summers and the re-inverter of each channel (12 sections, 6 duals); **OPA1642** for the SVF summers and both integrators of every SVF (30 sections, 15 duals). L and R of a band share each dual. Total 4 sections per band × 5 × 2 + 2 = 42. Rev. 0.75 had the integrators on OPA1612: their current noise (1.7 pA/√Hz) into the frequency network made them a third of the noise power.
 - **Noise (decision 10, Rev. 0.78):** the budget is kept (16.8 µV(A) at the EQ output, §4.8; REQ-12 / HW-SYS-002 unchanged): the design was changed rather than the target. With the Rev. 0.75 values the flat noise was 22.0 µV(A); the breakdown (`run_eq_noise.py`) gave integrator op-amps 33 % of the power, SVF resistors 26 %, Q network 25 %, summing resistors 7 %, the rest the op-amps A0, A1 and the re-inverter. OPA1642 integrators alone gave 18.2 µV(A); with the Q network ×0.5, **15.3 µV(A) flat** (SIM). A Q network ×0.2 gave 12.7 µV(A) but compressed the gain law (+1.8 dB at 75 % travel) and was not taken.
 - **Gain law (no requirement; recorded, Rev. 0.78):** Mid band, Q pot centred: −12.2 / −3.2 / −0.1 / +3.0 / +5.6 / +7.9 / +12.0 dB at 0 / 25 / 50 / 75 / 87.5 / 93.75 / 100 % of the travel: the Q network loading the wiper bunches the boost toward the end of the travel. Simulated and not taken: a wiper buffer (OPA1642 follower per band: even law, +5.3 dB at 75 %, but 17.4 µV(A) of noise and 0.62 dB at a 2.5 % detent offset; with OPA1612, 38° of phase margin) and log / reverse-log gain tracks (centre 4–8 dB off the detent, mirror 8–9 dB: unusable; taper modelled as 15 % at 50 % rotation, Assumption).
-- **Integrator leak (open):** the simulations put 100 MΩ across each integrator capacitor (1 GΩ did not converge with the TI models; ≈ 0.85 % effect on Q). It defines each integrator's DC operating point; whether to fit it on the board is still to decide.
+- **Integrator leak (decided Rev. 0.781: not fitted, no footprint):** the simulations put 100 MΩ across each integrator capacitor only so ngspice could solve the operating point (1 GΩ did not converge with the TI models; ≈ 0.85 % effect on Q). On the board the filter's own loop sets the integrators' DC (Calculations §16.2), and a 100 MΩ part would be sensitive to board leakage and humidity. The bench checks start-up and the DC at the integrator outputs.
+- **Output DC (Rev. 0.781, Calculations §16.2):** worst case from datasheet maxima ≤ 152 / 159 mV at the EQ output (RCA, DAC / jack), dominated by the integrator offsets reaching the stage outputs through R\_B at the lowest frequency setting; ≈ 44 mV at the Stage 4 input, inside HW-PA-005 (±50 mV) with ≈ 12 % margin (graphic EQ: 27 mV). Typical ≈ 16 mV. The same DC drives ≲ 18 µA (worst case) through each gain-pot wiper: wiper noise on rotation to check on the bench.
 - **Simulated, final values (SIM, Rev. 0.78; `simulations/frontend/run_peq_c.py`, `out/stages/peq_final2`, loop margins `run_peq_loop.py`, `out/stages/peq_loop_final2`; SVF op-amps as a behavioural OPA1642 because the TI OPA164x model does not converge in the cascade, the others the TI OPA1612 model; integrator leak 100 MΩ; design evidence, not a measurement):**
 
 | Quantity | Result | Requirement |
@@ -1222,10 +1230,11 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | EQ sliders (MOD Rev. 0.725; part Rev. 0.742) | **Bourns PTA6044-2210DPB203** × 10: 20 kΩ linear, **dual-gang** (L / R audio), centre detent, 60 mm, PC pins, 10 mm metal lever | Gang tracking 3 dB (DS); no 3-gang part: position read by the DC pilot (§4.4); −10 … +50 °C | Checked (`docs/datasheets/` pta); sourcing to confirm (RISK-05) | PTA4544-2210DPB203 (45 mm); TT PS60M, L taper (the B taper is 3B) |
 | Graphic-EQ DC pilot (NEW, Rev. 0.725, PROP; C\_W Rev. 0.74) | 2 × 60.4 kΩ 0.1 % per channel from the +3.0 V reference; C\_W 10 µF polyester film 63 V × 20 (Rev. 0.742); per sensed band 2 × 1 MΩ 1 % + 1 µF X7R | Slider position without a sense gang (HW-EQ-014) | Simulated (§4.4) | 3-gang slider by special order; rotary PTD903 |
 | Graphic-EQ networks (NEW, Rev. 0.74) | Per band and channel: C1 = C2 from E24, polypropylene film ≥ 20 nF / C0G below, ±2 %, polypropylene 63 V / C0G 50 V (Rev. 0.742); R1 = R2, R3 E96 0.1 % thin film (Calculations §15.2); R\_IN = R\_F 10 kΩ, R\_B 13.3 kΩ, 0.1 % thin film (Rev. 0.741); 10 pF C0G 50 V ±5 %; last stage R\_iso 47 Ω | HW-EQ-011, 015, 017, 018; pilot cancellation (§4.4) | — | — |
-| Graphic-EQ branch filter (NEW, Rev. 0.742) | Per rail: ferrite bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω (0805 / 1206); 47 µF 35 V low-ESR aluminium electrolytic | Spec §2.4 branch filter; low-Q resonance (Calculations §15.5) | Part to select | — |
+| EQ branch filters (NEW, Rev. 0.742; parametric EQ Rev. 0.781) | Per rail and EQ (graphic, parametric): ferrite bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω (0805 / 1206); 47 µF 35 V low-ESR aluminium electrolytic | Spec §2.4 branch filter; low-Q resonance (Calculations §15.5) | Part to select | — |
 | Input RF-filter parts (Rev. 0.742) | 1 kΩ 1 % thin film 0603 × 4; 220 pF C0G 50 V ±5 % 0603 × 4 | f\_c 723 kHz ± 6 % (§3.1) | — | — |
 | Z-buffer bias resistor (NEW, Rev. 0.742) | 10 MΩ 1 % 0603 × 2, Z-buffer input to signal ground | Holds the input during K-SRC transfers (§3.1) | — | — |
 | Parametric controls (MOD Rev. 0.75) | Bourns **PTD905** 5-gang 9 mm, 20 kΩ linear × 5 (frequency; factory order); **PTD903** 3-gang, 50 kΩ linear × 5 (Q; Rev. 0.78, was 100 kΩ); **PTD903** 3-gang, 10 kΩ linear, centre detent × 5 (gain) | Tracking (HW-PEQ-010), gang count, detent accuracy (HW-PEQ-008) | To verify: minimum order, tracking, detent (DEC-14, RISK-05) | §4.5 fallbacks |
+| Parametric-EQ networks (NEW, Rev. 0.781) | Per band and channel: R\_IN = R\_F 10 kΩ, R\_B 13.3 kΩ, R\_d 2 × 4.12 kΩ, R4 = R5 10 kΩ, R\_bf 2 × 2.43 kΩ, R\_i 2 × 5.62 kΩ, 0.1 % thin film; R\_bq 7.87 kΩ, R\_Lq 13.3 kΩ 1 %; C1, C2 E24 ±2 %, polypropylene 63 V / C0G 50 V; C\_F 10 pF C0G 50 V ±5 %. Per channel: re-inverter 2 × 10 kΩ 0.1 %, 22 pF C0G 50 V ±5 %, R\_iso 47 Ω 1 % | HW-PEQ-001, 002, 006 … 010, HW-EQ-015 (§4.5) | — | — |
 | EQ capacitors | Polypropylene film (WIMA FKP/MKP class) or C0G ±2 % | Low dielectric absorption | To verify | — |
 | Output MOSFETs | IRFP240 / IRFP9240 (Vishay), CONF from Rev. 2.0 | R\_thJC ≤ 0.83 °C/W, T\_J ≤ 150 °C, 150 W at T\_C = 25 °C | Checked (`docs/datasheets/`) | — |
 | Bias sensing transistor | BD139 (onsemi), CONF from Rev. 2.0, clamped to the body of its channel's IRFP240 (MOD, CR-24) | V\_BE ≈ 0.65 V at 10 mA, ≈ −2.0 mV/°C (datasheet Fig. 4) | Checked (`docs/datasheets/`) | — |
