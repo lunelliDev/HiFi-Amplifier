@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.742
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.75
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,9 +6,9 @@ Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.75*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.742 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.75 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.742 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,12 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.75** (front-end Stage 3, parametric EQ, first part, CR-36; decisions of Nov 18, 2026, written Nov 21, 2026):
+
+- §4.5 rewritten for the 5-band parametric EQ (HW-PEQ-001 … 010): state-variable filter per band and channel, cascade of five single-band stages plus a re-inverter per channel, Bourns PTD905 frequency controls and PTD903 Q and gain controls (linear tracks with shaping resistors), dynamic-range scaling inside each filter, part values from an ideal nodal check, op-amp mix OPA1612 / OPA1642 (42 sections). Values are to be confirmed by the parametric-EQ simulation round (next revision). The 3-band proposal is superseded.
+- §4.8: parametric-EQ op-amp count. §7.3: parametric-EQ rows. §5.3, §10.2: sense-count notes (25 controls; the multiplexers follow the control stage). §10.5: control counts (graphic sliders dual-gang since Rev. 0.725, parametric 15 controls). §11: parametric-controls row. §12: parametric-EQ row.
+- The Hardware Design Calculations stay at Rev. 0.742 (no parametric-EQ section yet).
 
 **Changes in Rev. 0.742** (open points of the front-end connection table closed, user decisions Nov 21, 2026):
 
@@ -414,15 +420,34 @@ Earlier figures (slider 22 kΩ, ideal capacitor values, `out/stages/geq_cas3`, p
 
 **Superseded proposal (up to Rev. 0.5.565):** series-resonant gyrator cells (L = R1·R2·C1) on the slider wipers of one non-inverting boost/cut amplifier, proportional Q ≈ 1.8 at full travel, 22 op-amp sections for both channels (value table in git history, derivation in Calculations §11). Front-end round 1 found no value of the boost/cut resistor that met range, noise and headroom together, band centres drifting up to 25 % at the ends, and two adjacent boosted bands reaching up to +20 dB.
 
-### 4.5 Mode 3 — 3-band parametric EQ
+### 4.5 Mode 3 — 5-band parametric EQ (Rev. 0.75, CR-36; designed on paper, simulation pending)
 
-- Bands (HW-PEQ-001): Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz.
-- Per band (HW-PEQ-002): gain ±12 dB, f0 over its range, Q 0.5–5.
-- Topology (HW-PEQ-003): one state-variable filter (summer + two integrators) per band per channel; band-pass output to a boost/cut pot around an inverting summing stage per channel.
-- Adjustment (HW-PEQ-004): f0 by a tracking resistor pair in the integrators, Q by the damping resistor, gain by the boost/cut pot.
-- 3 bands, 9 physical controls (frequency, Q, gain per band). Gangs: frequency 4 audio + 1 sense; Q and gain 2 + 1 each — 24 audio gangs and 9 sense gangs in total.
-- Op-amps (HW-PEQ-005): 3 per SVF × 3 bands × 2 channels + 2 summing = 20 sections (10 dual packages).
-- If the 5-gang control cannot be sourced (DEC-14, RISK-05): (a) tune both channels from one control voltage through matched VCA/OTA cells (one gang, but distortion must meet the system target); (b) stepped frequency switches with matched resistor ladders (exact L/R matching; a resistor-coded sense pole for the MCU).
+- **Bands (HW-PEQ-001):** Bass 20–200 Hz, Lows 60–600 Hz, Mid 200 Hz–2 kHz, High 600 Hz–6 kHz, Higher 2–20 kHz; each frequency control reaches both ends of its range.
+- **Per band:** gain ±12 dB ± 1 dB with a 0 dB centre detent (HW-PEQ-002); Q 0.5–5 on the ±12 dB curve (HW-PEQ-006); boost/cut mirror (HW-PEQ-007); silent at the detent (HW-PEQ-008); bands add in dB (HW-PEQ-009); L/R tracking per control (HW-PEQ-010); non-inverting overall (HW-EQ-105).
+- **Band filter (decision 2): state-variable filter (SVF)** per band and channel: a summer and two integrators (3 op-amps). f₀ = 1 / (2π · R\_f · C) is set by a tracking resistor pair (the two integrator input resistors); Q by one damping network without moving f₀; the band-pass peak gain is fixed at ×1 for any Q (the input weight is matched to the damping path). It replaces HW-PEQ-003, which is no longer a requirement.
+- **How the bands combine (decision 3): a cascade** of five single-band reciprocal stages in series (Bass → Lows → Mid → High → Higher), the same stage form as the graphic EQ (§4.4): each stage is an inverting summing amplifier (R\_IN = R\_F = 10 kΩ, R\_B = 13.3 kΩ, k = R\_F / R\_B ≈ 0.75 for ±12 dB); the gain pot sits between the stage's input and output, its wiper drives the SVF, and the SVF band-pass returns to the summing node through R\_B. In the ideal circuit this gives an exact dB sum (HW-PEQ-009), an exact mirror (HW-PEQ-007) and an exact silent centre (HW-PEQ-008), and each stage's loop gain stays ≤ 0.75 at any setting. The curve Q at ±12 dB is twice the filter Q, so the SVFs run at Q 0.25–2.5. Five inverting stages invert the signal, so **one re-inverting stage per channel** (10 kΩ / 10 kΩ) restores the polarity (HW-EQ-105).
+- **Frequency control (decisions 4, 4b):** **Bourns PTD905** 5-gang 9 mm carbon pot per band, linear, 20 kΩ: 4 audio gangs (the two integrator resistors of each channel) + 1 sense gang. Each gang is a divider before its integrator with a bottom resistor R\_bf = 2.43 kΩ, and the integrator input resistor R\_i = 5.62 kΩ loads the wiper so that the law is near-even in octaves over the rotation (≈ 45–55 % of the rotation per half of the 3.3 octaves; the 50 % position lands at the geometric middle of the range). Linear tracks are chosen for the best gang tracking. Factory-order part (distributors stock the 4-gang PTD904). **Open (DEC-14, RISK-05):** minimum order quantity and the gangs' typical tracking — the datasheet guarantees only ±3 dB from −40 to 0 dB, not the ±5 % f₀ of HW-PEQ-010; if short, relax HW-PEQ-010 for f₀ or add a trim.
+- **Q control (decision 5):** **Bourns PTD903** 3-section, linear, 100 kΩ (2 audio + 1 sense), as a divider from the damping node to the SVF summer's + input: R\_d = 8.25 kΩ from the gain-pot wiper and from the band-pass output to a common node, Q-pot bottom R\_bq = 15.8 kΩ, wiper load R\_Lq = 26.7 kΩ, giving even Q steps on a log scale (filter Q 0.25–2.5 → curve Q 0.5–5). Same tracking check as the frequency pot (HW-PEQ-010: Q ±10 %).
+- **Gain control (decision 6):** **Bourns PTD903** 3-section with centre detent, linear, 10 kΩ (2 audio gangs, each between its channel's stage input and output, wiper to the Q network; + 1 sense gang). Ideal single stage: +5.4 dB at 75 % of the travel, +12 dB at 100 %, mirrored for cut. Near the centre the gain moves ≈ 0.2 dB per 1 % of travel, so a detent within ≈ ±2.5 % of the electrical centre is needed for HW-PEQ-008 (±0.5 dB); the supplier is asked for the detent accuracy together with the minimum order and tracking.
+- **Headroom (decision 7):** **dynamic-range scaling inside each SVF**: fixed integrator / summer scaling for the minimum filter Q (0.25), so no low-pass, band-pass or high-pass node exceeds the stage's own signal level and the band-pass peak stays ×1 (without scaling the low-pass and high-pass nodes run at ×1 / Q, ×4 at Q 0.25; front-end round 1 found up to 21 dB over). Together with the **running-total rule** of HW-GAIN-001 (no pad, no make-up gain): stage outputs 2.83 V peak + 12 dB = 11.3 V peak against ≈ 15.5 V OPA1612 swing on ±17 V, 2.7 dB of margin. The scaling costs some noise at high Q.
+- **Part values (decision 8; ideal nodal check, op-amp gain 1e8, `simulations/frontend/design/peq_values_check.py`):**
+
+| Part (per band and channel) | Value |
+| --- | --- |
+| Summing R\_IN = R\_F / R\_B | 10 kΩ / 13.3 kΩ (k = 0.75) |
+| Gain pot | PTD903 10 kΩ linear, centre detent, between stage input and output |
+| Q network | R\_d 2 × 8.25 kΩ; Q pot PTD903 100 kΩ (divider to the SVF summer's + input); R\_bq 15.8 kΩ (bottom); R\_Lq 26.7 kΩ (wiper load) |
+| SVF summer | R5 = R4 = 10 kΩ (high-pass / low-pass feedback) |
+| Frequency network | PTD905 20 kΩ as a divider before each integrator; R\_bf 2.43 kΩ (bottom); R\_i 5.62 kΩ (integrator input, law shaping) |
+| Integrator capacitors C2 / C1 (C1 ≈ C2 / 23, dynamic-range scaling) | Bass 620 nF / 27 nF; Lows 200 nF / 9.1 nF; Mid 62 nF / 2.7 nF; High 20 nF / 910 pF; Higher 6.2 nF / 270 pF (E24 ±2 %, film ≥ 20 nF, C0G below, HW-EQ-015; 620 nF and 62 nF film sourcing to check) |
+| Re-inverter (per channel) | 10 kΩ / 10 kΩ |
+
+  Ideal results: every band ±12.11 dB; ranges 17–219, 52–664, 171–2193, 518–6639 Hz and 1.71–21.9 kHz; curve Q 0.50–5.17; Q law 0.50 / 1.02 / 1.62 / 2.53 / 5.00 at 0 / 25 / 50 / 75 / 100 % of the Q pot; frequency law at 50 % on the geometric middle; mirror exact; low-pass / high-pass nodes ≤ 0.99 × the stage input. **Caveats:** the ±10 % Q-pot tolerance moves the top Q to 4.51–5.55 (HW-PEQ-006's ±10 % marginal); the gain law is compressed near the centre (+3.9 dB at 75 % travel) by the Q network loading the wiper. To be confirmed by the parametric-EQ simulation round (next revision).
+- **Op-amps (decision 9; HW-PEQ-005 ≤ 42):** **OPA1612** for the stage summers, both integrators of each SVF and the re-inverters (32 sections, 16 duals); **OPA1642** for the 10 SVF summers, whose + input is driven by the Q network (L and R of a band share one dual; 5 duals). The OPA1612's current noise (1.7 pA/√Hz) into the 10–25 kΩ Q-network source would add ≈ 17–42 nV/√Hz there; elsewhere the impedances are low and voltage noise dominates. Rough estimate ≈ 4–5 µV(A) broadband through five stages plus the band-limited SVF noise, against the 16.8 µV(A) budget (§4.8): to be confirmed by simulation. Total 4 sections per band × 5 × 2 + 2 = 42.
+- **Controls:** 15 (frequency, Q and gain per band); gangs: 5 × (4 + 1) + 10 × (2 + 1) = 40 audio and 15 sense gangs (HW-PEQ-004).
+- **Fallbacks if the 5-gang control cannot be sourced (DEC-14, RISK-05):** (a) tune both channels from one control voltage through matched VCA / OTA cells (one gang, but distortion must meet the system target); (b) stepped frequency switches with matched resistor ladders (exact L/R matching; a resistor-coded sense pole for the MCU).
+
+**Superseded proposal (up to Rev. 0.742):** 3 bands (Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz), one SVF per band and channel with its band-pass output on a boost/cut pot around one inverting summing stage per channel, 9 controls (24 audio + 9 sense gangs), 20 op-amp sections. Front-end round 1 (`docs/simulation-reports/frontend-round1.md`) evaluated it; its conclusions remain as history.
 
 ### 4.6 Mode 4 — Automatic digital EQ (FUT, documentation only)
 
@@ -469,7 +494,7 @@ The whole-system limits are split between the parts of the chain so each stage c
 | Front end + EQ + pad (Stage 1 to the volume pot) | ≤ 84 µV(A) | ≤ 17 µV(A) at the EQ output | HW-SYS-001/002 |
 | **Total** (RMS sum) | **≤ 89 µV(A)**, SNR ≥ 100 dB(A) | — | HW-SYS-001/002 |
 
-The EQ's 17 µV(A) is the tightest figure in the budget (RISK-11): it covers Stage 1, Stage 2, the active EQ (graphic EQ: 40 op-amp sections, 12.4 µV(A) flat simulated, Rev. 0.725, §4.4) and the pad's thermal noise. It favours low resistor values in the EQ networks and the OPA1612 wherever the source impedance is low (§7.3).
+The EQ's 17 µV(A) is the tightest figure in the budget (RISK-11): it covers Stage 1, Stage 2, the active EQ (graphic EQ: 40 op-amp sections, 12.4 µV(A) flat simulated, Rev. 0.725, §4.4; parametric EQ: ≤ 42 sections, rough estimate ≈ 4–5 µV(A) broadband plus band-limited filter noise, simulation pending, Rev. 0.75, §4.5) and the pad's thermal noise. It favours low resistor values in the EQ networks and the OPA1612 wherever the source impedance is low (§7.3).
 
 **Distortion (worst-case sum, power stage + front end).**
 
@@ -539,7 +564,7 @@ A 320 × 240 SPI colour TFT shows a Bode-style magnitude plot (dB versus log fre
 ### 5.3 How settings are obtained
 
 - Each control's sense gang is a divider across a 3.0 V reference that is also the MCU ADC reference, so readings are ratiometric (HW-DISP-020).
-- 19 sense outputs (10 graphic + 9 parametric) reach the ADC through three 8:1 analog multiplexers with an RC filter of ≤ 100 Hz each (HW-DISP-021).
+- 19 sense outputs (10 graphic + 9 parametric) reach the ADC through three 8:1 analog multiplexers with an RC filter of ≤ 100 Hz each (HW-DISP-021). Rev. 0.75 (CR-36): the parametric EQ has 15 controls, so 25 sense inputs; the multiplexer count follows the control stage (Rev. 0.8).
 - Per-control calibration tables in MCU flash convert ADC codes to band gain (dB), f0 (Hz) and Q, capturing pot taper and network behaviour; generated from SPICE of the final networks and confirmed on the bench (HW-DISP-022).
 
 ### 5.4 Calculated-response model and its limits
@@ -628,8 +653,8 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | Stage 1 Z-buffer | Up to 100 kΩ | OPA1642 (confirmed Rev. 0.5.560), one dual for both channels (Rev. 0.742) | JFET: bias current × 100 kΩ negligible (≤ 20 pA × 101 kΩ ≈ 2 µV); a follower clips at +13.5 V (input common mode ≤ V+ − 3.5 V), 13.6 dB above the 2.83 V peak it carries (Calculations §5.1) |
 | Stage 2 preamp | Low (Z-buffer output) | OPA1612 (confirmed Rev. 0.5.565) | Lowest voltage noise; drives the selected EQ input (≥ 600 Ω, HW-EQ-104) or the pad through R\_iso 47 Ω, with feedback taken after it (§4.9) |
 | GEQ band-pass filters (20, MFB, Rev. 0.7; op-amp Rev. 0.725) | Slider wiper through the 21–23 kΩ MFB input; 42–46 kΩ in the feedback | OPA1642 (Rev. 0.725) | JFET: the OPA1612's current noise into the 44 kΩ network was 62 % of the graphic EQ's noise power; with OPA1642 12.4 µV(A) flat (SIM, §4.4) |
-| GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain; graphic EQ: one per cascade stage, 10 pF across the 10 kΩ feedback resistor (Rev. 0.725, §4.4) |
-| PEQ SVFs (18) | 1–100 kΩ | OPA1642 | Low bias current across the tuning range |
+| GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain; graphic EQ: one per cascade stage, 10 pF across the 10 kΩ feedback resistor (Rev. 0.725, §4.4); parametric EQ: the five stage summers, both SVF integrators and the re-inverter of each channel (32 sections, Rev. 0.75, §4.5) |
+| PEQ SVF summers (10; Rev. 0.75) | Q network, 10–25 kΩ at the + input | OPA1642 | JFET: the OPA1612's current noise into the Q network would add ≈ 17–42 nV/√Hz (§4.5) |
 | Output buffer | ≤ 12.5 kΩ (volume pot) | OPA1612 | Drives Stage 4's 1 kΩ input and cable via 47 Ω (2.7 mA peak at full level; the OPA1612 is characterised down to 600 Ω) |
 | DC servo (Stage 4, §8) | 2.2 MΩ | OPA2141 (MOD, CR-24; was OPA134 / TL071) | Outside the forward path; the output offset equals the op-amp's own Vos: ≤ 3.5 mV at the OPA141's datasheet maximum (REQ-08); one dual for both channels |
 
@@ -1045,7 +1070,7 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 | --- | --- | --- |
 | Source selector (RCA, Jack, BT, Optical) | Essential | 4 GPIO, one-hot, pull-ups |
 | EQ mode selector | Essential | 4 GPIO, one-hot, pull-ups |
-| 19 EQ sense gangs | Essential for the display | Ratiometric dividers → RC → 3 × 8:1 mux → ADC |
+| 19 EQ sense gangs (25 with the 5-band parametric EQ, Rev. 0.75; multiplexers with the control stage) | Essential for the display | Ratiometric dividers → RC → 3 × 8:1 mux → ADC |
 | ±17 V, 3.3 V rails | Essential | Dividers → ADC |
 | ±V\_PA | Optional (DEC-20) | High-ratio dividers or power-good comparator |
 | Speaker protection: SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R (CR-25) | Display only (read-only; protection is hardware) | 3 GPIO, open-drain from Zone P, high = disconnected / fault; 10 kΩ pull-ups to 3.3 V, 4.7 kΩ + 10 nF at the pin (§8.2) |
@@ -1098,8 +1123,8 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | Bluetooth antenna | 1 | Deferred RF section (DEC-11), behind non-metallic window |
 | Source selector, 4-position | 1 | MCU GPIO |
 | EQ mode selector, 4-position | 1 | MCU GPIO |
-| Graphic EQ sliders, 3-gang | 10 | Zone A + sense |
-| Parametric controls (5-gang f, 3-gang Q and gain) | 9 | Zone A + sense |
+| Graphic EQ sliders, dual-gang (Rev. 0.725; position by the DC pilot) | 10 | Zone A + sense |
+| Parametric controls (5-gang f, 3-gang Q and gain; Rev. 0.75) | 15 | Zone A + sense |
 | Volume pot, dual log | 1 | Zone A |
 | TFT display | 1 | 3.3 V |
 | LEDs | 4 | 3.3 V |
@@ -1173,7 +1198,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Graphic-EQ branch filter (NEW, Rev. 0.742) | Per rail: ferrite bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω (0805 / 1206); 47 µF 35 V low-ESR aluminium electrolytic | Spec §2.4 branch filter; low-Q resonance (Calculations §15.5) | Part to select | — |
 | Input RF-filter parts (Rev. 0.742) | 1 kΩ 1 % thin film 0603 × 4; 220 pF C0G 50 V ±5 % 0603 × 4 | f\_c 723 kHz ± 6 % (§3.1) | — | — |
 | Z-buffer bias resistor (NEW, Rev. 0.742) | 10 MΩ 1 % 0603 × 2, Z-buffer input to signal ground | Holds the input during K-SRC transfers (§3.1) | — | — |
-| Parametric controls | 5-gang (f), 3-gang (Q, gain) rotary pots | Tracking, gang count | To verify; sourcing risk (RISK-05) | §4.5 alternatives |
+| Parametric controls (MOD Rev. 0.75) | Bourns **PTD905** 5-gang 9 mm, 20 kΩ linear × 5 (frequency; factory order); **PTD903** 3-gang, 100 kΩ linear × 5 (Q); **PTD903** 3-gang, 10 kΩ linear, centre detent × 5 (gain) | Tracking (HW-PEQ-010), gang count, detent accuracy (HW-PEQ-008) | To verify: minimum order, tracking, detent (DEC-14, RISK-05) | §4.5 fallbacks |
 | EQ capacitors | Polypropylene film (WIMA FKP/MKP class) or C0G ±2 % | Low dielectric absorption | To verify | — |
 | Output MOSFETs | IRFP240 / IRFP9240 (Vishay), CONF from Rev. 2.0 | R\_thJC ≤ 0.83 °C/W, T\_J ≤ 150 °C, 150 W at T\_C = 25 °C | Checked (`docs/datasheets/`) | — |
 | Bias sensing transistor | BD139 (onsemi), CONF from Rev. 2.0, clamped to the body of its channel's IRFP240 (MOD, CR-24) | V\_BE ≈ 0.65 V at 10 mA, ≈ −2.0 mV/°C (datasheet Fig. 4) | Checked (`docs/datasheets/`) | — |
@@ -1223,7 +1248,7 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | Stage 2 preamp | Designed (Rev. 0.5.565; simulated alone, `run_stage2_iso.py`) | Gain ×1 (CR-19, DEC-03 resolved); ±17 V rails; output isolation network, DC-coupled (CR-34) | R\_iso 47 Ω, R\_f 100 Ω, C\_f 4.7 nF per channel | §7 | Stage 1 → mode relays | — | 0 dB ± 0.1 dB; stable into 600 Ω … open ∥ 0–10 nF (square wave); output DC within HW-FE-004; level change between modes ≤ ±0.05 dB; no clipping at 2 V RMS + 12 dB, ≥ 2.5 dB margin | Initial |
 | Mode routing (K-EQ1/2, K-MUTE) | Undesigned | New; inputs and outputs of each EQ switched, unselected EQ input grounded (CR-34) | 3 relays or more (arrangement with the control stage), drivers | MCU | Stage 2 → EQs → volume | DEC-13, DEC-22 | Correct path in all 16 input × mode cases; click below TBD mV | Initial |
 | 10-band graphic EQ | Designed in simulation (Rev. 0.74: cascade of ten single-band stages, MFB band-pass Q 1.0, OPA1612 + OPA1642, DC-pilot slider sensing; part values decided; final simulation round done) | Replaces 5-band Stage 3; gyrator and shared-node proposals superseded (CR-35, CR-38) | 10 summing + 10 band-pass op-amps per channel, dual-gang sliders, DC-pilot parts | Slider sourcing | Stage 2 → mode relays | Slider sourcing (RISK-05); firmware calibration follow-up (§4.4); HW-EQ-012 / 016 known non-compliances | f0 within ±5 %, ±12 dB ± 1 dB, boost/cut mirror within ±1 dB, interpolation (±3 dB settings), L/R tracking ≤ 1 dB, slider readings monotonic | Initial |
-| 3-band parametric EQ | Proposal (topology) | New | 10 dual op-amps, multi-gang pots | DEC-14 | Stage 2 → K-EQ2 | DEC-14 | HW-PEQ-001/002 ranges met in SPICE and bench | Initial |
+| 5-band parametric EQ | Designed on paper (Rev. 0.75: SVF, cascade, controls, values from an ideal nodal check); simulation round next | Replaces the 3-band proposal (CR-36) | 21 dual op-amps (16 OPA1612 + 5 OPA1642), PTD905 / PTD903 pots | DEC-14 | Stage 2 → mode relays | DEC-14, RISK-05; simulation round | HW-PEQ-001 … 010 met in SPICE and bench | Initial |
 | Sense network + muxes | Undesigned | New | 3 × CD74HC4051, REF3030, RC filters | Pot sense gangs | Sense → MCU | — | Each control monotonic, noise ≤ 1 % of travel | Initial |
 | Pad + volume + output buffer | Partial | −12 dB pad added (CR-19); op-amp OPA1612 | Pad resistors | — | K-EQ1 → Stage 4 | — | Pad −12 dB ± 0.5 dB; Zout < 50 Ω; L/R tracking | Initial |
 | Bluetooth (IS2083BM chip) | Undesigned (part chosen) | New | Chip, RF match, antenna, crystal, LDO | DEC-07, DEC-10 | I²S, UART | Radio approval route | Pairs; SBC + AAC 1 h without dropout at 5 m | Initial |

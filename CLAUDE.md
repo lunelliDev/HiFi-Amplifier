@@ -24,7 +24,7 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements Rev. 0.74, specifications and calculations Rev. 0.742, front-end connection table Rev. 0.2, Stage 4 connection table Rev. 0.12, power budget Rev. 0.3, power tree Rev. 0.4, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements and specifications Rev. 0.75, calculations Rev. 0.742, front-end connection table Rev. 0.2, Stage 4 connection table Rev. 0.12, power budget Rev. 0.3, power tree Rev. 0.4, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Simulations (`simulations/`)
 
@@ -45,7 +45,7 @@ File names carry no revision; the revision is the one in each document's interna
 
 ## Architecture (the big picture)
 
-**Product:** 2.0 integrated amp (≥10 W/ch @ 8 Ω, ≥20 W @ 4 Ω, Class A to ≈3.2 W @ 8 Ω with 450 mA idle — CR-18), discrete-IC design (no modules/dev boards, CR-14). Sources: RCA, 3.5 mm jack, Bluetooth (Microchip IS2083BM chip), optical S/PDIF (CS8416 → PCM5102A DAC). Analog EQ with four mode positions: 1 bypass, 2 10-band graphic, 3 3-band parametric, 4 auto digital EQ (**FUT**, documentation only → behaves as bypass with a "not implemented" notice). Rev. 2.0 (`Amplifier.md`) is superseded and not in this directory.
+**Product:** 2.0 integrated amp (≥10 W/ch @ 8 Ω, ≥20 W @ 4 Ω, Class A to ≈3.2 W @ 8 Ω with 450 mA idle — CR-18), discrete-IC design (no modules/dev boards, CR-14). Sources: RCA, 3.5 mm jack, Bluetooth (Microchip IS2083BM chip), optical S/PDIF (CS8416 → PCM5102A DAC). Analog EQ with four mode positions: 1 bypass, 2 10-band graphic, 3 5-band parametric (Rev. 0.75; was 3-band), 4 auto digital EQ (**FUT**, documentation only → behaves as bypass with a "not implemented" notice). Rev. 2.0 (`Amplifier.md`) is superseded and not in this directory.
 
 **Key principle — the MCU is a control plane only** (STM32G071RBT6, proposed, Cortex-M0+):
 - Never touches audio samples (FW-SCOPE-002); I²S runs IS2083BM/CS8416 → SN74LVC157A mux → PCM5102A in hardware.

@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.75
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.74 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.74 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.75 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.75 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.742 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.75 (Nov 21, 2026; decisions of Nov 18, 2026):** CR-36 front-end Stage 3, parametric EQ, first part (requirements and design decisions 1–9; the simulation round, decision 10, follows in the next revision). The parametric EQ grows from 3 to **5 bands** (bass, lows, mid, high, higher), each covering at least a 10:1 range. Gain ±12 dB ± 1 dB with a 0 dB centre detent; **Q defined on the ±12 dB response curve** (f₀ divided by the bandwidth between the half-gain points), 0.5–5; boost/cut mirror ±1 dB; a band at its 0 dB detent stays flat within ±0.5 dB for any frequency and Q setting; **bands combine as a dB sum** (no interaction); left/right tracking set per control (HW-PEQ-001 … 010). HW-PEQ-003 (state-variable filter) removed from the requirements: the band filter is chosen in the Specifications. HW-PEQ-004: 15 controls. HW-PEQ-005 (op-amp budget) reopened and set to ≤ 42 sections. HW-GAIN-001 qualified for stacked parametric bands (running-total clause, as for the graphic EQ). New HW-EQ-105: the same absolute polarity in every EQ mode. HW-EQ-002 refers to HW-PEQ-010 for the parametric controls. DEC-14 and RISK-05 updated (five 5-gang frequency controls). Specifications Rev. 0.75 §4.5 rewritten (state-variable filter, cascade of single-band stages, Bourns PTD905 / PTD903 controls with shaping resistors, dynamic-range scaling, values from an ideal nodal check, op-amp mix), §4.8, §7.3, §10.5, §11, §12. New CR-36 rows. The Hardware Design Calculations are unchanged (Rev. 0.742): the parametric-EQ derivations follow with the simulated values. **Follow-ups:** sense inputs grow to 25 (10 graphic + 15 parametric), more than three CD74HC4051 multiplexers read (control stage, Rev. 0.8 draft); the firmware documents (Rev. 0.2: 19 sense controls, 3-band curve model) are not edited; the front-end round-1 report's parametric-EQ conclusions (3 bands) remain as history.
 
 **Rev. 0.74 (Nov 21, 2026):** CR-38 front-end Stage 3, graphic EQ, completed in simulation. **Part values decided (decision 8):** the E24 capacitors and E96 resistors of Hardware Design Calculations Rev. 0.74 §15.2, 20 kΩ dual-gang sliders, R\_B 13.3 kΩ, 10 pF across each summing amplifier's feedback resistor, DC pilot 60.4 kΩ 0.1 %, wiper capacitors C\_W 10 µF film. **DEC-15 resolved** for the graphic EQ: E24 capacitors. The final simulation round with these values (`simulations/frontend/run_geq_cas.py`, `out/stages/geq_final_cw10`) meets every graphic-EQ requirement except the two known non-compliances, whose figures are updated: **HW-EQ-012** −26 … −32 %, **HW-EQ-016** 1.13 dB at ±6 dB and +1.6 / −3.8 dB at full travel; all ten bands at full boost +15.8 dB (HW-GAIN-001 clause). The node-level headroom check of every op-amp output gives ≥ 2.73 dB for settings inside the HW-GAIN-001 clause (RISK-04). Worst-case output DC from datasheet maxima: ≤ 92 mV at the EQ output, ≤ 27 mV at the Stage 4 input (HW-PA-005 ±50 mV); the same DC errors can shift the slider readings by up to ≈ 18 % of a band's span in the worst case (≈ 0.6 % typical): left open (Specifications §4.4). Requirement wording unchanged; only the simulated figures in the remarks of HW-EQ-012 and HW-EQ-016, the example in HW-GAIN-001, DEC-15, RISK-04 and the CR-38 row of §5 are updated. Specifications Rev. 0.74 §4.4, §11, §12; Calculations Rev. 0.74 §15. The firmware documents are unchanged (follow-ups of Rev. 0.725 still pending).
 
@@ -127,6 +129,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-32 | Stage 4 speaker-terminal RF immunity: IEC 61000-4-6 3 V and IEC 61000-4-3 3 V/m, demodulated audio ≤ 89 µV | HW-PROT-012, DEC-26 |
 | CR-34 | Front-end Stage 2 design: preamp output isolation and capacitive-load stability, EQ input and output selection, minimum EQ input impedance, preamp DC limit; HW-EQ-103 restated | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 |
 | CR-35 | Front-end Stage 3 graphic EQ, first part: interpolating constant-Q topology with active 2nd-order band-pass filters; range tolerance, constant Q, interpolation, band accuracy, boost/cut symmetry | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 |
+| CR-36 | Front-end Stage 3 parametric EQ, first part: five bands, gain tolerance and centre detent, Q defined on the response curve, boost/cut mirror, silent centre, no band interaction, per-control L/R tracking, headroom with stacked bands, equal polarity in every mode | HW-PEQ-001 … 010, HW-EQ-002, HW-GAIN-001, HW-EQ-105 |
 | CR-38 | Front-end Stage 3 graphic EQ, second part: cascade of single-band stages, constant-Q limit relaxed and kept as a known non-compliance, interpolation kept as a known non-compliance above ±3 dB, slider position read without a sense gang, headroom clause | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 |
 
 ## 1. Product definition and intended use
@@ -220,7 +223,7 @@ Every source shall end up as a line-level analog signal at the common front end,
 | **F — Front end** | Z-buffer (×1) → preamp (×1) | Analog |
 | **E1 — Bypass** | No EQ stage in the path | Analog |
 | **E2 — Graphic EQ** | 10-band analog graphic EQ | Analog |
-| **E3 — Parametric EQ** | 3-band analog parametric EQ | Analog |
+| **E3 — Parametric EQ** | 5-band analog parametric EQ (Rev. 0.75, CR-36) | Analog |
 | **E4 — Position 4** | Same path as E1 (DEC-06) | Analog |
 | **P — Power** | Pad (−12 dB) → volume → output buffer → mute → Stage 4 (26 dB) → loudspeakers (speaker protection to be redesigned, DEC-26) | Analog |
 
@@ -304,7 +307,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | ID | The hardware shall… | Status | Verify |
 | --- | --- | --- | --- |
 | HW-EQ-001 | Never sum L and R | NEW (REQ-01) | I, M |
-| HW-EQ-002 | Track L and R of each shared control within 1 dB | PROP (DEC-14) | M |
+| HW-EQ-002 | Track L and R of each shared control within 1 dB (parametric EQ: see HW-PEQ-010) | PROP (DEC-14); note added Rev. 0.75 (CR-36) | M |
 | HW-EQ-010 | Provide 10 graphic bands at 31.5, 63, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz | MOD (REQ-10) | M |
 | HW-EQ-011 | Provide ±12 dB ± 1 dB per band at full slider travel, with a 0 dB centre detent | MOD (REQ-10); MOD Rev. 0.7 (CR-35) | M |
 | HW-EQ-012 | Give each band a constant bandwidth: its Q varies by no more than ±20 % between the ±3 dB and ±12 dB settings (the Q value is set by the design) | PROP; MOD Rev. 0.7 (CR-35, was Q ≈ 1.8 ± 20 % at full boost/cut, proportional Q); MOD Rev. 0.725 (CR-38, was ±10 %). **Known non-compliance:** the cascade (Spec §4.4) gives −26 … −32 % (SIM, Q 1.0, final values, Rev. 0.74); recorded, not met | A, M |
@@ -318,11 +321,17 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-EQ-102 | Make bypass gain equal flat-EQ gain within ±0.5 dB | PROP | M |
 | HW-EQ-103 | Keep the preamp output level within ±0.05 dB, 20 Hz–20 kHz, between modes and over the whole EQ control range, and feed the volume control from the same source impedance in every mode | NEW; MOD Rev. 0.5.565 (CR-34) | A, M |
 | HW-EQ-104 | Present an input impedance ≥ 600 Ω to the preamp from each EQ, 20 Hz–20 kHz, at every control position | NEW (CR-34) | A, M |
-| HW-PEQ-001 | Provide 3 parametric bands: Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz | PROP | M |
-| HW-PEQ-002 | Provide gain ±12 dB and Q 0.5–5 per band | PROP | M |
-| HW-PEQ-003 | Implement each band as a state-variable filter per channel | PROP | A |
-| HW-PEQ-004 | Adjust frequency, Q and gain with analog controls, each with a sense gang | PROP | A |
-| HW-PEQ-005 | Use ≤ 20 op-amp sections for the stereo parametric EQ | PROP | I |
+| HW-EQ-105 | Keep the same absolute polarity (non-inverting overall) in every EQ mode: bypass, graphic and parametric | NEW Rev. 0.75 (CR-36) | A, M |
+| HW-PEQ-001 | Provide 5 parametric bands, each covering at least its range: Bass 20–200 Hz, Lows 60–600 Hz, Mid 200 Hz–2 kHz, High 600 Hz–6 kHz, Higher 2–20 kHz (each frequency control reaches both ends of its range and may go beyond) | PROP; MOD Rev. 0.75 (CR-36, was 3 bands: Low 20–400 Hz, Mid 200 Hz–5 kHz, High 1–20 kHz) | M |
+| HW-PEQ-002 | Provide ±12 dB ± 1 dB per band at full travel of its gain control, at any frequency and Q setting, with a 0 dB centre detent | PROP; MOD Rev. 0.75 (CR-36, was "gain ±12 dB and Q 0.5–5 per band"; Q moved to HW-PEQ-006) | A, M |
+| HW-PEQ-003 | ~~Implement each band as a state-variable filter per channel~~ | SUPERSEDED Rev. 0.75 (CR-36): removed from the requirements; the band filter is a Specifications choice (Spec §4.5) | — |
+| HW-PEQ-004 | Adjust frequency, Q and gain of each band with analog controls (15 controls), each with a sense gang | PROP; MOD Rev. 0.75 (CR-36, 9 → 15 controls) | A |
+| HW-PEQ-005 | Use ≤ 42 op-amp sections (21 dual packages) for the stereo parametric EQ | PROP; MOD Rev. 0.75 (CR-36, was ≤ 20 sections for 3 bands; set for 5 cascaded state-variable-filter bands, Spec §4.5) | I |
+| HW-PEQ-006 | Provide a Q of 0.5–5 per band (range ends within ±10 %), Q being defined on the ±12 dB response curve as f₀ divided by the bandwidth between the half-gain (±6 dB) points. Q at smaller gain settings is not required to stay constant | NEW Rev. 0.75 (CR-36) | A, M |
+| HW-PEQ-007 | Make boost and cut mirror images: at any frequency and Q setting, a cut and the equal boost of the same band differ by no more than ±1 dB in shape (boost + cut within ±1 dB, 20 Hz–20 kHz) | NEW Rev. 0.75 (CR-36; as HW-EQ-018) | A, M |
+| HW-PEQ-008 | With a band's gain control at its 0 dB detent, keep the response within ±0.5 dB of flat, 20 Hz–20 kHz, for any frequency and Q setting of that band | NEW Rev. 0.75 (CR-36; first set at ±0.1 dB, relaxed to ±0.5 dB because a mechanical detent lands only within a few % of the electrical centre — matches HW-EQ-102) | A, M |
+| HW-PEQ-009 | Keep the bands independent: the combined response equals the sum, in dB, of the single-band responses within ±1 dB, 20 Hz–20 kHz, for any settings, including two or more bands at the same frequency | NEW Rev. 0.75 (CR-36) | A, M |
+| HW-PEQ-010 | Track left and right of each shared parametric control at any setting: gain within 1 dB, centre frequency within ±5 %, Q within ±10 % (limits to be checked against the chosen controls) | NEW Rev. 0.75 (CR-36; refines HW-EQ-002 for the parametric EQ) | M |
 | HW-MODE-001 | Provide a four-position EQ selector read by the MCU as one-hot lines | NEW | T |
 | HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) that switch both the input and the output of each EQ; ground the input of an unselected EQ, so the preamp drives only the selected path | PROP (DEC-13); MOD Rev. 0.5.565 (CR-34) | T |
 | HW-MODE-003 | Fall back to bypass with all relays de-energized; position 4 uses the bypass path and applies no processing | NEW | T |
@@ -395,7 +404,7 @@ Signal levels are set once for the whole chain: sources at up to 2 V RMS, unity 
 
 | ID | The hardware shall… | Status | Verify |
 | --- | --- | --- | --- |
-| HW-GAIN-001 | Not clip anywhere from the input to the output buffer with the HW-IN-003 maximum input plus 12 dB EQ boost, keeping ≥ 2.5 dB margin below clipping on the ±17 V front-end rails. **Graphic EQ:** this holds for any setting whose running total — the response after each cascade stage in signal order (31.5 Hz → 16 kHz) — is ≤ +12 dB at every frequency; stacked boosts beyond that (e.g. all ten bands at full boost, +15.8 dB) are outside the guarantee | MOD (CR-19); MOD Rev. 0.725 (CR-38, graphic-EQ clause) | A, M |
+| HW-GAIN-001 | Not clip anywhere from the input to the output buffer with the HW-IN-003 maximum input plus 12 dB EQ boost, keeping ≥ 2.5 dB margin below clipping on the ±17 V front-end rails. **Graphic EQ:** this holds for any setting whose running total — the response after each cascade stage in signal order (31.5 Hz → 16 kHz) — is ≤ +12 dB at every frequency; stacked boosts beyond that (e.g. all ten bands at full boost, +15.8 dB) are outside the guarantee. **Parametric EQ:** the same holds for any setting whose running total — the response after each cascade stage in signal order (Bass → Lows → Mid → High → Higher) — is ≤ +12 dB at every frequency; stacked boosts above +12 dB, including intermediate totals that a later band cuts back, are outside this requirement | MOD (CR-19); MOD Rev. 0.725 (CR-38, graphic-EQ clause); MOD Rev. 0.75 (CR-36, parametric-EQ clause) | A, M |
 | HW-GAIN-002 | Run Stage 1 (Z-buffer) and Stage 2 (preamp) at unity gain, ×1 ± 0.1 dB | NEW (CR-19, DEC-03 resolved) | A, M |
 | HW-GAIN-003 | Give Stage 4 a closed-loop gain of 26 dB (×20): rated 10 W / 8 Ω at ≈ 0.45 V RMS input | MOD (CR-19; Rev. 2.0 was 24 dB) | M |
 | HW-GAIN-004 | Attenuate by 12 dB ± 0.5 dB between the EQ merge (K-EQ1 common) and the volume control, so a 2 V RMS source at flat EQ and maximum volume drives Stage 4 to ≈ 12.6 W / 8 Ω, just above rated power and ≈ 3 dB below its clipping point | NEW (CR-19) | A, M |
@@ -506,6 +515,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-33 | HW-IN-001, HW-IN-014 … 016, REQ-05, HW-GAIN-001 | — | — | Hand calculation and front-end round 1 (A; the input capacitor and ESD diode are not yet in a simulation); bench: Zin at 1 kHz and 20 kHz, low corner, THD with a 1 kΩ source at 2 V RMS, ESD per IEC 61000-4-2 at RCA and jack (M, T) |
 | CR-34 | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 | — (pending: the mode-routing table, if the input switching adds relay coils) | — | Stage 2 simulation (A: `simulations/frontend/run_stage2_iso.py`: loop gain, square wave, load regulation, noise, THD); hand calculation of the DC budget (A); bench: square wave into 600 Ω ∥ 0–10 nF, output DC on each path, level change between modes (M) |
 | CR-35 | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 | — (FW-DISPLAY curve model follows the final band shape; the controls are unchanged) | — | Graphic-EQ structure simulation (A: `simulations/frontend/run_geq_c.py`); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut (M) |
+| CR-36 | HW-PEQ-001 … 010, HW-EQ-002, HW-EQ-105, HW-GAIN-001 | — (FW-DISPLAY curve model and sense-gang reading grow from 9 to 15 parametric controls, 25 in total — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Parametric-EQ simulation (next revision); ideal nodal check of the values (A: `simulations/frontend/design/peq_values_check.py`); bench: band ranges, ±12 dB, Q at ±12 dB, boost/cut mirror, 0 dB detent flatness, stacked bands, L/R tracking, polarity per mode (M) |
 | CR-38 | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 | — (FW-DISPLAY curve model: cascade of single-band responses at Q 1.0, the dB sum of the bands; the ten slider positions are read from the DC pilot with ≈ 1 s averaging instead of sense gangs — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Graphic-EQ cascade simulation (A: `simulations/frontend/run_geq_cas.py`, `out/stages/geq_cas3`, DC pilot `out/stages/geq_pilot`; final round with the decided values, node-level headroom included, `out/stages/geq_final_cw10`, Rev. 0.74); hand calculation of the worst-case output DC (A, Calculations §15.3); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut, constant-Q change, slider readings against position, output DC (M) |
 
 ## 6. Decisions, risks and first experiments
@@ -529,7 +539,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-11 | Bluetooth implementation | **Reopened (Rev. 0.5.54, CR-26):** the Bluetooth part may change; the RF section is deferred and nothing that depends on the part is designed until it is chosen. Current candidate: IS2083BM chip soldered on the PCB, no module (resolved in Rev. 0.1; HW-CMP-001 still applies) | Bluetooth RF section, DEC-10, firmware Bluetooth driver |
 | DEC-12 | CS8416 software (I²C) vs hardware mode | Open — software mode | Firmware, main PCB Zone S |
 | DEC-13 | Relay routing vs multi-pole rotary switching | Open — relays | Zone A |
-| DEC-14 | Multi-gang pot sourcing / parametric frequency method | Open — confirm supplier before layout | PEQ |
+| DEC-14 | Multi-gang pot sourcing / parametric frequency method | Open — Rev. 0.75 (CR-36): Bourns PTD905 (5-gang, frequency, factory order) and PTD903 (3-gang, Q and gain) chosen; confirm the supplier (minimum order, gang tracking against HW-PEQ-010, detent accuracy) before layout | PEQ |
 | DEC-15 | E12 vs E24 EQ capacitors | **Resolved for the graphic EQ (Rev. 0.74, CR-38):** E24 (±2 %, HW-EQ-015), values in Calculations §15.2; the parametric EQ's capacitors are set with its own revision | — |
 | DEC-16 | Display panel and backlight scheme | Open — 2.8 in IPS, fixed or ≥ 25 kHz PWM | Zone D |
 | DEC-17 | Display accuracy target | Open — ±1 dB vs SPICE at band centres | Firmware model |
@@ -555,13 +565,13 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | RISK-02 | Offline SMPS safety approval effort | Mains safety; schedule | Qualified safety review |
 | RISK-03 | Radio type-approval with a bare Bluetooth chip | A chip, unlike a module, carries no radio certification; cost and time | Copy the vendor reference RF layout exactly; budget for RF testing |
 | RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | DEC-03 closed (CR-19), ≈ 2.8 dB margin at +12 dB boost. Adjacent graphic bands boosted together can exceed +12 dB and use up that margin: check in SPICE (experiment 1). Graphic EQ (Rev. 0.74, SIM node-level): ≥ 2.73 dB at every op-amp output for settings inside the HW-GAIN-001 clause; all ten bands at full boost −0.85 dB (clips, outside the clause) |
-| RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5 |
+| RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5. Rev. 0.75: 5 × PTD905 (5-gang) and 10 × PTD903 (3-gang) for the parametric EQ; the PTD905 is a factory-order part, and its datasheet guarantees tracking only to ±3 dB (−40 … 0 dB), not the ±5 % f₀ of HW-PEQ-010 |
 | RISK-06 | 4 Ω swing at ±28 V short of the ≈ 4 dB headroom (gate drive, source-resistor and driver drops at 5 A) | Clean transients above rated power | Simulated (round 3, ideal rails): 0.91 % THD at 20.0 V peak / 50.2 W into 4 Ω, ≈ 4.0 dB above 20 W; bench on the real rails; rail may be raised slightly (Spec §9.6) |
 | RISK-07 | Relay switching clicks (five relays) | User experience | Mute sequencing; measure transients |
 | RISK-08 | Component longevity (CS8416, MCU) | Maintainability | Lifecycle check; discrete fallback |
 | RISK-09 | Fine-pitch BGA (IS2083BM, 82-ball VFBGA) assembly and rework | Prototype yield; PCB technology (via-in-pad/microvias) | Professional assembly, X-ray inspection |
 | RISK-10 | Display SPI or backlight PWM noise audible | Fidelity | Low SPI clock, quiet when idle, PWM ≥ 25 kHz |
-| RISK-11 | SNR ≥ 100 dB(A) with the EQ is tight: it leaves ≤ 17 µV(A) of noise at the EQ output for the whole front end and 20–40 op-amp sections (Spec §4.8) | HW-SYS-002 | SPICE noise analysis before EQ layout; low-impedance EQ networks; low-noise op-amps where the source impedance allows |
+| RISK-11 | SNR ≥ 100 dB(A) with the EQ is tight: it leaves ≤ 17 µV(A) of noise at the EQ output for the whole front end and ≈ 80 EQ op-amp sections (graphic 40, parametric ≤ 42, Spec §4.8) | HW-SYS-002 | SPICE noise analysis before EQ layout; low-impedance EQ networks; low-noise op-amps where the source impedance allows |
 | RISK-12 | Thermal margin of 7 °C between the 55 °C normal heatsink limit and the earliest trip of the 65 °C ± 3 °C cut-off; the worst instantaneous junction reaches ≈ 119 °C at the latest trip (Calculations §8.5); the MOSFET temperature coefficients used for the bias network are read from typical datasheet curves | Nuisance trips; idle-current drift outside ±10 % | Thermostat with ≤ ±3 °C tolerance; heatsink Fischer SK 651, 100 mm (Rev. 0.5.559): ≈ 0.39 °C/W read from the maker's curve, only ≈ 2–3 % margin, so the heat run on the first prototype (experiment 3) decides; fallback: a longer cut of the same profile (150 mm ≈ 0.34 °C/W), or the optional fan recommended in Hardware Specifications §8.1 |
 
 ### 6.3 Recommended first experiments
