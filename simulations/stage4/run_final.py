@@ -888,10 +888,90 @@ def study_dcns():
     json.dump(summ, open(SUMMARY, "w"), indent=1, default=lambda o: float(o) if np.ndim(o) == 0 else o.tolist())
 
 
+# ---- slewcmp: one factor at a time between the slew (pulse) and slew_ramp methods (run with the 8 ohm load)
+# f1: slew as is (0 -> +A pulse, edges at 12.5 / 37.5 us); f3: ramp-method timeline, 0 V start, 0 -> +A (edges at 60 / 85 us);
+# f4: full slew_ramp (-A -> +A -> -A); f5: extra, 0 -> +2A (separates the step size from the starting level of f4).
+# A "_setN" label forces solver option set N (no fallback) to test the solver-set effect.
+SLEWCMP_CASES = {
+    "f1": dict(src=f"VIN vin 0 PULSE(0 {SQ_AMP} 12.5e-6 20n 20n 25e-6 50e-6)", tstep=25e-9, tstop=50e-6,
+               er=12.5e-6, ef=37.5e-6, amp=SQ_AMP, set=None),
+    "f1_set1": dict(src=f"VIN vin 0 PULSE(0 {SQ_AMP} 12.5e-6 20n 20n 25e-6 50e-6)", tstep=25e-9, tstop=50e-6,
+                    er=12.5e-6, ef=37.5e-6, amp=SQ_AMP, set=1),
+    "f3": dict(src="VIN vin 0 " + pwl([(0, 0), (60e-6, 0), (60.02e-6, SQ_AMP), (85e-6, SQ_AMP), (85.02e-6, 0), (110e-6, 0)]),
+               tstep=2e-9, tstop=110e-6, er=60e-6, ef=85e-6, amp=SQ_AMP, set=None),
+    "f4": dict(src="VIN vin 0 " + SLEW_SRC, tstep=2e-9, tstop=110e-6, er=60e-6, ef=85e-6, amp=SQ_AMP, set=None),
+    "f4_set0": dict(src="VIN vin 0 " + SLEW_SRC, tstep=2e-9, tstop=110e-6, er=60e-6, ef=85e-6, amp=SQ_AMP, set=0),
+    "f5": dict(src="VIN vin 0 " + pwl([(0, 0), (60e-6, 0), (60.02e-6, 2 * SQ_AMP), (85e-6, 2 * SQ_AMP),
+                                       (85.02e-6, 0), (110e-6, 0)]),
+               tstep=2e-9, tstop=110e-6, er=60e-6, ef=85e-6, amp=2 * SQ_AMP, set=None),
+}
+SLEWCMP_JOBS = ([("baseline", "8ohm", l) for l in ("f1", "f3", "f4", "f5")]
+                + [("baseline_nolim", "8ohm", l) for l in ("f1", "f1_set1", "f3", "f4", "f4_set0", "f5")])
+
+
+def cmp_measure(t, vo, idn, case):
+    """Slew from the edges of the case (window: edge - 1 us to edge + 2 us, same for every case), plateaus, idle current."""
+    dt = np.diff(t); ok = dt > 0
+    sr = np.where(ok, np.diff(vo) / np.where(ok, dt, 1.0), 0.0) / 1e6          # V/us
+    tm = t[1:]; er, ef, tstop = case["er"], case["ef"], case["tstop"]
+    up = (tm > er - 1e-6) & (tm < er + 2e-6); dn = (tm > ef - 1e-6) & (tm < ef + 2e-6)
+
+    def med(x, a, b):
+        return float(np.median(x[(t > a) & (t < b)]))
+    aidn = np.abs(idn)
+    return dict(rise_V_us=float(sr[up].max()), fall_V_us=float(-sr[dn].min()),
+                lo_pre_V=med(vo, er - 3e-6, er - 0.5e-6), hi_V=med(vo, er + 3e-6, ef - 0.5e-6),
+                lo_post_V=med(vo, ef + 3e-6, tstop - 0.5e-6),
+                idle_start_A=med(aidn, 0, 1e-6), idle_pre_A=med(aidn, er - 3e-6, er - 0.5e-6),
+                idle_hi_A=med(aidn, er + 3e-6, ef - 0.5e-6),
+                dt_median_ns=float(np.median(dt) * 1e9), dt_max_ns=float(dt.max() * 1e9), n_points=int(len(t)))
+
+
+def cmp_run(c, tag, case):
+    """Transient of one case, DC-coupled, servo off, print step case['tstep'], max step 2 ns. Solver option sets
+    as SQ_OPTS (fallback in turn unless 'set' forces one); a run is accepted when the idle current is >= 0.2 A and the
+    output reaches half the expected plateau. The record keeps i(VDN) for the idle current."""
+    sets = [(k, o) for k, o in enumerate(SQ_OPTS)] if case["set"] is None else [(case["set"], SQ_OPTS[case["set"]])]
+    last = None
+    for k, opts in sets:
+        an = (f".options{opts}\n.control\ntran {case['tstep']:.9g} {case['tstop']:.9g} 0 2n\n"
+              f"wrdata {tag}.txt v(outs) v(spk) i(VDN) i(VDP)\n.endc")
+        try:
+            s.run(s.netlist(dict(c, coupling="dc"), case["src"], an), tag)
+        except RuntimeError as e:
+            last = str(e)[:100]; continue
+        d = s.wrdata(tag + ".txt", 0)
+        os.remove(os.path.join(OUT, tag + ".txt"))
+        t = d[:, 0]
+        m = cmp_measure(t, d[:, 1], d[:, 5], case)
+        if m["idle_start_A"] < 0.2 or m["hi_V"] < 0.5 * 20 * case["amp"]:
+            last = f"dead state: idle {m['idle_start_A']:.3f} A, plateau {m['hi_V']:.2f} V"; continue
+        return dict(m, solver_set=k, solver_opts=opts.strip())
+    raise RuntimeError(f"no solver option set worked: {last}")
+
+
+def job_slewcmp(job):
+    cn, ln, label = job
+    case = SLEWCMP_CASES[label]
+    c = dict(CF[cn], infilt=False, **SLEW_LOADS[ln])
+    return job, cmp_run(c, ctag("slewcmp", cn, ln, label), case)
+
+
+def study_slewcmp():
+    jobs = todo("slewcmp", SLEWCMP_JOBS)
+    if not jobs:
+        print("slewcmp: nothing to run"); return
+    with Pool(min(3, len(jobs))) as p:          # at most 3 ngspice processes
+        res = dict(p.imap_unordered(_call, [(job_slewcmp, j) for j in jobs]))
+    save_summary("slewcmp", res)
+    for k, v in sorted(res.items(), key=lambda kv: str(kv[0])):
+        print(k, {kk: (round(vv, 3) if isinstance(vv, float) else vv) for kk, vv in v.items()}, flush=True)
+
+
 STUDIES = dict(thdcheck=study_thdcheck, loop=study_loop, square=study_square, slew=study_slew, closed=study_closed, thd=study_thd,
                power=study_power, imd=study_imd, noise=study_noise, dc=study_dc, psrr=study_psrr, rails=study_rails,
                limiter=study_limiter, shortnl=study_shortnl, slewramp=study_slewramp, ring=study_ring,
-               loadstep=study_loadstep, dcns=study_dcns, plots=plot_all)
+               loadstep=study_loadstep, dcns=study_dcns, slewcmp=study_slewcmp, plots=plot_all)
 
 if __name__ == "__main__":
     names = sys.argv[1:] or ["loop"]

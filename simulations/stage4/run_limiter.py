@@ -1379,6 +1379,92 @@ def study_biasfault():
         save(fig, "biasfault.png")
 
 
+# ------------------------------------------------------------------------------------------- low-V_DS limit curve
+CURVELOW_VDS = (4, 6, 8, 10, 12, 14, 20, 28)
+
+
+def study_curvelow():
+    """Limit current vs V_DS at 4-28 V for limiter v1 with the 220 pF collector-base fix (ccb220p) and for the
+    unmodified v1 (base, the fixchk reference), upper and lower side, 25 and 50 C. The jobs are those of
+    fixchk_curve_jobs (curve(): VF -27..27 V in 0.5 V steps, linear interpolation in V_DS). Checked against the
+    stored 14 / 28 V values and compared with the as-built load-step results (out/final/summary.json, loadstep)."""
+    jobs = []
+    for j in fixchk_curve_jobs(["ccb220p"], sets=("v1",)):
+        _, nm, sn, case = j["key"]
+        if nm in ("base", "ccb220p") and sn == "v1":
+            j["tag"] = f"cvl_{nm}_{sn}_{case}"
+            jobs.append(j)
+    res = pool_run(jobs, 3)
+    out, curves = {}, {}
+    for (kind, nm, sn, case), r in res.items():
+        if "error" in r:
+            out.setdefault(nm, {})[case] = r
+            continue
+        vds = np.asarray(r["vds"], float); i = np.asarray(r["i"], float); o = np.argsort(vds)
+        vds, i = vds[o], i[o]
+        if vds[0] > CURVELOW_VDS[0] or vds[-1] < CURVELOW_VDS[-1]:
+            raise RuntimeError(f"{nm} {case}: sweep {vds[0]:.2f}..{vds[-1]:.2f} V does not cover 4-28 V")
+        curves[(nm, case)] = (vds, i)
+        row = {f"i_{v}": float(np.interp(v, vds, i)) for v in CURVELOW_VDS}
+        row.update(sweep_min_V=float(vds[0]), sweep_max_V=float(vds[-1]), n_points=int(len(vds)))
+        out.setdefault(nm, {})[case] = row
+    # check against the stored fixchk values (14 and 28 V, ccb220p, v1)
+    stored = summary["fixchk_ccb220p_ccb470p"]["res"]["ccb220p"]["v1"]["curve"]
+    check = {}
+    for case in ("upper_25", "upper_50", "lower_25", "lower_50"):
+        for v in (14, 28):
+            new = out["ccb220p"][case][f"i_{v}"]; old = stored[case][f"i_{v}"]
+            check[f"{case}_{v}V"] = dict(new_A=new, stored_A=old, diff_pct=100 * (new - old) / old)
+    base_vs_fix = max(abs(out["base"][c][f"i_{v}"] - out["ccb220p"][c][f"i_{v}"])
+                      for c in ("upper_25", "upper_50", "lower_25", "lower_50") for v in CURVELOW_VDS)
+    # load-step points (as-built, limiter on): compare with the curve at the same V_DS
+    ls = json.load(open(os.path.join(s.HERE, "out", "final", "summary.json")))["loadstep"]["asbuilt"]
+    points = [("upper steady clip", "upper", ls["steady_vds_upper_V"], ls["steady_idn_pk_A"]),
+              ("lower steady clip", "lower", ls["steady_vds_lower_V"], ls["steady_idp_pk_A"]),
+              ("upper onset peak", "upper", ls["vds_at_ipk_V"], ls["ipk_A"])]
+    cmp_rows = []
+    for name, side, vds, ils in points:
+        row = dict(point=name, vds_V=float(vds), loadstep_A=float(ils))
+        for t in (25, 50):
+            vc, ic = curves[("ccb220p", f"{side}_{t}")]
+            ib = curves[("base", f"{side}_{t}")][1]
+            i_fix = float(np.interp(vds, vc, ic)); i_base = float(np.interp(vds, vc, ib))
+            row[f"curve_ccb220p_{t}C_A"] = i_fix
+            row[f"diff_vs_ccb220p_{t}C_pct"] = 100 * (ils - i_fix) / i_fix
+            row[f"diff_vs_base_{t}C_pct"] = 100 * (ils - i_base) / i_base
+        cmp_rows.append(row)
+    summary["curvelow_v1_ccb220p"] = dict(
+        method=dict(function="curve()", limiter="v1 (Ra 3.3 k, Rb 1.1 k, Rv 82 k)", fix="ccb220p (220 pF C-B)",
+                    vf_grid_V=[-27.0, 27.0, 0.5], vds_definition="upper: VCC - v(sn); lower: VCC + v(sp), VCC = 28 V",
+                    interpolation="linear in V_DS between sweep points", base="unmodified v1 (fixchk base)"),
+        ccb220p=out["ccb220p"], base=out["base"], check_vs_stored=check, base_minus_ccb220p_max_abs_A=float(base_vs_fix),
+        loadstep_compare=cmp_rows)
+    # plot: I vs V_DS, upper/lower, 25/50 C, load-step points marked
+    fig, ax = plt.subplots(figsize=(8.2, 5.4))
+    sty = {("upper", 25): ("#0072B2", "-"), ("upper", 50): ("#0072B2", "--"),
+           ("lower", 25): ("#D55E00", "-"), ("lower", 50): ("#D55E00", "--")}
+    for (side, t), (col, ls_) in sty.items():
+        vc, ic = curves[("ccb220p", f"{side}_{t}")]
+        m = (vc >= 0) & (vc <= 30)
+        ax.plot(vc[m], ic[m], color=col, ls=ls_, lw=1.8, label=f"{side} side, {t} °C")
+    for r in cmp_rows:
+        side = "upper" if "upper" in r["point"] else "lower"
+        ax.plot(r["vds_V"], r["loadstep_A"], marker="o", ms=8, mfc="white", mec="black", mew=1.4, ls="none",
+                label="load-step, as-built (limiter on)" if r is cmp_rows[0] else None)
+        tpos = {"upper onset peak": (13.5, 9.4), "upper steady clip": (13.5, 8.4), "lower steady clip": (17.5, 7.0)}
+        ax.annotate(f"{r['point']}\n{r['vds_V']:.2f} V, {r['loadstep_A']:.2f} A", xy=(r["vds_V"], r["loadstep_A"]),
+                    xytext=tpos[r["point"]], fontsize=7.5, arrowprops=dict(arrowstyle="-", lw=0.6, color="0.3"))
+    for v in (4, 14, 28):
+        ax.axvline(v, color="0.85", lw=0.8, zorder=0)
+    ax.set_xlim(0, 30); ax.set_ylim(0, 10)
+    ax.set_xlabel("V_DS of the conducting output MOSFET (V)")
+    ax.set_ylabel("Limit current (A)")
+    ax.set_title("Output limiter v1 with 220 pF collector-base fix: limit curve at low V_DS (curve(), DC)", fontsize=10)
+    ax.grid(alpha=.3); ax.legend(fontsize=8, loc="upper right")
+    save(fig, "curvelow_v1_ccb220p.png")
+    print(json.dumps(dict(check=check, base_vs_fix=base_vs_fix, loadstep=cmp_rows), indent=1, default=float))
+
+
 if __name__ == "__main__":
     for st in sys.argv[1:]:
         globals()["study_" + st]()
