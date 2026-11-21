@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.741
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.742
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74* (what) and *Hardware Specifications Rev. 0.741* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.74* (what) and *Hardware Specifications Rev. 0.742* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.742:** §4: input impedance with the new 10 MΩ Z-buffer bias resistor; RF-filter tolerance. §15.3: slider-reading offset handled by a per-unit calibration (residual). New §15.5: graphic-EQ supply branch filter (bead + 47 µF electrolytic): drop, resonance, peak impedance. The Hardware Requirements stay at Rev. 0.74.
 
 **Changes in Rev. 0.741:** §15.3: R\_IN, R\_F and R\_B of the graphic EQ are 0.1 % (user decision, was an assumption of the output-DC bound); the bound is unchanged. The Hardware Requirements stay at Rev. 0.74.
 
@@ -135,6 +137,10 @@ Per connector, in signal order (Hardware Specifications §3.1, Rev. 0.5.560): ES
 | 1 kHz | 99.0 kΩ | 98.9 kΩ | 98.9 kΩ | ≥ 95 kΩ: met (−1 % for a 1 % resistor: 97.9 kΩ) |
 | 10 kHz | 58.2 kΩ | 56.4 kΩ | 55.3 kΩ | — |
 | 20 kHz | 33.7 kΩ | 32.3 kΩ | 31.5 kΩ | ≥ 30 kΩ: met, ≈ 5 % margin at C\_ESD max |
+
+**With the Z-buffer bias resistor** (Rev. 0.742: 10 MΩ from the buffer input, i.e. across the 220 pF, to ground): Z\_in = 1/(jω · 4.7 µF) + [100 kΩ ∥ (1 kΩ + (1/(jω · 220 pF) ∥ 10 MΩ)) ∥ 1/(jω · C\_ESD)]: **97.99 / 97.93 kΩ at 1 kHz** (C\_ESD 11 / 18 pF), 96.98 kΩ with the 100 kΩ 1 % low; 56.2 / 55.1 kΩ at 10 kHz; **32.29 / 31.45 kΩ at 20 kHz**: HW-IN-001 still met (≥ 95 kΩ, ≥ 30 kΩ). At DC 100 kΩ ∥ 10.001 MΩ = 99.0 kΩ, so the low corner stays 1 / (2π · 99.0 kΩ · 4.7 µF) = 0.34 Hz. Offset with no source connected: I\_b · 10 MΩ ≤ 20 pA · 10 MΩ = 0.2 mV (DS); with a source, ≤ 20 pA · 101 kΩ ≈ 2 µV. Thermal noise of 10 MΩ, as a current √(4kT / R) = 0.04 pA/√Hz into the ≈ 100 kΩ node: 4 nV/√Hz, against the 100 kΩ's own 40 nV/√Hz (+0.5 % in power).
+
+**RF-filter tolerance** (Rev. 0.742): 1 kΩ 1 % and 220 pF ±5 % → f\_c = 723 kHz ± ≈ 6 %.
 
 The 220 pF filter capacitor already loads the input from ≈ 1 kHz up; "≥ 100 kΩ" (Rev. 0.5.559 and earlier) could not hold with it. With a 1 kΩ source the level change is ≤ 0.014 dB over 20 Hz–20 kHz (front-end round 1, §2).
 
@@ -1281,7 +1287,7 @@ With C at ±2 % (f₀ ∝ 1 / C) the worst centre error is ≈ −3.1 % / +2.8 %
   - Input DC from the preamp passes with gain +1: ≤ 5 mV (RCA, DAC) / 12 mV (jack) (HW-FE-004, §5.5).
   - **Total at the EQ output: ≤ 70.3 + 9.9 + 5 = 85 mV (RCA, DAC), ≤ 92 mV (jack).** After the pad (÷ 4, §5.3): ≤ 23 mV at the volume control; the output buffer's own offset (Assumption, OPA1612 follower: 0.5 mV + 300 nA · ≤ 12.5 kΩ ≈ 4.3 mV) gives ≈ 27 mV at the Stage 4 input, inside HW-PA-005 (±50 mV). SIM −0.03 mV (models without worst-case offsets).
   - Typical values (OPA1612 0.1 mV, 60 nA; OPA1642 1 mV), random signs: per stage √(0.28² + 0.6² + 0.75²) ≈ 1.0 mV, ten stages ≈ 3 mV.
-- **Slider-reading offset (Rev. 0.74, open).** The DC error accumulated up to a stage appears at both ends of that band's track, so its wiper reading shifts by that amount. Worst case (as above): 8 kHz band ≈ 12 + 56 + 8 + 7 ≈ 83 mV, 16 kHz band ≈ 92 mV, 31.5 Hz band ≤ 12 + 7.1 ≈ 19 mV. Against the wiper span (0.99 V for the eight middle bands, 0.50 V for the first and last): **≈ 9 % (middle bands), ≈ 18 % (16 kHz), ≈ 8 % (31.5 Hz)**. Near the centre a band changes by ≈ 15 dB per unit of travel (SIM: +3 dB at a = 0.695), so the displayed setting is off by ≈ 1.3 dB (middle bands) / 2.8 dB (16 kHz) in the worst case; typically ≈ 3 mV, 0.3–0.6 % of span. The sense-node divider (1 MΩ / 1 MΩ, 1 %) adds its own offset, counted with the control-stage sense acquisition. Decision pending (Specifications §4.4).
+- **Slider-reading offset (Rev. 0.74, open).** The DC error accumulated up to a stage appears at both ends of that band's track, so its wiper reading shifts by that amount. Worst case (as above): 8 kHz band ≈ 12 + 56 + 8 + 7 ≈ 83 mV, 16 kHz band ≈ 92 mV, 31.5 Hz band ≤ 12 + 7.1 ≈ 19 mV. Against the wiper span (0.99 V for the eight middle bands, 0.50 V for the first and last): **≈ 9 % (middle bands), ≈ 18 % (16 kHz), ≈ 8 % (31.5 Hz)**. Near the centre a band changes by ≈ 15 dB per unit of travel (SIM: +3 dB at a = 0.695), so the displayed setting is off by ≈ 1.3 dB (middle bands) / 2.8 dB (16 kHz) in the worst case; typically ≈ 3 mV, 0.3–0.6 % of span. The sense-node divider (1 MΩ / 1 MΩ, 1 %) adds its own offset, counted with the control-stage sense acquisition. **Decision (Rev. 0.742): per-unit calibration** (Specifications §4.4): with every slider at its detent the firmware stores each band's offset from the nominal centre reading and subtracts it. Residual: the offset itself is removed; what remains is the span error from the resistor ratios (≤ ±2 %, above) and the repeatability of the detent position (not given in the PTA datasheet; to be measured on the bench); drift with temperature not included.
 - **Headroom (Rev. 0.74, SIM node level).** Hand estimate: the largest internal audio peak is 11.26 V (§5.1) plus 0.5 V of pilot: 20 · log₁₀(16.4 V / 11.76 V) = **2.9 dB** (3.3 dB without the pilot); the EQ output itself carries no pilot. SIM, every op-amp output, 2.83 V peak in, pilot on: worst single band at full boost 11.97 V (500 Hz band, stage-8 node) → 20 · log₁₀(16.4 / 11.97) = **2.73 dB** ≥ 2.5 dB (HW-GAIN-001); adjacent pairs at +6 dB ≥ 7.4 dB; all ten at +3 dB 9.8 dB; all ten at full boost 18.09 V → −0.85 dB (clips; outside the clause).
 
 ### 15.4 Stacking, noise and stability (SIM)
@@ -1290,3 +1296,12 @@ With C at ±2 % (f₀ ∝ 1 / C) the worst centre error is ≈ −3.1 % / +2.8 %
 - All ten at full boost: +15.8 dB; five (250 Hz–4 kHz) +15.7 dB (outside the HW-GAIN-001 clause; the bands add in dB, the skirts of neighbours lift each centre).
 - Noise (flat, pilot on): 12.43 µV(A); one band at full boost 13.80 µV(A) (all ten at full boost 40.3, outside the clause). With OPA1612 band-pass op-amps it was 19.74 µV(A) (Rev. 0.725: 62 % of the power from their current noise, 1.7 pA/√Hz into ≈ 44 kΩ). Budget 16.8 µV(A) (§6).
 - Phase margin with 10 pF across each 10 kΩ feedback resistor: ≥ 60.2° (last stage, 47 Ω + 100 pF load, all-ten cut), ≈ 85° (other summing amps), 90° (band-pass, simplified model); without it −5.6° (last stage, Rev. 0.725).
+
+### 15.5 Graphic-EQ supply branch filter (Specifications §2.4, Rev. 0.742)
+
+Per rail: ferrite bead (≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω) from the ±17 V rail, then 47 µF 35 V low-ESR aluminium electrolytic, then the 20 op-amp packages, each with 100 nF + 10 µF X7R per rail.
+
+- **Load:** 10 × OPA1612 dual (2 × 3.6 mA typ, 4.5 mA max, DS) + 10 × OPA1642 dual (2 × 1.8 mA typ, 2.3 mA max, DS) = **108 mA typ / 136 mA max** quiescent per rail, plus the signal current. Drop: 136 mA × 0.1 Ω = **14 mV**.
+- **Resonance:** the bead behaves as an inductor at audio frequencies (Assumption: ≈ 1 µH, part not chosen). Downstream capacitance ≈ 20 × 10 µF + 47 µF ≈ 247 µF (X7R at 17 V keeps perhaps 60–70 % of 10 µF; Assumption): f\_r = 1 / (2π · √(1 µH · 247 µF)) ≈ **10 kHz** (≈ 12 kHz with the derated ceramics); characteristic impedance Z₀ = √(L / C) ≈ 0.064 Ω.
+- **Damping:** the bead's R\_DC (≤ 0.1 Ω) and the electrolytic's ESR (≈ 0.1–0.5 Ω, Assumption) give Q ≈ Z₀ / R ≲ 1, and a peak impedance ≈ Z₀² / R\_DC ≈ 0.04–0.1 Ω. The electrolytic is too small (47 µF < 247 µF) to be an optimal damping branch; it is not needed for that here, because the peak is already below 0.1 Ω.
+- **Effect:** a 1 mA signal-current change against 0.1 Ω is 0.1 mV on the rail; with the op-amps' supply rejection (OPA1612 ≤ 1 µV/V, ≥ 120 dB; OPA1642 ≤ 2 µV/V, DS) it reaches the signal as < 1 nV, negligible against the 12.4 µV(A) EQ noise. Upstream LDO noise near 10 kHz is passed with a gain ≈ Q ≲ 1 and also rejected by the op-amps. A simulation of the branch is optional (not run).
