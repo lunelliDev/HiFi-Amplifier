@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.8
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.78 | How the hardware does it |
-| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.78 | Every derivation behind the requirements and specifications |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.8 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.8 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.781 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.8 (Nov 21, 2026; decisions of Nov 20, 2026):** CR-37 control stage (MCU), first part (requirements, control-stage decisions 1–3). **HW-MCU-004** no longer states a fixed pin count (it said ≥ 46 while Specifications §10.6 already counted 49): the MCU provides the I/O of Specifications §10.6 plus at least 10 % spare pins; the count is written when the pin map is fixed. **HW-DISP-021** follows the controls: every control position (25: the 10 graphic-EQ DC-pilot sense nodes of HW-EQ-014 and the 15 parametric-EQ sense gangs) reaches the MCU ADC through multiplexers, with at least 2 spare multiplexer inputs (was 19 channels). **HW-IN-013** changed: the RCA/jack relay selects the **jack** when de-energized (was RCA). New **HW-MCU-005**: with the MCU unpowered, in reset or stopped, hardware holds every MCU-driven line in a safe state (muted, bypass, analog source, jack, digital-audio chips in reset, backlight off). New **HW-MCU-006**: every damage-preventing protection works without the MCU, which only reads protection status. New **HW-MCU-007**: SWD and debug-UART headers on the main PCB, inside the chassis. New **HW-MCU-008**: the MCU is held in reset while its 3.3 V supply is out of range. HW-MCU-001 … 003 unchanged. Specifications Rev. 0.8: MCU **STM32G0C1ME** (LQFP80; was the proposed STM32G071RBT6), sense acquisition with 4 × CD74HC4051, an external REF3030 reference, one RC per sense line and 12-bit sampling with 8× oversampling (§10); K-ANA de-energized = jack (§3.1, §3.4, §10.3). New CR-37 rows. The Hardware Design Calculations are unchanged (Rev. 0.781). **Follow-ups:** the firmware documents (Rev. 0.2: source routing with K-ANA de-energized = RCA, safe state "RCA", 19 sense channels, STM32G071RBT6) are not edited; the CD74HC4051 and REF3030 datasheets are to be added; the HW-MCU-004 count is written at control-stage decision 8 (pin map).
 
 **Rev. 0.78 (Nov 21, 2026; decisions of Nov 20, 2026):** CR-36 front-end Stage 3, parametric EQ, second part: the simulation round (parametric-EQ decision 10). No requirement text changes. The noise allocation is kept (16.8 µV(A) at the EQ output; REQ-12 / HW-SYS-002 unchanged): the design was changed instead (OPA1642 integrators, Q network scaled ×0.5 with a 50 kΩ Q pot) and gives 15.3 µV(A) flat (SIM); one band at +12 dB and maximum Q reaches 18.3 µV(A). Stability fixes: 10 pF across each stage summing amplifier's feedback resistor, 22 pF and R\_iso 47 Ω at the re-inverter (it oscillated at ≈ 7.6 MHz). **HW-PEQ-005** stays at ≤ 42 sections, now 12 OPA1612 + 30 OPA1642. Every parametric-EQ requirement (HW-PEQ-001, 002, 006 … 010, HW-EQ-102, 104, 105, HW-GAIN-001) is met in simulation with the final values (`out/stages/peq_final2`). **DEC-15 resolved** for both EQs (E24 capacitors). RISK-11 updated with the simulated noise of both EQs; the CR-36 row of §5 lists the simulations. Specifications Rev. 0.78 §4.5, §4.8, §7.3, §11, §12; Calculations Rev. 0.78 §16 (new). Open: the integrator leak resistor (fit or not), the PTD905 / PTD903 supplier check (DEC-14, RISK-05), the parametric-EQ section of the front-end connection table; firmware follow-ups of Rev. 0.75 unchanged.
 
@@ -132,6 +134,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-34 | Front-end Stage 2 design: preamp output isolation and capacitive-load stability, EQ input and output selection, minimum EQ input impedance, preamp DC limit; HW-EQ-103 restated | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 |
 | CR-35 | Front-end Stage 3 graphic EQ, first part: interpolating constant-Q topology with active 2nd-order band-pass filters; range tolerance, constant Q, interpolation, band accuracy, boost/cut symmetry | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 |
 | CR-36 | Front-end Stage 3 parametric EQ, first part: five bands, gain tolerance and centre detent, Q defined on the response curve, boost/cut mirror, silent centre, no band interaction, per-control L/R tracking, headroom with stacked bands, equal polarity in every mode | HW-PEQ-001 … 010, HW-EQ-002, HW-GAIN-001, HW-EQ-105 |
+| CR-37 | Control stage (MCU), first part: I/O count with spare instead of a fixed number, 25 sense channels plus spare multiplexer inputs, jack as the de-energized input, hardware safe state with the MCU dead, protections independent of the MCU, programming and debug access, supply supervision | HW-MCU-004 … 008, HW-DISP-021, HW-IN-013 |
 | CR-38 | Front-end Stage 3 graphic EQ, second part: cascade of single-band stages, constant-Q limit relaxed and kept as a known non-compliance, interpolation kept as a known non-compliance above ±3 dB, slider position read without a sense gang, headroom clause | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 |
 
 ## 1. Product definition and intended use
@@ -271,7 +274,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-IN-010 | Select between the analog-input path and the DAC output with a signal relay whose de-energized state is analog | NEW | T |
 | HW-IN-011 | Provide a four-position source selector (RCA, Jack, Bluetooth, Optical) read by the MCU as one-hot lines | NEW (MOD from 3-position) | T |
 | HW-IN-012 | Mute before any source change and unmute only after switching has settled | NEW | T, M |
-| HW-IN-013 | Select between RCA and jack with a signal relay whose de-energized state is RCA; no automatic jack detection | NEW | T |
+| HW-IN-013 | Select between RCA and jack with a signal relay whose de-energized state is the **jack**; no automatic jack detection | NEW; MOD Rev. 0.8 (CR-37, de-energized state was RCA; user decision with HW-MCU-005) | T |
 | HW-IN-014 | Amplify the jack input by +6 dB ± 0.2 dB before the input selection, keeping the input impedance of HW-IN-001, so a 1 V RMS portable source reaches the 2 V RMS line level | NEW (CR-19); MOD Rev. 0.5.560 | M |
 | HW-IN-015 | Block DC at each analog input (RCA, jack), so no DC from a source reaches the front end, with the low-frequency −3 dB point ≤ 0.5 Hz | NEW (CR-33) | A, M |
 | HW-IN-016 | Withstand electrostatic discharges at the RCA and jack inputs (signal contacts) per IEC 61000-4-2 level 4 (±8 kV contact, ±15 kV air) without damage, powered or not; normal operation continues afterwards (a click during the discharge is allowed) | NEW (CR-33) | T |
@@ -351,7 +354,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-DISP-012 | Show source (RCA / Jack / Bluetooth / Optical), mode and faults | NEW | I |
 | HW-DISP-013 | Show per-mode content, including the position-4 notice | NEW (DEC-06) | T |
 | HW-DISP-020 | Read control positions ratiometrically from a 3.0 V reference | NEW | M |
-| HW-DISP-021 | Bring 19 sense channels to the MCU ADC through multiplexers, RC ≤ 100 Hz | NEW | M |
+| HW-DISP-021 | Bring every control position (25: the 10 graphic-EQ DC-pilot sense nodes, HW-EQ-014, and the 15 parametric-EQ sense gangs) to the MCU ADC through multiplexers, with at least 2 spare multiplexer inputs, RC ≤ 100 Hz | NEW; MOD Rev. 0.8 (CR-37, was "19 sense channels") | M |
 | HW-DISP-022 | Provide calibration data derived from SPICE and bench | NEW | A, M |
 | HW-DISP-030 | Support a 20 ms scan and redraw-on-change ≤ 10 per second | NEW | T |
 
@@ -386,7 +389,13 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-MCU-001 | Keep the MCU out of the audio path | NEW | I |
 | HW-MCU-002 | Not implement automatic EQ in the MCU | NEW | I |
 | HW-MCU-003 | Store configuration in MCU flash, wear-levelled | PROP | T |
-| HW-MCU-004 | Provide ≥ 46 MCU I/O for the functions listed in Spec §10.6 | MOD (CR-22) | I |
+| HW-MCU-004 | Provide the MCU I/O needed for the functions listed in Specifications §10.6 plus at least 10 % spare pins (rounded up); the resulting count is written when the pin map is fixed | MOD (CR-22); MOD Rev. 0.8 (CR-37, was "≥ 46 MCU I/O for the functions listed in Spec §10.6"; §10.6 counted 49) | I |
+| HW-MCU-005 | With the MCU unpowered, held in reset or with its firmware stopped, hold every MCU-driven line in a safe state set by hardware (pull resistors, de-energized relays): output muted (K-MUTE, DAC XSMT), bypass (HW-MODE-003), analog source (HW-IN-010), jack input (HW-IN-013), Bluetooth and S/PDIF receiver chips held in reset, display backlight off | NEW Rev. 0.8 (CR-37; the states of Specifications §10.3 become a requirement) | T |
+| HW-MCU-006 | Keep every damage-preventing protection (speaker protection, output short-circuit limiter and latched disconnect, bias fail-safe with `PSU_OFF_N`, 65 °C thermal cut-off, power-supply protections) working with the MCU absent, unpowered, held in reset or misbehaving; the MCU only reads protection status lines and never drives a protection | NEW Rev. 0.8 (CR-37; hardware counterpart of FW-SCOPE-004) | T |
+| HW-MCU-007 | Provide on the main PCB, reachable only inside the chassis, an SWD programming header (SWDIO, SWCLK, NRST, 3.3 V, GND; IF-08) and a 3.3 V debug-UART header (TX, RX, GND; IF-09); connector types in the Specifications | NEW Rev. 0.8 (CR-37) | I |
+| HW-MCU-008 | Hold the MCU in reset whenever its 3.3 V supply is outside the MCU's operating range (power-up, power-down, brown-out), so the safe state of HW-MCU-005 applies meanwhile; the method (the MCU's internal brown-out reset or an external supervisor) is chosen in the Specifications | NEW Rev. 0.8 (CR-37) | T |
+
+Verify for HW-MCU-005 / 006 / 008: T = test with the MCU held in reset or unpowered (check every line's state; trip every protection) and a supply-ramp test.
 
 ### 4.9 Audio performance — power amplifier (Spec §8)
 
@@ -518,6 +527,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-34 | HW-EQ-103, HW-EQ-104, HW-MODE-002, HW-FE-003, HW-FE-004 | — (pending: the mode-routing table, if the input switching adds relay coils) | — | Stage 2 simulation (A: `simulations/frontend/run_stage2_iso.py`: loop gain, square wave, load regulation, noise, THD); hand calculation of the DC budget (A); bench: square wave into 600 Ω ∥ 0–10 nF, output DC on each path, level change between modes (M) |
 | CR-35 | HW-EQ-011, HW-EQ-012, HW-EQ-013, HW-EQ-016 … 018 | — (FW-DISPLAY curve model follows the final band shape; the controls are unchanged) | — | Graphic-EQ structure simulation (A: `simulations/frontend/run_geq_c.py`); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut (M) |
 | CR-36 | HW-PEQ-001 … 010, HW-EQ-002, HW-EQ-105, HW-GAIN-001 | — (FW-DISPLAY curve model and sense-gang reading grow from 9 to 15 parametric controls, 25 in total — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Parametric-EQ simulation (A: `simulations/frontend/run_peq_c.py`, final values `out/stages/peq_final2`; loop margins `run_peq_loop.py`, `out/stages/peq_loop_final2`; re-inverter `run_reinv_check.py`; noise `run_eq_noise.py`, `run_eq_noise2.py`; Rev. 0.78); ideal nodal check of the Rev. 0.75 values (A: `simulations/frontend/design/peq_values_check.py`); bench: band ranges, ±12 dB, Q at ±12 dB, boost/cut mirror, 0 dB detent flatness, stacked bands, L/R tracking, polarity per mode (M) |
+| CR-37 | HW-MCU-004 … 008, HW-DISP-021, HW-IN-013 | FW-BOOT-001 (safe outputs first; external pulls hold the same states), FW-INPUT-003 and FW Spec §4.1 source routing (K-ANA de-energized now = jack), FW Spec safe-state line (§4, "RCA, bypass"), FW-SCOPE-004 (protections), sense-channel count 19 → 25 (FW-DISPLAY, `adc_sense`), MCU part (STM32G071RBT6 → STM32G0C1ME) — firmware documents not edited, follow-up pending | IF-06, IF-07, IF-08, IF-09 | Test with the MCU held in reset / unpowered (line states, protection trips), supply-ramp test for HW-MCU-008, inspection of headers and pin budget |
 | CR-38 | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 | — (FW-DISPLAY curve model: cascade of single-band responses at Q 1.0, the dB sum of the bands; the ten slider positions are read from the DC pilot with ≈ 1 s averaging instead of sense gangs — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Graphic-EQ cascade simulation (A: `simulations/frontend/run_geq_cas.py`, `out/stages/geq_cas3`, DC pilot `out/stages/geq_pilot`; final round with the decided values, node-level headroom included, `out/stages/geq_final_cw10`, Rev. 0.74); hand calculation of the worst-case output DC (A, Calculations §15.3); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut, constant-Q change, slider readings against position, output DC (M) |
 
 ## 6. Decisions, risks and first experiments

@@ -1,14 +1,15 @@
-# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.3
+# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.4
 
 **Date:** Nov 21, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (Stage 1 and Stage 2 simulated alone, front-end round 1 and `run_stage2_iso.py`; graphic EQ simulated, final round `run_geq_cas.py`; parametric EQ simulated, final values `run_peq_c.py`; not built)
 
-**Source:** Hardware Specifications Rev. 0.742 §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–10: graphic EQ, 11–14: parametric EQ).
+**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–10: graphic EQ, 11–14: parametric EQ).
 
 **Change history**
 
 - Rev. 0.1 (Nov 20, 2026): first issue; Stage 1 (RCA and jack input networks, jack ×2 stage, input relays K-ANA / K-SRC, Z-buffer) and Stage 2 (preamp with output isolation network), for drawing the schematic. The table is a guide only: the schematic may use other net names, designators and part letters. Nov 21, 2026 (before the first commit, same revision): graphic EQ added (§7–§9: branch filter and decoupling, the ten cascade stages, slider sensing; Hardware Specifications Rev. 0.741 §4.4); net index, ports and open points extended.
 - Rev. 0.2 (Nov 21, 2026): open points closed by the author's decisions (Hardware Specifications Rev. 0.742): RF-filter ratings (R402 / R404 1 kΩ 1 % thin film, C402 / C404 220 pF C0G 50 V ±5 %); one dual OPA1642 for both Z-buffer channels; new Z-buffer bias resistors R409 / R509 10 MΩ; graphic-EQ branch filter (bead ≈ 600 Ω at 100 MHz, 47 µF 35 V electrolytic, polarised pins); graphic-EQ capacitor ratings; slider Bourns PTA6044-2210DPB203 with pins 1 / 2 / 3 per gang; slider-reading offset handled in firmware. Still open: connector and relay pin numbers, the K-ANA swap (§12).
 - Rev. 0.3 (Nov 21, 2026): parametric EQ added (§10–§12: branch filter and decoupling, the five cascade stages with their state-variable filters and controls, the re-inverter; Hardware Specifications Rev. 0.78 §4.5); net index, ports and open points renumbered and extended (§13–§15); open points 12–14 closed by the author's decisions (Hardware Specifications Rev. 0.781: branch filter and capacitor ratings as the graphic EQ, resistor tolerances, no integrator leak resistor); item 11 (PTD90 pins) open until the datasheet is added.
+- Rev. 0.4 (Nov 21, 2026): K-ANA de-energized = jack (Hardware Requirements / Specifications Rev. 0.8, HW-IN-013, HW-MCU-005): K601 NC ↔ NO swapped on both poles (open point 1 closed).
 
 ## 0. How to read this table
 
@@ -17,7 +18,7 @@
 - **Zones:** RCA network (§2) in Zone S at the rear panel; jack network and ×2 stage (§3) at the jack (front panel, Zone A, DEC-24); relays, Stage 1, Stage 2 and both EQs in Zone A (Spec §2.1); the sliders and the parametric-EQ pots on the front panel.
 - **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `SGND` (signal ground), `+17V`, `-17V` (Zone A front-end rails from the local LDOs, Spec §2.4; the same nets feed the Stage 4 DC servo), `+17V_GEQ`, `-17V_GEQ`, `+17V_PEQ`, `-17V_PEQ` (the graphic- and parametric-EQ branches after their ferrite filters), `VREF_3V0` (+3.0 V sense reference, REF3030, control stage decision 3), `+6V5_RLY` (relay-coil supply from the +6.5 V branch; never an analog rail, Spec §2.4).
 - **Pin numbers:** SOIC-8 OPA1642 / OPA1612 standard dual pinout (DS): 1 OUT A, 2 –IN A, 3 +IN A, 4 V–, 5 +IN B, 6 –IN B, 7 OUT B, 8 V+. DFN1006-2 PESD5V0G1BL: 1 K1, 2 K2 (bidirectional, either orientation). Film and ceramic capacitors and resistors: 1 / 2 (no polarity). RCA pair, jack and relays: pin names only (T / S, T / R / S, COM / NC / NO / coil) — the part is not chosen; write the numbers when it is. Sliders (PTA6044, DS schematic): pins 1 / 2 / 3 per gang, written A-1 … A-3 (gang A, L) and B-1 … B-3 (gang B, R). Rotary pots PTD903 / PTD905: written A-1 … E-3 per gang (1 CCW, 2 wiper, 3 CW; to check, §15 item 11). Ferrite beads: 1 / 2. Electrolytic capacitors: + / –.
-- **Relay states (as written in Spec Rev. 0.742 §3.1, §3.4):** K-ANA de-energized (NC) = RCA, energized (NO) = jack; K-SRC de-energized (NC) = analog, energized (NO) = DAC. **Pending:** the Rev. 0.8 draft (control stage, decision 1, HW-IN-013 MOD) makes the jack the de-energized input: K601 NC ↔ NO swap when Rev. 0.8 is written.
+- **Relay states (Spec Rev. 0.8 §3.1, §3.4, §10.3):** K-ANA de-energized (NC) = **jack**, energized (NO) = RCA (HW-IN-013 MOD, Rev. 0.8; swapped in Rev. 0.4 of this table); K-SRC de-energized (NC) = analog, energized (NO) = DAC.
 - **Ratings** come from Hardware Specifications §3.1, §4.9, §11 and Calculations §4, §5.5. Where the Specifications set no tolerance or voltage rating (RF-filter 1 kΩ and 220 pF), the table says so; they are set in a later revision.
 - **Connects to** lists the other pins of the same net on the L sheet (the R sheet is the same with 5xx; for shared parts, section B / pole 2 pins list the R-sheet pins).
 - **L / R columns** (the CSV's *Drawn* column): tick when that pin is drawn on the L or R sheet; "—" when the pin does not exist on that sheet. The CSV's *Checked* column is for the review of the drawn sheet.
@@ -66,8 +67,8 @@
 | R401 / R501 | Resistor (input resistor) | 100 kΩ 1 % (Calc §4; ≤ 2.83 V peak, negligible power) | 1 | 1 | `RCA_DC_x` | C401.2, R402.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R402 / R502 | Resistor (RF filter, series) | 1 kΩ 1 %, thin film, 0603 (Rev. 2.0 value; ratings Spec Rev. 0.742) | 1 | 1 | `RCA_DC_x` | C401.2, R401.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `RCA_RF_x` | C402.1, K601.NC1 | [ ] | [ ] |
-| C402 / C502 | Capacitor C0G (RF filter, shunt) | 220 pF C0G, 50 V, ±5 %, 0603 (f_c 723 kHz ± 6 %; ratings Spec Rev. 0.742) | 1 | 1 | `RCA_RF_x` | R402.2, K601.NC1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `RCA_RF_x` | C402.1, K601.NO1 | [ ] | [ ] |
+| C402 / C502 | Capacitor C0G (RF filter, shunt) | 220 pF C0G, 50 V, ±5 %, 0603 (f_c 723 kHz ± 6 %; ratings Spec Rev. 0.742) | 1 | 1 | `RCA_RF_x` | R402.2, K601.NO1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 
 ## 3. Jack input network and ×2 stage (Zone A, front panel)
@@ -89,13 +90,13 @@
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | U601 | Op-amp, dual OPA1642 (SOIC-8), jack ×2 stage: section A = L, section B = R (Spec §3.1, §7.3) | Non-inverting ×2 (+6.0 dB, HW-IN-014); ±17 V | 3 | +IN A | `JACK_RF_L` | R404.2, C404.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `JACK_FB_L` | R405.2, R406.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `JACK_OUT_L` | R405.1, K601.NO1 | [ ] | — |
+|  |  |  | 1 | OUT A | `JACK_OUT_L` | R405.1, K601.NC1 | [ ] | — |
 |  |  |  | 5 | +IN B | `JACK_RF_R` | R504.2, C504.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `JACK_FB_R` | R505.2, R506.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `JACK_OUT_R` | R505.1, K601.NO2 | — | [ ] |
+|  |  |  | 7 | OUT B | `JACK_OUT_R` | R505.1, K601.NC2 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V` | global net (see net index) | [ ] | — |
-| R405 / R505 | Resistor (jack stage Rf) | 1 kΩ 0.1 %, thin film (HW-IN-014) | 1 | 1 | `JACK_OUT_x` | U601.1, K601.NO1 | [ ] | [ ] |
+| R405 / R505 | Resistor (jack stage Rf) | 1 kΩ 0.1 %, thin film (HW-IN-014) | 1 | 1 | `JACK_OUT_x` | U601.1, K601.NC1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `JACK_FB_x` | U601.2, R406.1 | [ ] | [ ] |
 | R406 / R506 | Resistor (jack stage Rg) | 1 kΩ 0.1 %, thin film | 1 | 1 | `JACK_FB_x` | U601.2, R405.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
@@ -104,11 +105,11 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| K601 | Relay K-ANA (RCA / jack, HW-IN-013); pole 1 = L, pole 2 = R; coil on the L sheet | DPDT signal relay: gold-clad (preferably bifurcated) contacts for dry circuits, ≤ 100 mΩ, ≥ 80 dB isolation at 10 kHz, 5 V coil ≤ 150 mW, sealed (Spec §3.1); part chosen with the control stage (MCU decision 4); pin numbers per that part | NC1 | NC 1 | `RCA_RF_L` | R402.2, C402.1 | [ ] | — |
-|  |  |  | NO1 | NO 1 | `JACK_OUT_L` | U601.1, R405.1 | [ ] | — |
+| K601 | Relay K-ANA (RCA / jack, HW-IN-013); pole 1 = L, pole 2 = R; coil on the L sheet | DPDT signal relay: gold-clad (preferably bifurcated) contacts for dry circuits, ≤ 100 mΩ, ≥ 80 dB isolation at 10 kHz, 5 V coil ≤ 150 mW, sealed (Spec §3.1); part chosen with the control stage (MCU decision 4); pin numbers per that part | NC1 | NC 1 | `JACK_OUT_L` | U601.1, R405.1 | [ ] | — |
+|  |  |  | NO1 | NO 1 | `RCA_RF_L` | R402.2, C402.1 | [ ] | — |
 |  |  |  | COM1 | COM 1 | `ANA_L` | K602.NC1 | [ ] | — |
-|  |  |  | NC2 | NC 2 | `RCA_RF_R` | R502.2, C502.1 | — | [ ] |
-|  |  |  | NO2 | NO 2 | `JACK_OUT_R` | U601.7, R505.1 | — | [ ] |
+|  |  |  | NC2 | NC 2 | `JACK_OUT_R` | U601.7, R505.1 | — | [ ] |
+|  |  |  | NO2 | NO 2 | `RCA_RF_R` | R502.2, C502.1 | — | [ ] |
 |  |  |  | COM2 | COM 2 | `ANA_R` | K602.NC2 | — | [ ] |
 |  |  |  | C+ | Coil + | `+6V5_RLY` | global net (see net index) | [ ] | — |
 |  |  |  | C– | Coil – | `K_ANA_DRV` | port to the relay driver (control stage, MCU decision 4) | [ ] | — |
@@ -1625,12 +1626,12 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `RCA_IN_L` | J601.T-L, D401.1, C401.1 |
 | `SGND` | J601.S-L, D401.2, R401.2, C402.2, J602.S, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, R705.2, U902.3, U911.3, R715.2, U912.3, U921.3, R725.2, U922.3, U931.3, R735.2, U932.3, U941.3, R745.2, U942.3, U951.3, R755.2, U952.3, U961.3, R765.2, U962.3, U971.3, R775.2, U972.3, U981.3, R785.2, U982.3, U991.3, R795.2, U992.3, C705.2, C715.2, C725.2, C735.2, C745.2, C755.2, C765.2, C775.2, C785.2, C795.2, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.C-1, RV3002.C-1, R1006.2, R1007.2, RV3003.E-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.C-1, RV3102.C-1, R1106.2, R1107.2, RV3103.E-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.C-1, RV3202.C-1, R1206.2, R1207.2, RV3203.E-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.C-1, RV3302.C-1, R1306.2, R1307.2, RV3303.E-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.C-1, RV3402.C-1, R1406.2, R1407.2, RV3403.E-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3 |
 | `RCA_DC_L` | C401.2, R401.1, R402.1 |
-| `RCA_RF_L` | R402.2, C402.1, K601.NC1 |
+| `RCA_RF_L` | R402.2, C402.1, K601.NO1 |
 | `JACK_IN_L` | J602.T, D402.1, C403.1 |
 | `JACK_DC_L` | C403.2, R403.1, R404.1 |
 | `JACK_RF_L` | R404.2, C404.1, U601.3 |
 | `JACK_FB_L` | U601.2, R405.2, R406.1 |
-| `JACK_OUT_L` | U601.1, R405.1, K601.NO1 |
+| `JACK_OUT_L` | U601.1, R405.1, K601.NC1 |
 | `+17V` | U601.8, U602.8, U603.8, C601.1, C602.1, C605.1, C606.1, C609.1, C610.1, FB901.1, FB3901.1 |
 | `-17V` | U601.4, U602.4, U603.4, C603.1, C604.1, C607.1, C608.1, C611.1, C612.1, FB902.1, FB3902.1 |
 | `ANA_L` | K601.COM1, K602.NC1 |
@@ -1853,7 +1854,7 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 
 | # | Point | Status | Resolution |
 | --- | --- | --- | --- |
-| 1 | K-ANA de-energized state | Decided, not yet written | Control-stage decision 1 (Nov 20): the jack is the de-energized input (HW-IN-013 MOD, Rev. 0.8 draft). The table follows Spec Rev. 0.742 §3.1 (RCA) until Rev. 0.8 is written; then swap K601 NC ↔ NO. |
+| 1 | K-ANA de-energized state | Closed (Rev. 0.4) | Jack = de-energized (Hardware Requirements / Specifications Rev. 0.8, HW-IN-013, HW-MCU-005): K601 NC1 / NC2 = jack, NO1 / NO2 = RCA. |
 | 2 | RF-filter parts | Closed (Rev. 0.2) | 1 kΩ 1 % thin film 0603; 220 pF C0G 50 V ±5 % 0603 (Spec Rev. 0.742 §3.1). |
 | 3 | Stage 1 Z-buffer package | Closed (Rev. 0.2) | One dual OPA1642 for both channels, U602 (Spec Rev. 0.742 §7.3). |
 | 4 | Connector and relay pin numbers | **Open** | RCA pair, jack and signal relays not chosen; the author adds their datasheets later (relays also with control-stage decision 4). Pin names until then. |
