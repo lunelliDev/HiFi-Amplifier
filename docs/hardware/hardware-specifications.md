@@ -1,14 +1,14 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.7
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.725
 
-Nov 15, 2026 · @Cristian Camilo Osorio Mesa
+Nov 20, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.7*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.725*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.7 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.7 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.725 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.725 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,11 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.725** (front-end Stage 3, graphic EQ, second part, CR-38, decided Nov 20, 2026):
+
+- §4.4 rewritten: cascade of ten single-band reciprocal stages per channel (HW-EQ-013), 2nd-order MFB band-pass Q 1.0, OPA1612 summing amps and OPA1642 band-pass op-amps (noise), 10 pF across each summing amp's feedback resistor (stability), R\_iso 47 Ω at the last stage, headroom clause (HW-GAIN-001), dual-gang 20 kΩ sliders read by a DC pilot on the audio gang (HW-EQ-014), simulated results, the two known non-compliances (HW-EQ-012, HW-EQ-016) and what is still open (part values proposed in Calculations §15, the pilot's wiper capacitor, the final simulation round).
+- §4.8: graphic-EQ op-amp count and simulated noise. §7.3: graphic-EQ rows. §11: slider row, new DC-pilot row. §12: graphic-EQ row.
 
 **Changes in Rev. 0.7** (front-end Stage 3, graphic EQ, first part, CR-35, decided Nov 15, 2026):
 
@@ -346,18 +351,40 @@ Relay de-energized state = bypass, so a dead MCU leaves the path in bypass (HW-M
 
 Active stages: input RF filter, input relays, Stage 1 (×1), Stage 2 (×1), K-EQ1 contacts, −12 dB pad, volume pot, output buffer, K-MUTE, Stage 4. No EQ op-amp is in the path (HW-EQ-101). Bypass gain equals flat-EQ gain within ±0.5 dB (HW-EQ-102): both EQs are designed for unity gain at 0 dB settings. Only the selected path is connected to Stage 2 (in bypass, the pad) and the EQ inputs are grounded (§4.2). The volume pot is always driven from the pad at the K-EQ1 common, so it sees the same source impedance in every mode, and Stage 2's feedback holds its output level within ±0.05 dB whatever its load (HW-EQ-103, §4.9).
 
-### 4.4 Mode 2 — 10-band graphic EQ (Rev. 0.7, CR-35; design in progress)
+### 4.4 Mode 2 — 10-band graphic EQ (Rev. 0.725, CR-35 / CR-38; design in progress)
 
 - Bands (HW-EQ-010): 31.5, 63, 125, 250, 500 Hz, 1, 2, 4, 8, 16 kHz.
 - Range ±12 dB ± 1 dB at full slider travel, 0 dB centre detent (HW-EQ-011).
-- **Topology (HW-EQ-013): interpolating constant-Q.** Each band has its own active band-pass filter, centred on the band; the slider sets how much of that band is added to the signal (boost) or removed from it (cut), and nothing at the centre detent. One network per channel, one shared multi-gang control per band (§4.1).
-- **Band filter: 2nd-order multiple-feedback (MFB) band-pass, one op-amp per band.** 2nd order because neighbouring 2nd-order bands meet at ±45° of phase and fill in between each other, while 4th-order (Butterworth) band-pass filters meet at ±90° and cancel between two boosted bands; MFB rather than a gyrator RLC tank with a buffer because it needs one op-amp per band instead of two.
-- **Constant Q (HW-EQ-012):** the band's width does not change with the slider setting (±10 % between ±3 and ±12 dB). The Q value is chosen with the summing stage, by simulation, for interpolation (HW-EQ-016: two adjacent sliders at the same setting stay within ±1 dB of it between their centres).
-- **Boost/cut symmetry (HW-EQ-018):** a cut is the mirror image of the equal boost within ±1 dB; a plain add/subtract gives a much narrower cut, so the summing stage has to provide it.
-- **Band accuracy (HW-EQ-017):** each centre within ±5 % of nominal.
-- **Open (decided next, in this order):** summing stage and band Q (simulation `simulations/frontend/run_geq_c.py` running); headroom with several bands boosted (HW-GAIN-001); sliders: value, law, L/R tracking (HW-EQ-002, HW-EQ-014; the 10 kΩ linear value of the earlier proposal is not confirmed); part values (E24, DEC-15); op-amps and the noise share (§4.8); stability and decoupling. Op-amp count: 10 band filters plus the summing stage per channel, the summing count depending on its structure.
-- Controls (HW-EQ-014): 10 × 3-gang sliders (two audio gangs, one sense gang).
-- Parts (HW-EQ-015): polypropylene or C0G ±2 % capacitors; 0.1 % thin-film resistors where they set frequency.
+- **Structure (HW-EQ-013, Rev. 0.725): a cascade of ten single-band stages per channel,** in signal order 31.5 Hz → 16 kHz. Each stage is an inverting summing amplifier: R\_IN = R\_F = 10 kΩ from the stage input x and the stage output y, R\_B = 13.3 kΩ from its band-pass output b, so y = −(x + k · b) with k = R\_F / R\_B ≈ 0.75. The slider (one audio gang per channel) runs from x (cut end) to y (boost end); its wiper w drives the band-pass, which gives b = −w at the band centre. Full boost gives 1 / (1 − k), full cut (1 − k): ±12 dB with an exact boost/cut mirror (HW-EQ-018). At the centre detent the wiper sits at (x + y) / 2 = 0 at every frequency, so a centred band has no effect (silent centre). Ten inverting stages make the EQ non-inverting (no re-inverter). The last stage drives the output through R\_iso = 47 Ω outside its loop. Derivation: Calculations §15.
+- **Why the cascade (decision 5a, Nov 20, 2026):** the shared-node structures simulated before (`simulations/frontend/run_geq_c.py`: feed-forward S1, reciprocal S2, centre-referenced S3) each failed one or more of boost/cut symmetry, a silent centre, noise (26–50 µV(A)), input impedance (down to 33 Ω), stacking (all ten bands +22 … +58 dB) or stability. In the cascade the bands stack as a sum in dB (all ten at full boost +15.6 dB) and none of those failures occurs.
+- **Band filter (decision 5b): 2nd-order multiple-feedback (MFB) band-pass, gain −1 at f₀, Q = 1.0,** with C1 = C2 = C, R2 = R1, R3 = 2 · R1 and f₀ = 1 / (2π · R1 · C) (Calculations §15.2). Q 1.0 gives the least interpolation error at ±6 dB settings among the values simulated (0.75 … 1.8).
+- **Op-amps (§7.3):** summing amplifiers OPA1612 (lowest voltage noise); band-pass filters **OPA1642** (JFET): with OPA1612 there, their current noise into the 44 kΩ network was 62 % of the noise power (19.7 µV(A) flat); with OPA1642, **12.4 µV(A)** (SIM). 20 op-amp sections per channel, 40 in total (10 dual OPA1612, 10 dual OPA1642).
+- **Stability:** 10 pF C0G across each summing amplifier's 10 kΩ feedback resistor. Without it the last stage (driving 47 Ω + 100 pF) had −5.6° of phase margin and the others 9–11°; with 10 pF the worst is 59.9° (last stage), ≈ 85° elsewhere, band-pass 90° (simplified OPA1642 model) (SIM).
+- **Headroom (HW-GAIN-001, graphic-EQ clause):** inside a stage no node exceeds that stage's own input or output level (the band-pass output is at most the wiper voltage), so the no-clipping guarantee is set by the running total after each stage: it holds for settings whose running total stays ≤ +12 dB. All ten bands at full boost (+15.6 dB) are outside it. A node-level simulation of every op-amp output confirms the ≥ 2.5 dB margin in the final round.
+- **Sliders (HW-EQ-014, Rev. 0.725):** 20 kΩ linear, **dual-gang** (left and right audio), centre detent (Bourns PTA or TT PSxxM class, datasheets in `docs/datasheets/`; no 3-gang slider is offered). The positions are read with the DC pilot below. The simulations so far used 22 kΩ; 20 kΩ is the nearest standard value and is checked in the final round.
+- **Slider sensing by a DC pilot (Rev. 0.725, PROP):** each stage passes DC with a gain of exactly −1 (the band-pass has no DC gain), so a DC put into the first stage travels through all ten with alternating sign and no slider changes it. A **60.4 kΩ 0.1 %** resistor from the +3.0 V sense reference (REF3030) into the first summing node sets the first stage output to −0.5 V; every slider track then has ±0.5 V at its ends (0 / −0.5 V on the first, −0.5 / 0 V on the last) and its wiper DC is linear in its position. A second 60.4 kΩ from the same reference into the last summing node cancels the DC at the EQ output. A film capacitor **C\_W** between each wiper and its band-pass input (both channels, for L/R symmetry) keeps DC out of the wiper contact (no crackle) and out of the band-pass. Each left-channel wiper is read through 1 MΩ to a sense node pulled to +3.0 V by 1 MΩ, with 1 µF to ground (level shift to 1.25–1.75 V, ≈ 0.3 Hz), then by a CD74HC4051 mux and the ADC; the firmware averages over ≈ 1 s to remove the bass that rides on the wiper, so the displayed graphic-EQ curve follows a slider move with ≈ 1 s of delay. Step-by-step explanation: `docs/explanations/graphic-eq-slider-sensing.html` (local page). Figures in Calculations §15.3.
+- **Simulated (SIM, Q 1.0, OPA1642 band-pass, 10 pF, slider 22 kΩ, ideal capacitor values; `simulations/frontend/run_geq_cas.py`, `out/stages/geq_cas3`, pilot `out/stages/geq_pilot`; design evidence, not a measurement):**
+
+| Quantity | Result | Requirement |
+| --- | --- | --- |
+| Flat (all sliders centred) | 0.16 dB, mostly the −0.10 dB of R\_iso into the 3.98 kΩ load | ±0.5 dB (HW-EQ-102) |
+| Single band at full travel | +11.90 … +11.94 / −12.13 … −12.17 dB | ±12 dB ± 1 dB (HW-EQ-011) |
+| Band centre error | ≤ 0.63 % (16 kHz) | ±5 % (HW-EQ-017) |
+| Boost/cut mirror | 0.32–0.43 dB (twice the −0.10 dB level included) | ±1 dB (HW-EQ-018) |
+| Q change, ±3 vs ±12 dB settings | −28 % boost, −31 … −32 % cut | ±20 % (HW-EQ-012): **known non-compliance** |
+| Adjacent pair, between the centres | ±3 dB: ≤ 0.67 dB; ±6 dB: 1.10 dB; full travel: +1.48 / −3.52 dB | ±1 dB (HW-EQ-016): **known non-compliance above ±3 dB** |
+| All ten at full boost | +15.6 dB (five bands 250 Hz–4 kHz: +15.4 dB) | outside the HW-GAIN-001 clause |
+| Input impedance | ≥ 3.06 kΩ (all-ten boost), 5.24 kΩ flat | ≥ 600 Ω (HW-EQ-104) |
+| Noise, flat / one band +12 dB | 12.37 / 13.71 µV(A) | 16.8 µV(A) at the EQ output (§4.8) |
+| Phase margin | ≥ 59.9° | — |
+| Transient (simplified op-amps, all ten boosted) | decays, no clipping | — |
+| DC pilot (C\_W = 4.7 µF) | spans 0.50 V (0.25 V first and last band), non-linearity ≤ 0.43 % (0.91 %) of span, each reading independent of the other sliders, output DC −0.03 mV, noise 12.39 µV(A); **31.5 Hz band +11.31 dB, centre +2.2 %** (63 Hz +11.60 dB, +1.1 %); bass ripple on the raw reading up to 24 % of span (averaged away) | C\_W chosen in the final round (10 or 22 µF) |
+
+- **Known non-compliances (Rev. 0.725, user decisions):** HW-EQ-012 (constant Q within ±20 %): the cascade gives −27 … −33 %, set by the stage form that gives the exact mirror and the silent centre; HW-EQ-016 (interpolation within ±1 dB): met at ±3 dB settings, not at ±6 dB or full travel. Both are recorded, not met.
+- **Open (next):** part values (decision 8: the E24 / E96 set proposed in Calculations §15.2, with the 20 kΩ slider); C\_W; the final simulation round (all studies with those values, node-level headroom); decoupling; the graphic-EQ section of the front-end connection table.
+- Parts (HW-EQ-015): polypropylene film (≥ 20 nF) or C0G (below) ±2 % capacitors; 0.1 % thin-film resistors where they set frequency.
+
+**Superseded (Rev. 0.7 … 0.725):** the shared-node "interpolating constant-Q" structures S1 / S2 / S3 (one band-pass per band summed on common nodes); see the decision 5a bullet above.
 
 **Superseded proposal (up to Rev. 0.5.565):** series-resonant gyrator cells (L = R1·R2·C1) on the slider wipers of one non-inverting boost/cut amplifier, proportional Q ≈ 1.8 at full travel, 22 op-amp sections for both channels (value table in git history, derivation in Calculations §11). Front-end round 1 found no value of the boost/cut resistor that met range, noise and headroom together, band centres drifting up to 25 % at the ends, and two adjacent boosted bands reaching up to +20 dB.
 
@@ -416,7 +443,7 @@ The whole-system limits are split between the parts of the chain so each stage c
 | Front end + EQ + pad (Stage 1 to the volume pot) | ≤ 84 µV(A) | ≤ 17 µV(A) at the EQ output | HW-SYS-001/002 |
 | **Total** (RMS sum) | **≤ 89 µV(A)**, SNR ≥ 100 dB(A) | — | HW-SYS-001/002 |
 
-The EQ's 17 µV(A) is the tightest figure in the budget (RISK-11): it covers Stage 1, Stage 2, the active EQ (up to 22 op-amp sections for the graphic EQ) and the pad's thermal noise. It favours low resistor values in the EQ networks and the OPA1612 wherever the source impedance is low (§7.3).
+The EQ's 17 µV(A) is the tightest figure in the budget (RISK-11): it covers Stage 1, Stage 2, the active EQ (graphic EQ: 40 op-amp sections, 12.4 µV(A) flat simulated, Rev. 0.725, §4.4) and the pad's thermal noise. It favours low resistor values in the EQ networks and the OPA1612 wherever the source impedance is low (§7.3).
 
 **Distortion (worst-case sum, power stage + front end).**
 
@@ -574,8 +601,8 @@ OPA1642 and OPA1612 figures are from TI product pages; their datasheet test cond
 | Jack gain stage (×2) | Up to 100 kΩ | OPA1642 | JFET: same reason as Stage 1 |
 | Stage 1 Z-buffer | Up to 100 kΩ | OPA1642 (confirmed Rev. 0.5.560) | JFET: bias current × 100 kΩ negligible (≤ 20 pA × 101 kΩ ≈ 2 µV); a follower clips at +13.5 V (input common mode ≤ V+ − 3.5 V), 13.6 dB above the 2.83 V peak it carries (Calculations §5.1) |
 | Stage 2 preamp | Low (Z-buffer output) | OPA1612 (confirmed Rev. 0.5.565) | Lowest voltage noise; drives the selected EQ input (≥ 600 Ω, HW-EQ-104) or the pad through R\_iso 47 Ω, with feedback taken after it (§4.9) |
-| GEQ band-pass filters (20, MFB, Rev. 0.7) | Slider wiper or summing network (structure open) | Open (with the noise share) | Chosen with the summing stage and the slider value; the earlier OPA1642 choice was for the gyrators |
-| GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain (graphic-EQ summing structure open, Rev. 0.7) |
+| GEQ band-pass filters (20, MFB, Rev. 0.7; op-amp Rev. 0.725) | Slider wiper through the 21–23 kΩ MFB input; 42–46 kΩ in the feedback | OPA1642 (Rev. 0.725) | JFET: the OPA1612's current noise into the 44 kΩ network was 62 % of the graphic EQ's noise power; with OPA1642 12.4 µV(A) flat (SIM, §4.4) |
+| GEQ/PEQ summing | ≈ 10 kΩ | OPA1612 | Low noise, high loop gain; graphic EQ: one per cascade stage, 10 pF across the 10 kΩ feedback resistor (Rev. 0.725, §4.4) |
 | PEQ SVFs (18) | 1–100 kΩ | OPA1642 | Low bias current across the tuning range |
 | Output buffer | ≤ 12.5 kΩ (volume pot) | OPA1612 | Drives Stage 4's 1 kΩ input and cable via 47 Ω (2.7 mA peak at full level; the OPA1612 is characterised down to 600 Ω) |
 | DC servo (Stage 4, §8) | 2.2 MΩ | OPA2141 (MOD, CR-24; was OPA134 / TL071) | Outside the forward path; the output offset equals the op-amp's own Vos: ≤ 3.5 mV at the OPA141's datasheet maximum (REQ-08); one dual for both channels |
@@ -1114,7 +1141,8 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Input DC-blocking capacitors (NEW, Rev. 0.5.560) | 4.7 µF polypropylene film, ≥ 50 V, ×4 | HW-IN-015; low corner 0.34 Hz | To select | — |
 | Jack-stage resistors (Rev. 0.5.560) | Rf = Rg = 1 kΩ, 0.1 % thin film, ×4 | Gain +6.0 dB ± 0.02 dB (HW-IN-014) | — | — |
 | Relay drivers | ULN2003A (TI) or discrete MOSFET + diode | 5 channels, flyback protection | To verify | — |
-| EQ sliders | 10 kΩ linear, 3-gang, centre detent, 45–60 mm | Gang tracking, 3-gang availability | To verify; sourcing risk (RISK-05) | — |
+| EQ sliders (MOD Rev. 0.725) | 20 kΩ linear, **dual-gang** (L / R audio), centre detent, 45–60 mm (Bourns PTA, TT PSxxM class) | Gang tracking 3 dB (DS); no 3-gang part: position read by the DC pilot (§4.4) | Datasheets in `docs/datasheets/`; sourcing to confirm (RISK-05) | TT PSxxG (no detent) |
+| Graphic-EQ DC pilot (NEW, Rev. 0.725, PROP) | 2 × 60.4 kΩ 0.1 % per channel from the +3.0 V reference; C\_W film (10 or 22 µF, open) × 20; per sensed band 2 × 1 MΩ 1 % + 1 µF X7R | Slider position without a sense gang (HW-EQ-014) | Simulated (§4.4) | 3-gang slider by special order; rotary PTD903 |
 | Parametric controls | 5-gang (f), 3-gang (Q, gain) rotary pots | Tracking, gang count | To verify; sourcing risk (RISK-05) | §4.5 alternatives |
 | EQ capacitors | Polypropylene film (WIMA FKP/MKP class) or C0G ±2 % | Low dielectric absorption | To verify | — |
 | Output MOSFETs | IRFP240 / IRFP9240 (Vishay), CONF from Rev. 2.0 | R\_thJC ≤ 0.83 °C/W, T\_J ≤ 150 °C, 150 W at T\_C = 25 °C | Checked (`docs/datasheets/`) | — |
@@ -1164,7 +1192,7 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | Stage 1 Z-buffer | Designed (Rev. 0.5.560; front-end round 1: −0.009 dB, 0.72 µV(A)) | Op-amp OPA1642 confirmed; TL072 dropped | — | §7 | K-SRC → Stage 2 | — | 0 dB ± 0.1 dB; noise budget met | Initial |
 | Stage 2 preamp | Designed (Rev. 0.5.565; simulated alone, `run_stage2_iso.py`) | Gain ×1 (CR-19, DEC-03 resolved); ±17 V rails; output isolation network, DC-coupled (CR-34) | R\_iso 47 Ω, R\_f 100 Ω, C\_f 4.7 nF per channel | §7 | Stage 1 → mode relays | — | 0 dB ± 0.1 dB; stable into 600 Ω … open ∥ 0–10 nF (square wave); output DC within HW-FE-004; level change between modes ≤ ±0.05 dB; no clipping at 2 V RMS + 12 dB, ≥ 2.5 dB margin | Initial |
 | Mode routing (K-EQ1/2, K-MUTE) | Undesigned | New; inputs and outputs of each EQ switched, unselected EQ input grounded (CR-34) | 3 relays or more (arrangement with the control stage), drivers | MCU | Stage 2 → EQs → volume | DEC-13, DEC-22 | Correct path in all 16 input × mode cases; click below TBD mV | Initial |
-| 10-band graphic EQ | In design (Rev. 0.7: interpolating constant-Q, 2nd-order MFB band-pass per band; summing, Q and values open) | Replaces 5-band Stage 3; gyrator proposal superseded (CR-35) | 10 band-pass op-amps + summing stage per channel, 3-gang sliders | Slider sourcing, DEC-15 | Stage 2 → mode relays | Summing stage, Q, DEC-15, RISK-05 | f0 within ±5 %, ±12 dB ± 1 dB, interpolation and boost/cut symmetry within ±1 dB, constant Q, L/R tracking ≤ 1 dB | Initial |
+| 10-band graphic EQ | In design (Rev. 0.725: cascade of ten single-band stages, MFB band-pass Q 1.0, OPA1612 + OPA1642, DC-pilot slider sensing; simulated; part values proposed) | Replaces 5-band Stage 3; gyrator and shared-node proposals superseded (CR-35, CR-38) | 10 summing + 10 band-pass op-amps per channel, dual-gang sliders, DC-pilot parts | Slider sourcing, DEC-15 | Stage 2 → mode relays | Part values, C\_W, DEC-15, RISK-05; HW-EQ-012 / 016 known non-compliances | f0 within ±5 %, ±12 dB ± 1 dB, boost/cut mirror within ±1 dB, interpolation (±3 dB settings), L/R tracking ≤ 1 dB, slider readings monotonic | Initial |
 | 3-band parametric EQ | Proposal (topology) | New | 10 dual op-amps, multi-gang pots | DEC-14 | Stage 2 → K-EQ2 | DEC-14 | HW-PEQ-001/002 ranges met in SPICE and bench | Initial |
 | Sense network + muxes | Undesigned | New | 3 × CD74HC4051, REF3030, RC filters | Pot sense gangs | Sense → MCU | — | Each control monotonic, noise ≤ 1 % of travel | Initial |
 | Pad + volume + output buffer | Partial | −12 dB pad added (CR-19); op-amp OPA1612 | Pad resistors | — | K-EQ1 → Stage 4 | — | Pad −12 dB ± 0.5 dB; Zout < 50 Ω; L/R tracking | Initial |

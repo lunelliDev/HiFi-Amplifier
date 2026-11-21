@@ -23,7 +23,7 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements, specifications and calculations Rev. 0.7, Stage 4 connection table Rev. 0.12, power budget Rev. 0.3, power tree Rev. 0.4, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements, specifications and calculations Rev. 0.725, Stage 4 connection table Rev. 0.12, power budget Rev. 0.3, power tree Rev. 0.4, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Simulations (`simulations/`)
 

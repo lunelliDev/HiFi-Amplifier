@@ -1,12 +1,12 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.7
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.725
 
-Nov 15, 2026 · @Cristian Camilo Osorio Mesa
+Nov 20, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. This is the first issue of this document.
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.7* (what) and *Hardware Specifications Rev. 0.7* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.725* (what) and *Hardware Specifications Rev. 0.725* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.725:** new §15, the graphic-EQ cascade (CR-38, Hardware Specifications Rev. 0.725 §4.4): stage relations and range, the MFB band-pass formulas and the proposed E24 / E96 values at Q 1.0 (decision 8 open), the DC-pilot slider sensing (pilot level, sense span and resolution, RC, headroom), and the simulated figures (tagged SIM, `simulations/frontend/run_geq_cas.py`).
 
 **Changes in Rev. 0.7:** §11 (graphic-EQ gyrator cells) marked superseded: the graphic EQ changed to an interpolating constant-Q design with one 2nd-order multiple-feedback band-pass filter per band (CR-35, Hardware Specifications Rev. 0.7 §4.4). Its calculations follow when the summing stage and values are decided.
 
@@ -1224,3 +1226,55 @@ The fuses are therefore slow for a short: the main protection is the converter's
 - The 100 nF C0G in parallel keeps the bypass low-impedance into the RF range (X7R 10 µF self-resonates near 1–2 MHz, Assumption).
 - **Ratings (D2):** ≈ 1.3 V (upper) and ≈ 2 V (lower) across them, against 25 V / 50 V; no DC-bias loss worth counting. Power-up: the 2.6 mA string current charges 10 µF to 1.3–2 V in ≈ 5–8 ms, inside the ≥ 20 ms soft start; the current sources ramp up with it.
 - **Not simulated** (the rounds used ideal rails and no string capacitors); a small change to `stage4.py` would add both, if a check is wanted.
+
+## 15. Graphic EQ cascade (HW-EQ-010 … 018, HW-GAIN-001; CR-38, Rev. 0.725)
+
+Hardware Specifications §4.4. Ten single-band stages per channel in series; SIM figures from `simulations/frontend/run_geq_cas.py` (Q 1.0, OPA1612 summing, OPA1642 band-pass as a behavioural model, 10 pF, slider 22 kΩ, ideal capacitor values; `out/stages/geq_cas3`, `out/stages/geq_pilot`).
+
+### 15.1 Stage relations and range
+
+- Summing amplifier: y = −(x · R\_F / R\_IN + b · R\_F / R\_B), R\_IN = R\_F = 10 kΩ, R\_B = 13.3 kΩ → **k = R\_F / R\_B = 0.752**.
+- Slider from x (a = 0) to y (a = 1), unloaded wiper: w = (1 − a) · x + a · y. Band-pass at its centre: b = −w.
+- Full boost (a = 1, w = y): y = −x + k · y → |y / x| = 1 / (1 − k) = 1 / 0.248 = 4.03 = **+12.1 dB**. Full cut (a = 0, w = x): |y / x| = 1 − k = **−12.1 dB**: exact mirror (HW-EQ-018). Centre (a = 0.5, y = −x at every frequency once the band is silent): w = (x + y) / 2 = 0 → b = 0, the band has no effect.
+- SIM: +11.90 … +11.94 / −12.13 … −12.17 dB (the −0.10 dB of R\_iso = 47 Ω into the 3.98 kΩ load is included in every figure); mirror 0.32–0.43 dB, of which 0.2 dB is that level counted twice.
+- Polarity: ten inverting stages → non-inverting overall.
+
+### 15.2 Band-pass filter and proposed values (decision 8 open)
+
+Multiple-feedback band-pass with C1 = C2 = C (R1 input, R2 to ground, R3 feedback):
+
+f₀ = 1 / (2π · C) · √((R1 + R2) / (R1 · R2 · R3))  Q = ½ · √(R3 · (R1 + R2) / (R1 · R2))  gain at f₀ = −R3 / (2 · R1)
+
+With **R2 = R1 and R3 = 2 · R1**: f₀ = 1 / (2π · R1 · C), Q = 1, gain −1. C is taken from E24 (±2 %, HW-EQ-015; film ≥ 20 nF, C0G below), R1 from E96 near 1 / (2π · f₀ · C); f₀ below uses the nominal values:
+
+| Band | C | R1 = R2 | R3 | f₀ | Error | Q / gain |
+| --- | --- | --- | --- | --- | --- | --- |
+| 31.5 Hz | 220 nF film | 23.2 kΩ | 46.4 kΩ | 31.18 Hz | −1.0 % | 1.000 / 1.000 |
+| 63 Hz | 110 nF film | 23.2 kΩ | 46.4 kΩ | 62.36 Hz | −1.0 % | 1.000 / 1.000 |
+| 125 Hz | 56 nF film | 22.6 kΩ | 45.3 kΩ | 125.6 Hz | +0.5 % | 1.001 / 1.002 |
+| 250 Hz | 30 nF film | 21.0 kΩ | 42.2 kΩ | 252.0 Hz | +0.8 % | 1.002 / 1.005 |
+| 500 Hz | 15 nF C0G | 21.0 kΩ | 42.2 kΩ | 504.1 Hz | +0.8 % | 1.002 / 1.005 |
+| 1 kHz | 7.5 nF C0G | 21.0 kΩ | 42.2 kΩ | 1008 Hz | +0.8 % | 1.002 / 1.005 |
+| 2 kHz | 3.6 nF C0G | 22.1 kΩ | 44.2 kΩ | 2000 Hz | 0.0 % | 1.000 / 1.000 |
+| 4 kHz | 1.8 nF C0G | 22.1 kΩ | 44.2 kΩ | 4001 Hz | 0.0 % | 1.000 / 1.000 |
+| 8 kHz | 910 pF C0G | 22.1 kΩ | 44.2 kΩ | 7914 Hz | −1.1 % | 1.000 / 1.000 |
+| 16 kHz | 470 pF C0G | 21.0 kΩ | 42.2 kΩ | 16.09 kHz | +0.5 % | 1.002 / 1.005 |
+
+With C at ±2 % (f₀ ∝ 1 / C) the worst centre error is ≈ −3.1 % / +2.8 % (−1.1 % − 2 %, +0.8 % + 2 %), inside ±5 % (HW-EQ-017); the slider and the summing node shift the centres a little more (SIM ≤ 0.63 % with ideal values).
+
+### 15.3 DC-pilot slider sensing (HW-EQ-014)
+
+- **DC gain of a stage:** the MFB band-pass has no DC gain (b\_DC = 0), so y\_DC = −x\_DC whatever the slider.
+- **Pilot:** 60.4 kΩ from V\_ref = 3.0 V (REQ: REF3030, control-stage decision 3) into the first summing node: y0 = −R\_F · V\_ref / R\_PI = −10 kΩ · 3.0 V / 60.4 kΩ = **−0.497 V**. Stages 1 … 8 have ±0.497 V at their track ends, stage 0 has 0 / −0.497 V and stage 9 −0.497 / 0 V (the second 60.4 kΩ into the last summing node cancels the last stage's input DC: −(−0.497 V / 10 kΩ + 3.0 V / 60.4 kΩ) · 10 kΩ = 0).
+- **Wiper:** w\_DC = (1 − a) · x\_DC + a · y\_DC: ±0.497 V · (1 − 2a), linear. SIM: span 0.4997 V (0.2497 V first and last band), non-linearity ≤ 0.43 % (0.91 %) of span; a band's reading changes by 0.0 mV with the other sliders at either end.
+- **Sense node:** 1 MΩ from the wiper and 1 MΩ from V\_ref, 1 µF to ground: v = (w + 3.0 V) / 2 → 1.25 … 1.75 V. ADC: 3.0 V / 4096 = 0.73 mV per code → 0.5 V = **683 codes** (342 for the first and last band). RC: τ = (1 MΩ ∥ 1 MΩ) · 1 µF = 0.5 s, f\_c = 1 / (2π · 0.5 s) = **0.32 Hz**; 20 Hz is ≈ 20 / 0.32 ≈ 63× (36 dB) down. SIM (20 Hz, 2.83 V peak in, band 0 at full boost): 61 mV p-p on the sense node, 24 % of its 0.25 V span, removed by averaging over ≈ 1 s (Assumption: firmware averaging over many signal periods).
+- **Wiper capacitor C\_W:** blocks the band-pass input's DC path (R1 + R2 ≈ 44 kΩ to ground), so the wiper carries no DC current (≈ 0.5 V / 44 kΩ ≈ 11 µA without it). Its effect on the lowest band was estimated as negligible (corner ≈ 1 / (2π · 44 kΩ · 4.7 µF) ≈ 0.8 Hz), but it sits inside the stage's feedback loop: SIM with 4.7 µF, 31.5 Hz band +11.31 dB and centre +2.2 % (63 Hz +11.60 dB, +1.1 %). The value (10 or 22 µF) is set in the final round.
+- **Output DC:** SIM −0.03 mV (models without worst-case offsets); with matched 0.1 % injection resistors the residual from them is ≤ 0.2 % × 0.5 V ≈ 1 mV, plus the op-amp offsets (to be bounded with datasheet maxima in the final round).
+- **Headroom:** the largest internal audio peak is 11.26 V (§5.1) plus 0.5 V of pilot: 20 · log₁₀(16.4 V / 11.76 V) = **2.9 dB** (3.3 dB without the pilot), still ≥ 2.5 dB (HW-GAIN-001); the EQ output itself carries no pilot.
+
+### 15.4 Stacking, noise and stability (SIM)
+
+- Two adjacent bands at the same setting, between their centres: ±3 dB settings ≤ 0.67 dB; ±6 dB 1.10 dB; full travel +1.48 / −3.52 dB (HW-EQ-016 known non-compliance above ±3 dB). Q at ±3 dB vs ±12 dB: −28 % (boost), −31 … −32 % (cut) (HW-EQ-012 known non-compliance).
+- All ten at full boost: +15.6 dB (outside the HW-GAIN-001 clause; the bands add in dB, the skirts of neighbours lift each centre).
+- Noise (flat): 12.37 µV(A) with OPA1642 band-pass op-amps, 19.74 µV(A) with OPA1612 (62 % of the power from the band-pass op-amps' current noise, 1.7 pA/√Hz into ≈ 44 kΩ). Budget 16.8 µV(A) (§6).
+- Phase margin with 10 pF across each 10 kΩ feedback resistor: ≥ 59.9° (last stage, 47 Ω + 100 pF load), ≈ 85° (other summing amps), 90° (band-pass, simplified model); without it −5.6° (last stage).
