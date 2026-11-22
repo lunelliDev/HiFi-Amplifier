@@ -1,8 +1,8 @@
-# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.4
+# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.5
 
 **Date:** Nov 21, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (Stage 1 and Stage 2 simulated alone, front-end round 1 and `run_stage2_iso.py`; graphic EQ simulated, final round `run_geq_cas.py`; parametric EQ simulated, final values `run_peq_c.py`; not built)
 
-**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–10: graphic EQ, 11–14: parametric EQ).
+**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) / 0.801 (connector parts, §3.1, §11) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–10: graphic EQ, 11–14: parametric EQ).
 
 **Change history**
 
@@ -10,14 +10,15 @@
 - Rev. 0.2 (Nov 21, 2026): open points closed by the author's decisions (Hardware Specifications Rev. 0.742): RF-filter ratings (R402 / R404 1 kΩ 1 % thin film, C402 / C404 220 pF C0G 50 V ±5 %); one dual OPA1642 for both Z-buffer channels; new Z-buffer bias resistors R409 / R509 10 MΩ; graphic-EQ branch filter (bead ≈ 600 Ω at 100 MHz, 47 µF 35 V electrolytic, polarised pins); graphic-EQ capacitor ratings; slider Bourns PTA6044-2210DPB203 with pins 1 / 2 / 3 per gang; slider-reading offset handled in firmware. Still open: connector and relay pin numbers, the K-ANA swap (§12).
 - Rev. 0.3 (Nov 21, 2026): parametric EQ added (§10–§12: branch filter and decoupling, the five cascade stages with their state-variable filters and controls, the re-inverter; Hardware Specifications Rev. 0.78 §4.5); net index, ports and open points renumbered and extended (§13–§15); open points 12–14 closed by the author's decisions (Hardware Specifications Rev. 0.781: branch filter and capacitor ratings as the graphic EQ, resistor tolerances, no integrator leak resistor); item 11 (PTD90 pins) open until the datasheet is added.
 - Rev. 0.4 (Nov 21, 2026): K-ANA de-energized = jack (Hardware Requirements / Specifications Rev. 0.8, HW-IN-013, HW-MCU-005): K601 NC ↔ NO swapped on both poles (open point 1 closed).
+- Rev. 0.5 (Nov 21, 2026): pin numbers from the datasheets (Hardware Specifications Rev. 0.801): RCA jacks Kycon KLPX-0848A-2 (two single jacks J401 / J501 replace the pair J601: 1 sleeve, 2 centre), 3.5 mm jack Switchcraft 35RAPC2BH3 (1 sleeve, 2 ring, 5 tip), Bourns PTD903 / PTD905 (sections R1 … R5, R1 nearest the panel; pins 1 CCW, 2 wiper, 3 CW). Open points 4 (connectors) and 11 closed; relay pins stay open.
 
 ## 0. How to read this table
 
 - **Scope:** front-end Stage 1 (Hardware Specifications §3.1, §7.3; Rev. 0.5.560, CR-33) and Stage 2 (§4.9; Rev. 0.5.565, CR-34). It ends at the DAC level pad (`DAC_OUT_x`, DAC stage undesigned) and at the Stage 2 output (`S2_OUT_x`), which goes to the mode-routing relays (control stage, not yet designed) and the pad. **Graphic EQ (§7–§9):** from the EQ input `GEQ_IN_x` (from the mode-routing relays) through the ten cascade stages to `GEQ_OUT_x` (to the mode-routing relays), with the DC-pilot slider sensing up to the sense nodes `GEQ_SNS0…9` (to the sense multiplexer, control stage) and the +3.0 V reference `VREF_3V0` (REF3030, control stage). **Parametric EQ (§10–§12):** from `PEQ_IN_x` (from the mode-routing relays) through the five cascade stages and the re-inverter to `PEQ_OUT_x` (to the mode-routing relays), with the 15 sense gangs to the ports `PEQ_SNS_G0…4`, `PEQ_SNS_Q0…4`, `PEQ_SNS_F0…4` (control stage).
-- **Sheets:** one schematic sheet per channel. Designators: **4xx = left**, **5xx = right**, shared parts **6xx** (connectors, relays, dual op-amps, decoupling). Dual op-amps: section A on the L sheet, section B on the R sheet, supply pins with the decoupling on the L sheet. Relays: pole 1 on the L sheet, pole 2 on the R sheet, coil on the L sheet. Match the part letters to your library. Designators 4xx–6xx are new (Stage 4 uses 1xx–3xx). **Graphic EQ: 7xx = left, 8xx = right, 9xx = shared, band-coded:** the middle digit is the band (0 = 31.5 Hz … 9 = 16 kHz), the last digit the part's job in the stage (R·b1 R\_IN, R·b2 R\_F, R·b3 R\_B, R·b4 / R·b5 / R·b6 MFB R1 / R2 / R3, R·b7 / R·b8 sense; C·b1 C\_F, C·b2 C\_W, C·b3 / C·b4 MFB C1 / C2, C·b5 sense; U9b1 summing OPA1612, U9b2 band-pass OPA1642, RV9b0 slider, C9b1…C9b8 their decoupling; R709 / R799 the pilot resistors, R790 R\_iso). Sliders: gang A on the L sheet, gang B on the R sheet. **Parametric EQ: 1bnn = left, 2bnn = right, 3bnn = shared, band-coded:** b = band (0 Bass … 4 Higher; 5 = re-inverter; 9 = branch filter), nn the part's job (R·b01 R\_IN, R·b02 R\_F, R·b03 R\_B, R·b04 / R·b05 R\_d, R·b06 R\_bq, R·b07 R\_Lq, R·b08 R5, R·b09 R4, R·b10 / R·b12 R\_bf, R·b11 / R·b13 R\_i; C·b01 C\_F, C·b02 C1, C·b03 C2; U3b01 A0 OPA1612, U3b02 A1, U3b03 A2, U3b04 A3 OPA1642; RV3b01 gain, RV3b02 Q, RV3b03 frequency pot; C3b01 … C3b16 their decoupling). Pots: the L-channel gangs and the sense gang on the L sheet, the R-channel gangs on the R sheet.
+- **Sheets:** one schematic sheet per channel. Designators: **4xx = left**, **5xx = right**, shared parts **6xx** (connectors, relays, dual op-amps, decoupling). Dual op-amps: section A on the L sheet, section B on the R sheet, supply pins with the decoupling on the L sheet. Relays: pole 1 on the L sheet, pole 2 on the R sheet, coil on the L sheet. Match the part letters to your library. Designators 4xx–6xx are new (Stage 4 uses 1xx–3xx). **Graphic EQ: 7xx = left, 8xx = right, 9xx = shared, band-coded:** the middle digit is the band (0 = 31.5 Hz … 9 = 16 kHz), the last digit the part's job in the stage (R·b1 R\_IN, R·b2 R\_F, R·b3 R\_B, R·b4 / R·b5 / R·b6 MFB R1 / R2 / R3, R·b7 / R·b8 sense; C·b1 C\_F, C·b2 C\_W, C·b3 / C·b4 MFB C1 / C2, C·b5 sense; U9b1 summing OPA1612, U9b2 band-pass OPA1642, RV9b0 slider, C9b1…C9b8 their decoupling; R709 / R799 the pilot resistors, R790 R\_iso). Sliders: gang A on the L sheet, gang B on the R sheet. **Parametric EQ: 1bnn = left, 2bnn = right, 3bnn = shared, band-coded:** b = band (0 Bass … 4 Higher; 5 = re-inverter; 9 = branch filter), nn the part's job (R·b01 R\_IN, R·b02 R\_F, R·b03 R\_B, R·b04 / R·b05 R\_d, R·b06 R\_bq, R·b07 R\_Lq, R·b08 R5, R·b09 R4, R·b10 / R·b12 R\_bf, R·b11 / R·b13 R\_i; C·b01 C\_F, C·b02 C1, C·b03 C2; U3b01 A0 OPA1612, U3b02 A1, U3b03 A2, U3b04 A3 OPA1642; RV3b01 gain, RV3b02 Q, RV3b03 frequency pot; C3b01 … C3b16 their decoupling). Pots: the L-channel sections and the sense section on the L sheet, the R-channel sections on the R sheet.
 - **Zones:** RCA network (§2) in Zone S at the rear panel; jack network and ×2 stage (§3) at the jack (front panel, Zone A, DEC-24); relays, Stage 1, Stage 2 and both EQs in Zone A (Spec §2.1); the sliders and the parametric-EQ pots on the front panel.
 - **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `SGND` (signal ground), `+17V`, `-17V` (Zone A front-end rails from the local LDOs, Spec §2.4; the same nets feed the Stage 4 DC servo), `+17V_GEQ`, `-17V_GEQ`, `+17V_PEQ`, `-17V_PEQ` (the graphic- and parametric-EQ branches after their ferrite filters), `VREF_3V0` (+3.0 V sense reference, REF3030, control stage decision 3), `+6V5_RLY` (relay-coil supply from the +6.5 V branch; never an analog rail, Spec §2.4).
-- **Pin numbers:** SOIC-8 OPA1642 / OPA1612 standard dual pinout (DS): 1 OUT A, 2 –IN A, 3 +IN A, 4 V–, 5 +IN B, 6 –IN B, 7 OUT B, 8 V+. DFN1006-2 PESD5V0G1BL: 1 K1, 2 K2 (bidirectional, either orientation). Film and ceramic capacitors and resistors: 1 / 2 (no polarity). RCA pair, jack and relays: pin names only (T / S, T / R / S, COM / NC / NO / coil) — the part is not chosen; write the numbers when it is. Sliders (PTA6044, DS schematic): pins 1 / 2 / 3 per gang, written A-1 … A-3 (gang A, L) and B-1 … B-3 (gang B, R). Rotary pots PTD903 / PTD905: written A-1 … E-3 per gang (1 CCW, 2 wiper, 3 CW; to check, §15 item 11). Ferrite beads: 1 / 2. Electrolytic capacitors: + / –.
+- **Pin numbers:** SOIC-8 OPA1642 / OPA1612 standard dual pinout (DS): 1 OUT A, 2 –IN A, 3 +IN A, 4 V–, 5 +IN B, 6 –IN B, 7 OUT B, 8 V+. DFN1006-2 PESD5V0G1BL: 1 K1, 2 K2 (bidirectional, either orientation). Film and ceramic capacitors and resistors: 1 / 2 (no polarity). RCA jacks Kycon KLPX-0848A-2: 1 sleeve, 2 centre; 3.5 mm jack Switchcraft 35RAPC2BH3: 1 sleeve, 2 ring, 5 tip (DS). Relays: pin names only (COM / NC / NO / coil) — the part is chosen at control-stage decision 4. Sliders (PTA6044, DS schematic): pins 1 / 2 / 3 per gang, written A-1 … A-3 (gang A, L) and B-1 … B-3 (gang B, R). Rotary pots PTD903 / PTD905 (DS): written R1-1 … R5-3, section R1 nearest the mounting surface, pins 1 CCW end, 2 wiper, 3 CW end (the 1–2 voltage rises clockwise). Ferrite beads: 1 / 2. Electrolytic capacitors: + / –.
 - **Relay states (Spec Rev. 0.8 §3.1, §3.4, §10.3):** K-ANA de-energized (NC) = **jack**, energized (NO) = RCA (HW-IN-013 MOD, Rev. 0.8; swapped in Rev. 0.4 of this table); K-SRC de-energized (NC) = analog, energized (NO) = DAC.
 - **Ratings** come from Hardware Specifications §3.1, §4.9, §11 and Calculations §4, §5.5. Where the Specifications set no tolerance or voltage rating (RF-filter 1 kΩ and 220 pF), the table says so; they are set in a later revision.
 - **Connects to** lists the other pins of the same net on the L sheet (the R sheet is the same with 5xx; for shared parts, section B / pole 2 pins list the R-sheet pins).
@@ -56,13 +57,11 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| J601 | RCA input pair, panel mount, gold-plated, insulated from chassis (Spec §3.1, §11; part to verify) | Rear panel; pin numbers per the chosen part | T-L | Tip L | `RCA_IN_L` | D401.1, C401.1 | [ ] | — |
-|  |  |  | S-L | Sleeve L | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | T-R | Tip R | `RCA_IN_R` | D501.1, C501.1 | — | [ ] |
-|  |  |  | S-R | Sleeve R | `SGND` | global net (see net index) | — | [ ] |
-| D401 / D501 | ESD diode, Nexperia PESD5V0G1BL (DFN1006-2, bidirectional) | V_RWM 5 V, I_RM ≤ 100 nA, C_d 11 pF typ / 18 pF max, IEC 61000-4-2 level 4 (HW-IN-016); at the connector, before the capacitor | 1 | K1 | `RCA_IN_x` | J601.T-L, C401.1 | [ ] | [ ] |
+| J401 / J501 | RCA jack, Kycon KLPX-0848A-2 right angle, PCB mount (L: KLPX-0848A-2-W white, R: KLPX-0848A-2-R red) (Spec §3.1, §11, Rev. 0.801) | Rear PCB edge, Zone S; barrel through the rear panel with clearance (insulated from chassis); nickel barrel, tin terminals; DS: pin 1 sleeve, pin 2 centre | 2 | Centre (tip) | `RCA_IN_x` | D401.1, C401.1 | [ ] | [ ] |
+|  |  |  | 1 | Sleeve | `SGND` | global net (see net index) | [ ] | [ ] |
+| D401 / D501 | ESD diode, Nexperia PESD5V0G1BL (DFN1006-2, bidirectional) | V_RWM 5 V, I_RM ≤ 100 nA, C_d 11 pF typ / 18 pF max, IEC 61000-4-2 level 4 (HW-IN-016); at the connector, before the capacitor | 1 | K1 | `RCA_IN_x` | J401.2, C401.1 | [ ] | [ ] |
 |  |  |  | 2 | K2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| C401 / C501 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V (HW-IN-015: 0.34 Hz with the 100 kΩ) | 1 | 1 | `RCA_IN_x` | J601.T-L, D401.1 | [ ] | [ ] |
+| C401 / C501 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V (HW-IN-015: 0.34 Hz with the 100 kΩ) | 1 | 1 | `RCA_IN_x` | J401.2, D401.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `RCA_DC_x` | R401.1, R402.1 | [ ] | [ ] |
 | R401 / R501 | Resistor (input resistor) | 100 kΩ 1 % (Calc §4; ≤ 2.83 V peak, negligible power) | 1 | 1 | `RCA_DC_x` | C401.2, R402.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
@@ -75,12 +74,12 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| J602 | 3.5 mm stereo TRS jack, panel mount, insulated (Spec §3.1, §11; e.g. CUI SJ1-3533NG class, part to verify) | Front panel (DEC-24); built-in switch contacts not used; pin numbers per the chosen part | T | Tip (L) | `JACK_IN_L` | D402.1, C403.1 | [ ] | — |
-|  |  |  | S | Sleeve | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | R | Ring (R) | `JACK_IN_R` | D502.1, C503.1 | — | [ ] |
-| D402 / D502 | ESD diode, Nexperia PESD5V0G1BL (DFN1006-2, bidirectional) | As D401; on tip (L) and ring (R), at the jack, before the capacitor | 1 | K1 | `JACK_IN_x` | J602.T, C403.1 | [ ] | [ ] |
+| J602 | 3.5 mm stereo jack, Switchcraft 35RAPC2BH3 (horizontal, no switch contacts), M6 × 0.5 threaded bushing with knurled nut (Spec §3.1, §11, Rev. 0.801) | Front panel (DEC-24) with a nylon insulating shoulder-washer kit (bushing insulated from the chassis); DS: pin 1 sleeve, 2 ring, 5 tip | 5 | Tip (L) | `JACK_IN_L` | D402.1, C403.1 | [ ] | — |
+|  |  |  | 1 | Sleeve | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | Ring (R) | `JACK_IN_R` | D502.1, C503.1 | — | [ ] |
+| D402 / D502 | ESD diode, Nexperia PESD5V0G1BL (DFN1006-2, bidirectional) | As D401; on tip (L) and ring (R), at the jack, before the capacitor | 1 | K1 | `JACK_IN_x` | J602.5, C403.1 | [ ] | [ ] |
 |  |  |  | 2 | K2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| C403 / C503 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V | 1 | 1 | `JACK_IN_x` | J602.T, D402.1 | [ ] | [ ] |
+| C403 / C503 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V | 1 | 1 | `JACK_IN_x` | J602.5, D402.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `JACK_DC_x` | R403.1, R404.1 | [ ] | [ ] |
 | R403 / R503 | Resistor (input resistor) | 100 kΩ 1 % | 1 | 1 | `JACK_DC_x` | C403.2, R404.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
@@ -1092,90 +1091,90 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U3001 | Op-amp, dual OPA1612 (SOIC-8), stage 0 summing amplifier A0: section A = L, section B = R (Spec §4.5, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · bp); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_SJ0_L` | R1001.2, R1002.2, C1001.2, R1003.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_Y0_L` | R1002.1, C1001.1, RV3001.A-3, R1101.1, RV3101.A-1 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_Y0_L` | R1002.1, C1001.1, RV3001.R1-3, R1101.1, RV3101.R1-1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_SJ0_R` | R2001.2, R2002.2, C2001.2, R2003.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_Y0_R` | R2002.1, C2001.1, RV3001.B-3, R2101.1, RV3101.B-1 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_Y0_R` | R2002.1, C2001.1, RV3001.R2-3, R2101.1, RV3101.R2-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1001 / R2001 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_IN_x` | RV3001.A-1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | [ ] |
+| R1001 / R2001 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_IN_x` | RV3001.R1-1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1002.2, C1001.2, R1003.2 | [ ] | [ ] |
-| R1002 / R2002 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y0_x` | U3001.1, C1001.1, RV3001.A-3, R1101.1, RV3101.A-1 | [ ] | [ ] |
+| R1002 / R2002 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y0_x` | U3001.1, C1001.1, RV3001.R1-3, R1101.1, RV3101.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1001.2, C1001.2, R1003.2 | [ ] | [ ] |
-| C1001 / C2001 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y0_x` | U3001.1, R1002.1, RV3001.A-3, R1101.1, RV3101.A-1 | [ ] | [ ] |
+| C1001 / C2001 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y0_x` | U3001.1, R1002.1, RV3001.R1-3, R1101.1, RV3101.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1001.2, R1002.2, R1003.2 | [ ] | [ ] |
-| R1003 / R2003 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP0_x` | R1005.1, RV3003.B-3, C1002.2, U3003.1 | [ ] | [ ] |
+| R1003 / R2003 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP0_x` | R1005.1, RV3003.R2-3, C1002.2, U3003.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1001.2, R1002.2, C1001.2 | [ ] | [ ] |
-| RV3001 | Gain pot Bourns PTD903, 3-gang, Bass: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 10 kΩ linear, centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (usual convention; PTD90 datasheet not in docs/datasheets — check) | A-1 | Gang A CCW end (cut) | `PEQ_IN_L` | R1001.1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_W0_L` | R1004.1 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end (boost) | `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, R1101.1, RV3101.A-1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end (cut) | `PEQ_IN_R` | R2001.1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_W0_R` | R2004.1 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end (boost) | `PEQ_Y0_R` | U3001.7, R2002.1, C2001.1, R2101.1, RV3101.B-1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_G0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1004 / R2004 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W0_x` | RV3001.A-2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M0_x` | R1005.2, RV3002.A-1 | [ ] | [ ] |
-| R1005 / R2005 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP0_x` | R1003.1, RV3003.B-3, C1002.2, U3003.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M0_x` | R1004.2, RV3002.A-1 | [ ] | [ ] |
-| RV3002 | Q pot Bourns PTD903, 3-gang, Bass: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 50 kΩ linear (Rev. 0.78); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-1 | Gang A CCW end | `PEQ_M0_L` | R1004.2, R1005.2 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_Q0_L` | R1007.1, U3002.3 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end | `PEQ_QB0_L` | R1006.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_M0_R` | R2004.2, R2005.2 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_Q0_R` | R2007.1, U3002.5 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end | `PEQ_QB0_R` | R2006.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_Q0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1006 / R2006 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB0_x` | RV3002.A-3 | [ ] | [ ] |
+| RV3001 | Gain pot Bourns PTD903, 3-gang, Bass: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_IN_L` | R1001.1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_W0_L` | R1004.1 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end (boost) | `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, R1101.1, RV3101.R1-1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_IN_R` | R2001.1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_W0_R` | R2004.1 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y0_R` | U3001.7, R2002.1, C2001.1, R2101.1, RV3101.R2-1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1004 / R2004 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W0_x` | RV3001.R1-2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M0_x` | R1005.2, RV3002.R1-1 | [ ] | [ ] |
+| R1005 / R2005 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP0_x` | R1003.1, RV3003.R2-3, C1002.2, U3003.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M0_x` | R1004.2, RV3002.R1-1 | [ ] | [ ] |
+| RV3002 | Q pot Bourns PTD903, 3-gang, Bass: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 50 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end | `PEQ_M0_L` | R1004.2, R1005.2 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_Q0_L` | R1007.1, U3002.3 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end | `PEQ_QB0_L` | R1006.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_M0_R` | R2004.2, R2005.2 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_Q0_R` | R2007.1, U3002.5 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_QB0_R` | R2006.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1006 / R2006 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB0_x` | RV3002.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1007 / R2007 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q0_x` | RV3002.A-2, U3002.3 | [ ] | [ ] |
+| R1007 / R2007 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q0_x` | RV3002.R1-2, U3002.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| U3002 | Op-amp, dual OPA1642 (SOIC-8), stage 0 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q0_L` | RV3002.A-2, R1007.1 | [ ] | — |
+| U3002 | Op-amp, dual OPA1642 (SOIC-8), stage 0 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q0_L` | RV3002.R1-2, R1007.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N10_L` | R1008.2, R1009.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_HP0_L` | R1008.1, RV3003.A-3 | [ ] | — |
-|  |  |  | 5 | +IN B | `PEQ_Q0_R` | RV3002.B-2, R2007.1 | — | [ ] |
+|  |  |  | 1 | OUT A | `PEQ_HP0_L` | R1008.1, RV3003.R1-3 | [ ] | — |
+|  |  |  | 5 | +IN B | `PEQ_Q0_R` | RV3002.R2-2, R2007.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N10_R` | R2008.2, R2009.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_HP0_R` | R2008.1, RV3003.C-3 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_HP0_R` | R2008.1, RV3003.R3-3 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1008 / R2008 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP0_x` | U3002.1, RV3003.A-3 | [ ] | [ ] |
+| R1008 / R2008 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP0_x` | U3002.1, RV3003.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N10_x` | U3002.2, R1009.2 | [ ] | [ ] |
 | R1009 / R2009 | Resistor (R4, SVF summer input from lp) | 10 kΩ 0.1 %, thin film (as R·08) | 1 | 1 | `PEQ_LP0_x` | C1003.2, U3004.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N10_x` | U3002.2, R1008.2 | [ ] | [ ] |
-| RV3003 | Frequency pot Bourns PTD905, 5-gang, Bass: gangs A, B = L (integrators 1, 2), C, D = R, E = sense (Spec §4.5, §11) | 20 kΩ linear; clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-3 | Gang A CW end | `PEQ_HP0_L` | U3002.1, R1008.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_FA0_L` | R1011.1 | [ ] | — |
-|  |  |  | A-1 | Gang A CCW end | `PEQ_FB0_L` | R1010.1 | [ ] | — |
-|  |  |  | B-3 | Gang B CW end | `PEQ_BP0_L` | R1003.1, R1005.1, C1002.2, U3003.1 | [ ] | — |
-|  |  |  | B-2 | Gang B wiper | `PEQ_FC0_L` | R1013.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_FD0_L` | R1012.1 | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `PEQ_HP0_R` | U3002.7, R2008.1 | — | [ ] |
-|  |  |  | C-2 | Gang C wiper | `PEQ_FA0_R` | R2011.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `PEQ_FB0_R` | R2010.1 | — | [ ] |
-|  |  |  | D-3 | Gang D CW end | `PEQ_BP0_R` | R2003.1, R2005.1, C2002.2, U3003.7 | — | [ ] |
-|  |  |  | D-2 | Gang D wiper | `PEQ_FC0_R` | R2013.1 | — | [ ] |
-|  |  |  | D-1 | Gang D CCW end | `PEQ_FD0_R` | R2012.1 | — | [ ] |
-|  |  |  | E-1 | Gang E CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | E-2 | Gang E wiper (sense) | `PEQ_SNS_F0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | E-3 | Gang E CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1010 / R2010 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB0_x` | RV3003.A-1 | [ ] | [ ] |
+| RV3003 | Frequency pot Bourns PTD905, 5-gang, Bass: sections R1, R2 = L (integrators 1, 2), R3, R4 = R, R5 = sense (Spec §4.5, §11) | 20 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 5-section footprint from Bourns | R1-3 | Section R1 CW end | `PEQ_HP0_L` | U3002.1, R1008.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_FA0_L` | R1011.1 | [ ] | — |
+|  |  |  | R1-1 | Section R1 CCW end | `PEQ_FB0_L` | R1010.1 | [ ] | — |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_BP0_L` | R1003.1, R1005.1, C1002.2, U3003.1 | [ ] | — |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_FC0_L` | R1013.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_FD0_L` | R1012.1 | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `PEQ_HP0_R` | U3002.7, R2008.1 | — | [ ] |
+|  |  |  | R3-2 | Section R3 wiper | `PEQ_FA0_R` | R2011.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `PEQ_FB0_R` | R2010.1 | — | [ ] |
+|  |  |  | R4-3 | Section R4 CW end | `PEQ_BP0_R` | R2003.1, R2005.1, C2002.2, U3003.7 | — | [ ] |
+|  |  |  | R4-2 | Section R4 wiper | `PEQ_FC0_R` | R2013.1 | — | [ ] |
+|  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD0_R` | R2012.1 | — | [ ] |
+|  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1010 / R2010 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB0_x` | RV3003.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1011 / R2011 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA0_x` | RV3003.A-2 | [ ] | [ ] |
+| R1011 / R2011 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA0_x` | RV3003.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N20_x` | C1002.1, U3003.2 | [ ] | [ ] |
 | C1002 / C2002 | Capacitor, polypropylene film (C1, integrator 1) | 27 nF polypropylene film 63 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N20_x` | R1011.2, U3003.2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_BP0_x` | R1003.1, R1005.1, RV3003.B-3, U3003.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_BP0_x` | R1003.1, R1005.1, RV3003.R2-3, U3003.1 | [ ] | [ ] |
 | U3003 | Op-amp, dual OPA1642 (SOIC-8), stage 0 integrator A2 (→ bp): section A = L, section B = R (Spec §4.5, Rev. 0.78) | bp = −hp / (s · R_eq · C1) | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N20_L` | R1011.2, C1002.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_BP0_L` | R1003.1, R1005.1, RV3003.B-3, C1002.2 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_BP0_L` | R1003.1, R1005.1, RV3003.R2-3, C1002.2 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N20_R` | R2011.2, C2002.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_BP0_R` | R2003.1, R2005.1, RV3003.D-3, C2002.2 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_BP0_R` | R2003.1, R2005.1, RV3003.R4-3, C2002.2 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1012 / R2012 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD0_x` | RV3003.B-1 | [ ] | [ ] |
+| R1012 / R2012 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD0_x` | RV3003.R2-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1013 / R2013 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC0_x` | RV3003.B-2 | [ ] | [ ] |
+| R1013 / R2013 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC0_x` | RV3003.R2-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N30_x` | C1003.1, U3004.2 | [ ] | [ ] |
 | C1003 / C2003 | Capacitor, polypropylene film (C2, integrator 2) | 620 nF polypropylene film 63 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N30_x` | R1013.2, U3004.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_LP0_x` | R1009.1, U3004.1 | [ ] | [ ] |
@@ -1194,90 +1193,90 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U3101 | Op-amp, dual OPA1612 (SOIC-8), stage 1 summing amplifier A0: section A = L, section B = R (Spec §4.5, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · bp); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_SJ1_L` | R1101.2, R1102.2, C1101.2, R1103.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_Y1_L` | R1102.1, C1101.1, RV3101.A-3, R1201.1, RV3201.A-1 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_Y1_L` | R1102.1, C1101.1, RV3101.R1-3, R1201.1, RV3201.R1-1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_SJ1_R` | R2101.2, R2102.2, C2101.2, R2103.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_Y1_R` | R2102.1, C2101.1, RV3101.B-3, R2201.1, RV3201.B-1 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_Y1_R` | R2102.1, C2101.1, RV3101.R2-3, R2201.1, RV3201.R2-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1101 / R2101 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y0_x` | U3001.1, R1002.1, C1001.1, RV3001.A-3, RV3101.A-1 | [ ] | [ ] |
+| R1101 / R2101 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y0_x` | U3001.1, R1002.1, C1001.1, RV3001.R1-3, RV3101.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ1_x` | U3101.2, R1102.2, C1101.2, R1103.2 | [ ] | [ ] |
-| R1102 / R2102 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y1_x` | U3101.1, C1101.1, RV3101.A-3, R1201.1, RV3201.A-1 | [ ] | [ ] |
+| R1102 / R2102 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y1_x` | U3101.1, C1101.1, RV3101.R1-3, R1201.1, RV3201.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ1_x` | U3101.2, R1101.2, C1101.2, R1103.2 | [ ] | [ ] |
-| C1101 / C2101 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y1_x` | U3101.1, R1102.1, RV3101.A-3, R1201.1, RV3201.A-1 | [ ] | [ ] |
+| C1101 / C2101 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y1_x` | U3101.1, R1102.1, RV3101.R1-3, R1201.1, RV3201.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ1_x` | U3101.2, R1101.2, R1102.2, R1103.2 | [ ] | [ ] |
-| R1103 / R2103 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP1_x` | R1105.1, RV3103.B-3, C1102.2, U3103.1 | [ ] | [ ] |
+| R1103 / R2103 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP1_x` | R1105.1, RV3103.R2-3, C1102.2, U3103.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ1_x` | U3101.2, R1101.2, R1102.2, C1101.2 | [ ] | [ ] |
-| RV3101 | Gain pot Bourns PTD903, 3-gang, Lows: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 10 kΩ linear, centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (usual convention; PTD90 datasheet not in docs/datasheets — check) | A-1 | Gang A CCW end (cut) | `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, RV3001.A-3, R1101.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_W1_L` | R1104.1 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end (boost) | `PEQ_Y1_L` | U3101.1, R1102.1, C1101.1, R1201.1, RV3201.A-1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end (cut) | `PEQ_Y0_R` | U3001.7, R2002.1, C2001.1, RV3001.B-3, R2101.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_W1_R` | R2104.1 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end (boost) | `PEQ_Y1_R` | U3101.7, R2102.1, C2101.1, R2201.1, RV3201.B-1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_G1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1104 / R2104 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W1_x` | RV3101.A-2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M1_x` | R1105.2, RV3102.A-1 | [ ] | [ ] |
-| R1105 / R2105 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP1_x` | R1103.1, RV3103.B-3, C1102.2, U3103.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M1_x` | R1104.2, RV3102.A-1 | [ ] | [ ] |
-| RV3102 | Q pot Bourns PTD903, 3-gang, Lows: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 50 kΩ linear (Rev. 0.78); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-1 | Gang A CCW end | `PEQ_M1_L` | R1104.2, R1105.2 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_Q1_L` | R1107.1, U3102.3 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end | `PEQ_QB1_L` | R1106.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_M1_R` | R2104.2, R2105.2 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_Q1_R` | R2107.1, U3102.5 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end | `PEQ_QB1_R` | R2106.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_Q1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1106 / R2106 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB1_x` | RV3102.A-3 | [ ] | [ ] |
+| RV3101 | Gain pot Bourns PTD903, 3-gang, Lows: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, RV3001.R1-3, R1101.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_W1_L` | R1104.1 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end (boost) | `PEQ_Y1_L` | U3101.1, R1102.1, C1101.1, R1201.1, RV3201.R1-1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_Y0_R` | U3001.7, R2002.1, C2001.1, RV3001.R2-3, R2101.1 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_W1_R` | R2104.1 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y1_R` | U3101.7, R2102.1, C2101.1, R2201.1, RV3201.R2-1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1104 / R2104 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W1_x` | RV3101.R1-2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M1_x` | R1105.2, RV3102.R1-1 | [ ] | [ ] |
+| R1105 / R2105 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP1_x` | R1103.1, RV3103.R2-3, C1102.2, U3103.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M1_x` | R1104.2, RV3102.R1-1 | [ ] | [ ] |
+| RV3102 | Q pot Bourns PTD903, 3-gang, Lows: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 50 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end | `PEQ_M1_L` | R1104.2, R1105.2 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_Q1_L` | R1107.1, U3102.3 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end | `PEQ_QB1_L` | R1106.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_M1_R` | R2104.2, R2105.2 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_Q1_R` | R2107.1, U3102.5 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_QB1_R` | R2106.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1106 / R2106 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB1_x` | RV3102.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1107 / R2107 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q1_x` | RV3102.A-2, U3102.3 | [ ] | [ ] |
+| R1107 / R2107 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q1_x` | RV3102.R1-2, U3102.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| U3102 | Op-amp, dual OPA1642 (SOIC-8), stage 1 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q1_L` | RV3102.A-2, R1107.1 | [ ] | — |
+| U3102 | Op-amp, dual OPA1642 (SOIC-8), stage 1 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q1_L` | RV3102.R1-2, R1107.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N11_L` | R1108.2, R1109.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_HP1_L` | R1108.1, RV3103.A-3 | [ ] | — |
-|  |  |  | 5 | +IN B | `PEQ_Q1_R` | RV3102.B-2, R2107.1 | — | [ ] |
+|  |  |  | 1 | OUT A | `PEQ_HP1_L` | R1108.1, RV3103.R1-3 | [ ] | — |
+|  |  |  | 5 | +IN B | `PEQ_Q1_R` | RV3102.R2-2, R2107.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N11_R` | R2108.2, R2109.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_HP1_R` | R2108.1, RV3103.C-3 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_HP1_R` | R2108.1, RV3103.R3-3 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1108 / R2108 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP1_x` | U3102.1, RV3103.A-3 | [ ] | [ ] |
+| R1108 / R2108 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP1_x` | U3102.1, RV3103.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N11_x` | U3102.2, R1109.2 | [ ] | [ ] |
 | R1109 / R2109 | Resistor (R4, SVF summer input from lp) | 10 kΩ 0.1 %, thin film (as R·08) | 1 | 1 | `PEQ_LP1_x` | C1103.2, U3104.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N11_x` | U3102.2, R1108.2 | [ ] | [ ] |
-| RV3103 | Frequency pot Bourns PTD905, 5-gang, Lows: gangs A, B = L (integrators 1, 2), C, D = R, E = sense (Spec §4.5, §11) | 20 kΩ linear; clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-3 | Gang A CW end | `PEQ_HP1_L` | U3102.1, R1108.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_FA1_L` | R1111.1 | [ ] | — |
-|  |  |  | A-1 | Gang A CCW end | `PEQ_FB1_L` | R1110.1 | [ ] | — |
-|  |  |  | B-3 | Gang B CW end | `PEQ_BP1_L` | R1103.1, R1105.1, C1102.2, U3103.1 | [ ] | — |
-|  |  |  | B-2 | Gang B wiper | `PEQ_FC1_L` | R1113.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_FD1_L` | R1112.1 | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `PEQ_HP1_R` | U3102.7, R2108.1 | — | [ ] |
-|  |  |  | C-2 | Gang C wiper | `PEQ_FA1_R` | R2111.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `PEQ_FB1_R` | R2110.1 | — | [ ] |
-|  |  |  | D-3 | Gang D CW end | `PEQ_BP1_R` | R2103.1, R2105.1, C2102.2, U3103.7 | — | [ ] |
-|  |  |  | D-2 | Gang D wiper | `PEQ_FC1_R` | R2113.1 | — | [ ] |
-|  |  |  | D-1 | Gang D CCW end | `PEQ_FD1_R` | R2112.1 | — | [ ] |
-|  |  |  | E-1 | Gang E CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | E-2 | Gang E wiper (sense) | `PEQ_SNS_F1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | E-3 | Gang E CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1110 / R2110 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB1_x` | RV3103.A-1 | [ ] | [ ] |
+| RV3103 | Frequency pot Bourns PTD905, 5-gang, Lows: sections R1, R2 = L (integrators 1, 2), R3, R4 = R, R5 = sense (Spec §4.5, §11) | 20 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 5-section footprint from Bourns | R1-3 | Section R1 CW end | `PEQ_HP1_L` | U3102.1, R1108.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_FA1_L` | R1111.1 | [ ] | — |
+|  |  |  | R1-1 | Section R1 CCW end | `PEQ_FB1_L` | R1110.1 | [ ] | — |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_BP1_L` | R1103.1, R1105.1, C1102.2, U3103.1 | [ ] | — |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_FC1_L` | R1113.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_FD1_L` | R1112.1 | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `PEQ_HP1_R` | U3102.7, R2108.1 | — | [ ] |
+|  |  |  | R3-2 | Section R3 wiper | `PEQ_FA1_R` | R2111.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `PEQ_FB1_R` | R2110.1 | — | [ ] |
+|  |  |  | R4-3 | Section R4 CW end | `PEQ_BP1_R` | R2103.1, R2105.1, C2102.2, U3103.7 | — | [ ] |
+|  |  |  | R4-2 | Section R4 wiper | `PEQ_FC1_R` | R2113.1 | — | [ ] |
+|  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD1_R` | R2112.1 | — | [ ] |
+|  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1110 / R2110 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB1_x` | RV3103.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1111 / R2111 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA1_x` | RV3103.A-2 | [ ] | [ ] |
+| R1111 / R2111 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA1_x` | RV3103.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N21_x` | C1102.1, U3103.2 | [ ] | [ ] |
 | C1102 / C2102 | Capacitor, C0G (C1, integrator 1) | 9.1 nF C0G 50 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N21_x` | R1111.2, U3103.2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_BP1_x` | R1103.1, R1105.1, RV3103.B-3, U3103.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_BP1_x` | R1103.1, R1105.1, RV3103.R2-3, U3103.1 | [ ] | [ ] |
 | U3103 | Op-amp, dual OPA1642 (SOIC-8), stage 1 integrator A2 (→ bp): section A = L, section B = R (Spec §4.5, Rev. 0.78) | bp = −hp / (s · R_eq · C1) | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N21_L` | R1111.2, C1102.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_BP1_L` | R1103.1, R1105.1, RV3103.B-3, C1102.2 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_BP1_L` | R1103.1, R1105.1, RV3103.R2-3, C1102.2 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N21_R` | R2111.2, C2102.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_BP1_R` | R2103.1, R2105.1, RV3103.D-3, C2102.2 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_BP1_R` | R2103.1, R2105.1, RV3103.R4-3, C2102.2 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1112 / R2112 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD1_x` | RV3103.B-1 | [ ] | [ ] |
+| R1112 / R2112 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD1_x` | RV3103.R2-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1113 / R2113 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC1_x` | RV3103.B-2 | [ ] | [ ] |
+| R1113 / R2113 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC1_x` | RV3103.R2-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N31_x` | C1103.1, U3104.2 | [ ] | [ ] |
 | C1103 / C2103 | Capacitor, polypropylene film (C2, integrator 2) | 200 nF polypropylene film 63 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N31_x` | R1113.2, U3104.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_LP1_x` | R1109.1, U3104.1 | [ ] | [ ] |
@@ -1296,90 +1295,90 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U3201 | Op-amp, dual OPA1612 (SOIC-8), stage 2 summing amplifier A0: section A = L, section B = R (Spec §4.5, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · bp); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_SJ2_L` | R1201.2, R1202.2, C1201.2, R1203.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_Y2_L` | R1202.1, C1201.1, RV3201.A-3, R1301.1, RV3301.A-1 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_Y2_L` | R1202.1, C1201.1, RV3201.R1-3, R1301.1, RV3301.R1-1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_SJ2_R` | R2201.2, R2202.2, C2201.2, R2203.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_Y2_R` | R2202.1, C2201.1, RV3201.B-3, R2301.1, RV3301.B-1 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_Y2_R` | R2202.1, C2201.1, RV3201.R2-3, R2301.1, RV3301.R2-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1201 / R2201 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y1_x` | U3101.1, R1102.1, C1101.1, RV3101.A-3, RV3201.A-1 | [ ] | [ ] |
+| R1201 / R2201 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y1_x` | U3101.1, R1102.1, C1101.1, RV3101.R1-3, RV3201.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ2_x` | U3201.2, R1202.2, C1201.2, R1203.2 | [ ] | [ ] |
-| R1202 / R2202 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y2_x` | U3201.1, C1201.1, RV3201.A-3, R1301.1, RV3301.A-1 | [ ] | [ ] |
+| R1202 / R2202 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y2_x` | U3201.1, C1201.1, RV3201.R1-3, R1301.1, RV3301.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ2_x` | U3201.2, R1201.2, C1201.2, R1203.2 | [ ] | [ ] |
-| C1201 / C2201 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y2_x` | U3201.1, R1202.1, RV3201.A-3, R1301.1, RV3301.A-1 | [ ] | [ ] |
+| C1201 / C2201 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y2_x` | U3201.1, R1202.1, RV3201.R1-3, R1301.1, RV3301.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ2_x` | U3201.2, R1201.2, R1202.2, R1203.2 | [ ] | [ ] |
-| R1203 / R2203 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP2_x` | R1205.1, RV3203.B-3, C1202.2, U3203.1 | [ ] | [ ] |
+| R1203 / R2203 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP2_x` | R1205.1, RV3203.R2-3, C1202.2, U3203.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ2_x` | U3201.2, R1201.2, R1202.2, C1201.2 | [ ] | [ ] |
-| RV3201 | Gain pot Bourns PTD903, 3-gang, Mid: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 10 kΩ linear, centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (usual convention; PTD90 datasheet not in docs/datasheets — check) | A-1 | Gang A CCW end (cut) | `PEQ_Y1_L` | U3101.1, R1102.1, C1101.1, RV3101.A-3, R1201.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_W2_L` | R1204.1 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end (boost) | `PEQ_Y2_L` | U3201.1, R1202.1, C1201.1, R1301.1, RV3301.A-1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end (cut) | `PEQ_Y1_R` | U3101.7, R2102.1, C2101.1, RV3101.B-3, R2201.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_W2_R` | R2204.1 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end (boost) | `PEQ_Y2_R` | U3201.7, R2202.1, C2201.1, R2301.1, RV3301.B-1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_G2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1204 / R2204 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W2_x` | RV3201.A-2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M2_x` | R1205.2, RV3202.A-1 | [ ] | [ ] |
-| R1205 / R2205 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP2_x` | R1203.1, RV3203.B-3, C1202.2, U3203.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M2_x` | R1204.2, RV3202.A-1 | [ ] | [ ] |
-| RV3202 | Q pot Bourns PTD903, 3-gang, Mid: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 50 kΩ linear (Rev. 0.78); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-1 | Gang A CCW end | `PEQ_M2_L` | R1204.2, R1205.2 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_Q2_L` | R1207.1, U3202.3 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end | `PEQ_QB2_L` | R1206.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_M2_R` | R2204.2, R2205.2 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_Q2_R` | R2207.1, U3202.5 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end | `PEQ_QB2_R` | R2206.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_Q2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1206 / R2206 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB2_x` | RV3202.A-3 | [ ] | [ ] |
+| RV3201 | Gain pot Bourns PTD903, 3-gang, Mid: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_Y1_L` | U3101.1, R1102.1, C1101.1, RV3101.R1-3, R1201.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_W2_L` | R1204.1 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end (boost) | `PEQ_Y2_L` | U3201.1, R1202.1, C1201.1, R1301.1, RV3301.R1-1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_Y1_R` | U3101.7, R2102.1, C2101.1, RV3101.R2-3, R2201.1 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_W2_R` | R2204.1 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y2_R` | U3201.7, R2202.1, C2201.1, R2301.1, RV3301.R2-1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1204 / R2204 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W2_x` | RV3201.R1-2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M2_x` | R1205.2, RV3202.R1-1 | [ ] | [ ] |
+| R1205 / R2205 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP2_x` | R1203.1, RV3203.R2-3, C1202.2, U3203.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M2_x` | R1204.2, RV3202.R1-1 | [ ] | [ ] |
+| RV3202 | Q pot Bourns PTD903, 3-gang, Mid: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 50 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end | `PEQ_M2_L` | R1204.2, R1205.2 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_Q2_L` | R1207.1, U3202.3 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end | `PEQ_QB2_L` | R1206.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_M2_R` | R2204.2, R2205.2 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_Q2_R` | R2207.1, U3202.5 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_QB2_R` | R2206.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1206 / R2206 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB2_x` | RV3202.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1207 / R2207 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q2_x` | RV3202.A-2, U3202.3 | [ ] | [ ] |
+| R1207 / R2207 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q2_x` | RV3202.R1-2, U3202.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| U3202 | Op-amp, dual OPA1642 (SOIC-8), stage 2 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q2_L` | RV3202.A-2, R1207.1 | [ ] | — |
+| U3202 | Op-amp, dual OPA1642 (SOIC-8), stage 2 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q2_L` | RV3202.R1-2, R1207.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N12_L` | R1208.2, R1209.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_HP2_L` | R1208.1, RV3203.A-3 | [ ] | — |
-|  |  |  | 5 | +IN B | `PEQ_Q2_R` | RV3202.B-2, R2207.1 | — | [ ] |
+|  |  |  | 1 | OUT A | `PEQ_HP2_L` | R1208.1, RV3203.R1-3 | [ ] | — |
+|  |  |  | 5 | +IN B | `PEQ_Q2_R` | RV3202.R2-2, R2207.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N12_R` | R2208.2, R2209.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_HP2_R` | R2208.1, RV3203.C-3 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_HP2_R` | R2208.1, RV3203.R3-3 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1208 / R2208 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP2_x` | U3202.1, RV3203.A-3 | [ ] | [ ] |
+| R1208 / R2208 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP2_x` | U3202.1, RV3203.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N12_x` | U3202.2, R1209.2 | [ ] | [ ] |
 | R1209 / R2209 | Resistor (R4, SVF summer input from lp) | 10 kΩ 0.1 %, thin film (as R·08) | 1 | 1 | `PEQ_LP2_x` | C1203.2, U3204.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N12_x` | U3202.2, R1208.2 | [ ] | [ ] |
-| RV3203 | Frequency pot Bourns PTD905, 5-gang, Mid: gangs A, B = L (integrators 1, 2), C, D = R, E = sense (Spec §4.5, §11) | 20 kΩ linear; clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-3 | Gang A CW end | `PEQ_HP2_L` | U3202.1, R1208.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_FA2_L` | R1211.1 | [ ] | — |
-|  |  |  | A-1 | Gang A CCW end | `PEQ_FB2_L` | R1210.1 | [ ] | — |
-|  |  |  | B-3 | Gang B CW end | `PEQ_BP2_L` | R1203.1, R1205.1, C1202.2, U3203.1 | [ ] | — |
-|  |  |  | B-2 | Gang B wiper | `PEQ_FC2_L` | R1213.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_FD2_L` | R1212.1 | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `PEQ_HP2_R` | U3202.7, R2208.1 | — | [ ] |
-|  |  |  | C-2 | Gang C wiper | `PEQ_FA2_R` | R2211.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `PEQ_FB2_R` | R2210.1 | — | [ ] |
-|  |  |  | D-3 | Gang D CW end | `PEQ_BP2_R` | R2203.1, R2205.1, C2202.2, U3203.7 | — | [ ] |
-|  |  |  | D-2 | Gang D wiper | `PEQ_FC2_R` | R2213.1 | — | [ ] |
-|  |  |  | D-1 | Gang D CCW end | `PEQ_FD2_R` | R2212.1 | — | [ ] |
-|  |  |  | E-1 | Gang E CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | E-2 | Gang E wiper (sense) | `PEQ_SNS_F2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | E-3 | Gang E CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1210 / R2210 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB2_x` | RV3203.A-1 | [ ] | [ ] |
+| RV3203 | Frequency pot Bourns PTD905, 5-gang, Mid: sections R1, R2 = L (integrators 1, 2), R3, R4 = R, R5 = sense (Spec §4.5, §11) | 20 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 5-section footprint from Bourns | R1-3 | Section R1 CW end | `PEQ_HP2_L` | U3202.1, R1208.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_FA2_L` | R1211.1 | [ ] | — |
+|  |  |  | R1-1 | Section R1 CCW end | `PEQ_FB2_L` | R1210.1 | [ ] | — |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_BP2_L` | R1203.1, R1205.1, C1202.2, U3203.1 | [ ] | — |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_FC2_L` | R1213.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_FD2_L` | R1212.1 | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `PEQ_HP2_R` | U3202.7, R2208.1 | — | [ ] |
+|  |  |  | R3-2 | Section R3 wiper | `PEQ_FA2_R` | R2211.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `PEQ_FB2_R` | R2210.1 | — | [ ] |
+|  |  |  | R4-3 | Section R4 CW end | `PEQ_BP2_R` | R2203.1, R2205.1, C2202.2, U3203.7 | — | [ ] |
+|  |  |  | R4-2 | Section R4 wiper | `PEQ_FC2_R` | R2213.1 | — | [ ] |
+|  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD2_R` | R2212.1 | — | [ ] |
+|  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1210 / R2210 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB2_x` | RV3203.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1211 / R2211 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA2_x` | RV3203.A-2 | [ ] | [ ] |
+| R1211 / R2211 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA2_x` | RV3203.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N22_x` | C1202.1, U3203.2 | [ ] | [ ] |
 | C1202 / C2202 | Capacitor, C0G (C1, integrator 1) | 2.7 nF C0G 50 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N22_x` | R1211.2, U3203.2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_BP2_x` | R1203.1, R1205.1, RV3203.B-3, U3203.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_BP2_x` | R1203.1, R1205.1, RV3203.R2-3, U3203.1 | [ ] | [ ] |
 | U3203 | Op-amp, dual OPA1642 (SOIC-8), stage 2 integrator A2 (→ bp): section A = L, section B = R (Spec §4.5, Rev. 0.78) | bp = −hp / (s · R_eq · C1) | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N22_L` | R1211.2, C1202.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_BP2_L` | R1203.1, R1205.1, RV3203.B-3, C1202.2 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_BP2_L` | R1203.1, R1205.1, RV3203.R2-3, C1202.2 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N22_R` | R2211.2, C2202.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_BP2_R` | R2203.1, R2205.1, RV3203.D-3, C2202.2 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_BP2_R` | R2203.1, R2205.1, RV3203.R4-3, C2202.2 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1212 / R2212 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD2_x` | RV3203.B-1 | [ ] | [ ] |
+| R1212 / R2212 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD2_x` | RV3203.R2-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1213 / R2213 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC2_x` | RV3203.B-2 | [ ] | [ ] |
+| R1213 / R2213 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC2_x` | RV3203.R2-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N32_x` | C1203.1, U3204.2 | [ ] | [ ] |
 | C1203 / C2203 | Capacitor, polypropylene film (C2, integrator 2) | 62 nF polypropylene film 63 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N32_x` | R1213.2, U3204.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_LP2_x` | R1209.1, U3204.1 | [ ] | [ ] |
@@ -1398,90 +1397,90 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U3301 | Op-amp, dual OPA1612 (SOIC-8), stage 3 summing amplifier A0: section A = L, section B = R (Spec §4.5, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · bp); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_SJ3_L` | R1301.2, R1302.2, C1301.2, R1303.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_Y3_L` | R1302.1, C1301.1, RV3301.A-3, R1401.1, RV3401.A-1 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_Y3_L` | R1302.1, C1301.1, RV3301.R1-3, R1401.1, RV3401.R1-1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_SJ3_R` | R2301.2, R2302.2, C2301.2, R2303.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_Y3_R` | R2302.1, C2301.1, RV3301.B-3, R2401.1, RV3401.B-1 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_Y3_R` | R2302.1, C2301.1, RV3301.R2-3, R2401.1, RV3401.R2-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1301 / R2301 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y2_x` | U3201.1, R1202.1, C1201.1, RV3201.A-3, RV3301.A-1 | [ ] | [ ] |
+| R1301 / R2301 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y2_x` | U3201.1, R1202.1, C1201.1, RV3201.R1-3, RV3301.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ3_x` | U3301.2, R1302.2, C1301.2, R1303.2 | [ ] | [ ] |
-| R1302 / R2302 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y3_x` | U3301.1, C1301.1, RV3301.A-3, R1401.1, RV3401.A-1 | [ ] | [ ] |
+| R1302 / R2302 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y3_x` | U3301.1, C1301.1, RV3301.R1-3, R1401.1, RV3401.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ3_x` | U3301.2, R1301.2, C1301.2, R1303.2 | [ ] | [ ] |
-| C1301 / C2301 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y3_x` | U3301.1, R1302.1, RV3301.A-3, R1401.1, RV3401.A-1 | [ ] | [ ] |
+| C1301 / C2301 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y3_x` | U3301.1, R1302.1, RV3301.R1-3, R1401.1, RV3401.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ3_x` | U3301.2, R1301.2, R1302.2, R1303.2 | [ ] | [ ] |
-| R1303 / R2303 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP3_x` | R1305.1, RV3303.B-3, C1302.2, U3303.1 | [ ] | [ ] |
+| R1303 / R2303 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP3_x` | R1305.1, RV3303.R2-3, C1302.2, U3303.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ3_x` | U3301.2, R1301.2, R1302.2, C1301.2 | [ ] | [ ] |
-| RV3301 | Gain pot Bourns PTD903, 3-gang, High: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 10 kΩ linear, centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (usual convention; PTD90 datasheet not in docs/datasheets — check) | A-1 | Gang A CCW end (cut) | `PEQ_Y2_L` | U3201.1, R1202.1, C1201.1, RV3201.A-3, R1301.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_W3_L` | R1304.1 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end (boost) | `PEQ_Y3_L` | U3301.1, R1302.1, C1301.1, R1401.1, RV3401.A-1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end (cut) | `PEQ_Y2_R` | U3201.7, R2202.1, C2201.1, RV3201.B-3, R2301.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_W3_R` | R2304.1 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end (boost) | `PEQ_Y3_R` | U3301.7, R2302.1, C2301.1, R2401.1, RV3401.B-1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_G3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1304 / R2304 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W3_x` | RV3301.A-2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M3_x` | R1305.2, RV3302.A-1 | [ ] | [ ] |
-| R1305 / R2305 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP3_x` | R1303.1, RV3303.B-3, C1302.2, U3303.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M3_x` | R1304.2, RV3302.A-1 | [ ] | [ ] |
-| RV3302 | Q pot Bourns PTD903, 3-gang, High: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 50 kΩ linear (Rev. 0.78); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-1 | Gang A CCW end | `PEQ_M3_L` | R1304.2, R1305.2 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_Q3_L` | R1307.1, U3302.3 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end | `PEQ_QB3_L` | R1306.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_M3_R` | R2304.2, R2305.2 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_Q3_R` | R2307.1, U3302.5 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end | `PEQ_QB3_R` | R2306.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_Q3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1306 / R2306 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB3_x` | RV3302.A-3 | [ ] | [ ] |
+| RV3301 | Gain pot Bourns PTD903, 3-gang, High: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_Y2_L` | U3201.1, R1202.1, C1201.1, RV3201.R1-3, R1301.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_W3_L` | R1304.1 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end (boost) | `PEQ_Y3_L` | U3301.1, R1302.1, C1301.1, R1401.1, RV3401.R1-1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_Y2_R` | U3201.7, R2202.1, C2201.1, RV3201.R2-3, R2301.1 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_W3_R` | R2304.1 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y3_R` | U3301.7, R2302.1, C2301.1, R2401.1, RV3401.R2-1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1304 / R2304 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W3_x` | RV3301.R1-2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M3_x` | R1305.2, RV3302.R1-1 | [ ] | [ ] |
+| R1305 / R2305 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP3_x` | R1303.1, RV3303.R2-3, C1302.2, U3303.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M3_x` | R1304.2, RV3302.R1-1 | [ ] | [ ] |
+| RV3302 | Q pot Bourns PTD903, 3-gang, High: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 50 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end | `PEQ_M3_L` | R1304.2, R1305.2 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_Q3_L` | R1307.1, U3302.3 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end | `PEQ_QB3_L` | R1306.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_M3_R` | R2304.2, R2305.2 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_Q3_R` | R2307.1, U3302.5 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_QB3_R` | R2306.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1306 / R2306 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB3_x` | RV3302.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1307 / R2307 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q3_x` | RV3302.A-2, U3302.3 | [ ] | [ ] |
+| R1307 / R2307 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q3_x` | RV3302.R1-2, U3302.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| U3302 | Op-amp, dual OPA1642 (SOIC-8), stage 3 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q3_L` | RV3302.A-2, R1307.1 | [ ] | — |
+| U3302 | Op-amp, dual OPA1642 (SOIC-8), stage 3 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q3_L` | RV3302.R1-2, R1307.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N13_L` | R1308.2, R1309.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_HP3_L` | R1308.1, RV3303.A-3 | [ ] | — |
-|  |  |  | 5 | +IN B | `PEQ_Q3_R` | RV3302.B-2, R2307.1 | — | [ ] |
+|  |  |  | 1 | OUT A | `PEQ_HP3_L` | R1308.1, RV3303.R1-3 | [ ] | — |
+|  |  |  | 5 | +IN B | `PEQ_Q3_R` | RV3302.R2-2, R2307.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N13_R` | R2308.2, R2309.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_HP3_R` | R2308.1, RV3303.C-3 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_HP3_R` | R2308.1, RV3303.R3-3 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1308 / R2308 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP3_x` | U3302.1, RV3303.A-3 | [ ] | [ ] |
+| R1308 / R2308 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP3_x` | U3302.1, RV3303.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N13_x` | U3302.2, R1309.2 | [ ] | [ ] |
 | R1309 / R2309 | Resistor (R4, SVF summer input from lp) | 10 kΩ 0.1 %, thin film (as R·08) | 1 | 1 | `PEQ_LP3_x` | C1303.2, U3304.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N13_x` | U3302.2, R1308.2 | [ ] | [ ] |
-| RV3303 | Frequency pot Bourns PTD905, 5-gang, High: gangs A, B = L (integrators 1, 2), C, D = R, E = sense (Spec §4.5, §11) | 20 kΩ linear; clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-3 | Gang A CW end | `PEQ_HP3_L` | U3302.1, R1308.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_FA3_L` | R1311.1 | [ ] | — |
-|  |  |  | A-1 | Gang A CCW end | `PEQ_FB3_L` | R1310.1 | [ ] | — |
-|  |  |  | B-3 | Gang B CW end | `PEQ_BP3_L` | R1303.1, R1305.1, C1302.2, U3303.1 | [ ] | — |
-|  |  |  | B-2 | Gang B wiper | `PEQ_FC3_L` | R1313.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_FD3_L` | R1312.1 | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `PEQ_HP3_R` | U3302.7, R2308.1 | — | [ ] |
-|  |  |  | C-2 | Gang C wiper | `PEQ_FA3_R` | R2311.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `PEQ_FB3_R` | R2310.1 | — | [ ] |
-|  |  |  | D-3 | Gang D CW end | `PEQ_BP3_R` | R2303.1, R2305.1, C2302.2, U3303.7 | — | [ ] |
-|  |  |  | D-2 | Gang D wiper | `PEQ_FC3_R` | R2313.1 | — | [ ] |
-|  |  |  | D-1 | Gang D CCW end | `PEQ_FD3_R` | R2312.1 | — | [ ] |
-|  |  |  | E-1 | Gang E CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | E-2 | Gang E wiper (sense) | `PEQ_SNS_F3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | E-3 | Gang E CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1310 / R2310 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB3_x` | RV3303.A-1 | [ ] | [ ] |
+| RV3303 | Frequency pot Bourns PTD905, 5-gang, High: sections R1, R2 = L (integrators 1, 2), R3, R4 = R, R5 = sense (Spec §4.5, §11) | 20 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 5-section footprint from Bourns | R1-3 | Section R1 CW end | `PEQ_HP3_L` | U3302.1, R1308.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_FA3_L` | R1311.1 | [ ] | — |
+|  |  |  | R1-1 | Section R1 CCW end | `PEQ_FB3_L` | R1310.1 | [ ] | — |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_BP3_L` | R1303.1, R1305.1, C1302.2, U3303.1 | [ ] | — |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_FC3_L` | R1313.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_FD3_L` | R1312.1 | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `PEQ_HP3_R` | U3302.7, R2308.1 | — | [ ] |
+|  |  |  | R3-2 | Section R3 wiper | `PEQ_FA3_R` | R2311.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `PEQ_FB3_R` | R2310.1 | — | [ ] |
+|  |  |  | R4-3 | Section R4 CW end | `PEQ_BP3_R` | R2303.1, R2305.1, C2302.2, U3303.7 | — | [ ] |
+|  |  |  | R4-2 | Section R4 wiper | `PEQ_FC3_R` | R2313.1 | — | [ ] |
+|  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD3_R` | R2312.1 | — | [ ] |
+|  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1310 / R2310 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB3_x` | RV3303.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1311 / R2311 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA3_x` | RV3303.A-2 | [ ] | [ ] |
+| R1311 / R2311 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA3_x` | RV3303.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N23_x` | C1302.1, U3303.2 | [ ] | [ ] |
 | C1302 / C2302 | Capacitor, C0G (C1, integrator 1) | 910 pF C0G 50 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N23_x` | R1311.2, U3303.2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_BP3_x` | R1303.1, R1305.1, RV3303.B-3, U3303.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_BP3_x` | R1303.1, R1305.1, RV3303.R2-3, U3303.1 | [ ] | [ ] |
 | U3303 | Op-amp, dual OPA1642 (SOIC-8), stage 3 integrator A2 (→ bp): section A = L, section B = R (Spec §4.5, Rev. 0.78) | bp = −hp / (s · R_eq · C1) | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N23_L` | R1311.2, C1302.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_BP3_L` | R1303.1, R1305.1, RV3303.B-3, C1302.2 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_BP3_L` | R1303.1, R1305.1, RV3303.R2-3, C1302.2 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N23_R` | R2311.2, C2302.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_BP3_R` | R2303.1, R2305.1, RV3303.D-3, C2302.2 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_BP3_R` | R2303.1, R2305.1, RV3303.R4-3, C2302.2 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1312 / R2312 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD3_x` | RV3303.B-1 | [ ] | [ ] |
+| R1312 / R2312 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD3_x` | RV3303.R2-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1313 / R2313 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC3_x` | RV3303.B-2 | [ ] | [ ] |
+| R1313 / R2313 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC3_x` | RV3303.R2-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N33_x` | C1303.1, U3304.2 | [ ] | [ ] |
 | C1303 / C2303 | Capacitor, polypropylene film (C2, integrator 2) | 20 nF polypropylene film 63 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N33_x` | R1313.2, U3304.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_LP3_x` | R1309.1, U3304.1 | [ ] | [ ] |
@@ -1500,90 +1499,90 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U3401 | Op-amp, dual OPA1612 (SOIC-8), stage 4 summing amplifier A0: section A = L, section B = R (Spec §4.5, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · bp); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_SJ4_L` | R1401.2, R1402.2, C1401.2, R1403.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_Y4_L` | R1402.1, C1401.1, RV3401.A-3, R1501.1 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_Y4_L` | R1402.1, C1401.1, RV3401.R1-3, R1501.1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_SJ4_R` | R2401.2, R2402.2, C2401.2, R2403.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_Y4_R` | R2402.1, C2401.1, RV3401.B-3, R2501.1 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_Y4_R` | R2402.1, C2401.1, RV3401.R2-3, R2501.1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1401 / R2401 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y3_x` | U3301.1, R1302.1, C1301.1, RV3301.A-3, RV3401.A-1 | [ ] | [ ] |
+| R1401 / R2401 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_Y3_x` | U3301.1, R1302.1, C1301.1, RV3301.R1-3, RV3401.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ4_x` | U3401.2, R1402.2, C1401.2, R1403.2 | [ ] | [ ] |
-| R1402 / R2402 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y4_x` | U3401.1, C1401.1, RV3401.A-3, R1501.1 | [ ] | [ ] |
+| R1402 / R2402 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y4_x` | U3401.1, C1401.1, RV3401.R1-3, R1501.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ4_x` | U3401.2, R1401.2, C1401.2, R1403.2 | [ ] | [ ] |
-| C1401 / C2401 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y4_x` | U3401.1, R1402.1, RV3401.A-3, R1501.1 | [ ] | [ ] |
+| C1401 / C2401 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_Y4_x` | U3401.1, R1402.1, RV3401.R1-3, R1501.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ4_x` | U3401.2, R1401.2, R1402.2, R1403.2 | [ ] | [ ] |
-| R1403 / R2403 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP4_x` | R1405.1, RV3403.B-3, C1402.2, U3403.1 | [ ] | [ ] |
+| R1403 / R2403 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP4_x` | R1405.1, RV3403.R2-3, C1402.2, U3403.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ4_x` | U3401.2, R1401.2, R1402.2, C1401.2 | [ ] | [ ] |
-| RV3401 | Gain pot Bourns PTD903, 3-gang, Higher: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 10 kΩ linear, centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (usual convention; PTD90 datasheet not in docs/datasheets — check) | A-1 | Gang A CCW end (cut) | `PEQ_Y3_L` | U3301.1, R1302.1, C1301.1, RV3301.A-3, R1401.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_W4_L` | R1404.1 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end (boost) | `PEQ_Y4_L` | U3401.1, R1402.1, C1401.1, R1501.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end (cut) | `PEQ_Y3_R` | U3301.7, R2302.1, C2301.1, RV3301.B-3, R2401.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_W4_R` | R2404.1 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end (boost) | `PEQ_Y4_R` | U3401.7, R2402.1, C2401.1, R2501.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_G4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1404 / R2404 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W4_x` | RV3401.A-2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M4_x` | R1405.2, RV3402.A-1 | [ ] | [ ] |
-| R1405 / R2405 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP4_x` | R1403.1, RV3403.B-3, C1402.2, U3403.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_M4_x` | R1404.2, RV3402.A-1 | [ ] | [ ] |
-| RV3402 | Q pot Bourns PTD903, 3-gang, Higher: gang A = L, gang B = R, gang C = sense (Spec §4.5, §11) | 50 kΩ linear (Rev. 0.78); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-1 | Gang A CCW end | `PEQ_M4_L` | R1404.2, R1405.2 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_Q4_L` | R1407.1, U3402.3 | [ ] | — |
-|  |  |  | A-3 | Gang A CW end | `PEQ_QB4_L` | R1406.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_M4_R` | R2404.2, R2405.2 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `PEQ_Q4_R` | R2407.1, U3402.5 | — | [ ] |
-|  |  |  | B-3 | Gang B CW end | `PEQ_QB4_R` | R2406.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | C-2 | Gang C wiper (sense) | `PEQ_SNS_Q4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1406 / R2406 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB4_x` | RV3402.A-3 | [ ] | [ ] |
+| RV3401 | Gain pot Bourns PTD903, 3-gang, Higher: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_Y3_L` | U3301.1, R1302.1, C1301.1, RV3301.R1-3, R1401.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_W4_L` | R1404.1 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end (boost) | `PEQ_Y4_L` | U3401.1, R1402.1, C1401.1, R1501.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_Y3_R` | U3301.7, R2302.1, C2301.1, RV3301.R2-3, R2401.1 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_W4_R` | R2404.1 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y4_R` | U3401.7, R2402.1, C2401.1, R2501.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1404 / R2404 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W4_x` | RV3401.R1-2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M4_x` | R1405.2, RV3402.R1-1 | [ ] | [ ] |
+| R1405 / R2405 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP4_x` | R1403.1, RV3403.R2-3, C1402.2, U3403.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_M4_x` | R1404.2, RV3402.R1-1 | [ ] | [ ] |
+| RV3402 | Q pot Bourns PTD903, 3-gang, Higher: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 50 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher Q; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end | `PEQ_M4_L` | R1404.2, R1405.2 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_Q4_L` | R1407.1, U3402.3 | [ ] | — |
+|  |  |  | R1-3 | Section R1 CW end | `PEQ_QB4_L` | R1406.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_M4_R` | R2404.2, R2405.2 | — | [ ] |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_Q4_R` | R2407.1, U3402.5 | — | [ ] |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_QB4_R` | R2406.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1406 / R2406 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB4_x` | RV3402.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1407 / R2407 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q4_x` | RV3402.A-2, U3402.3 | [ ] | [ ] |
+| R1407 / R2407 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q4_x` | RV3402.R1-2, U3402.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| U3402 | Op-amp, dual OPA1642 (SOIC-8), stage 4 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q4_L` | RV3402.A-2, R1407.1 | [ ] | — |
+| U3402 | Op-amp, dual OPA1642 (SOIC-8), stage 4 SVF summer A1: section A = L, section B = R (Spec §4.5) | hp = 2 · q − lp (R5 = R4); + input from the Q network | 3 | +IN A | `PEQ_Q4_L` | RV3402.R1-2, R1407.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N14_L` | R1408.2, R1409.2 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_HP4_L` | R1408.1, RV3403.A-3 | [ ] | — |
-|  |  |  | 5 | +IN B | `PEQ_Q4_R` | RV3402.B-2, R2407.1 | — | [ ] |
+|  |  |  | 1 | OUT A | `PEQ_HP4_L` | R1408.1, RV3403.R1-3 | [ ] | — |
+|  |  |  | 5 | +IN B | `PEQ_Q4_R` | RV3402.R2-2, R2407.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N14_R` | R2408.2, R2409.2 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_HP4_R` | R2408.1, RV3403.C-3 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_HP4_R` | R2408.1, RV3403.R3-3 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1408 / R2408 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP4_x` | U3402.1, RV3403.A-3 | [ ] | [ ] |
+| R1408 / R2408 | Resistor (R5, SVF summer feedback from hp) | 10 kΩ 0.1 %, thin film (R4 = R5, ratio sets f₀; Spec Rev. 0.781) | 1 | 1 | `PEQ_HP4_x` | U3402.1, RV3403.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N14_x` | U3402.2, R1409.2 | [ ] | [ ] |
 | R1409 / R2409 | Resistor (R4, SVF summer input from lp) | 10 kΩ 0.1 %, thin film (as R·08) | 1 | 1 | `PEQ_LP4_x` | C1403.2, U3404.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N14_x` | U3402.2, R1408.2 | [ ] | [ ] |
-| RV3403 | Frequency pot Bourns PTD905, 5-gang, Higher: gangs A, B = L (integrators 1, 2), C, D = R, E = sense (Spec §4.5, §11) | 20 kΩ linear; clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per gang (check against the PTD90 datasheet) | A-3 | Gang A CW end | `PEQ_HP4_L` | U3402.1, R1408.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `PEQ_FA4_L` | R1411.1 | [ ] | — |
-|  |  |  | A-1 | Gang A CCW end | `PEQ_FB4_L` | R1410.1 | [ ] | — |
-|  |  |  | B-3 | Gang B CW end | `PEQ_BP4_L` | R1403.1, R1405.1, C1402.2, U3403.1 | [ ] | — |
-|  |  |  | B-2 | Gang B wiper | `PEQ_FC4_L` | R1413.1 | [ ] | — |
-|  |  |  | B-1 | Gang B CCW end | `PEQ_FD4_L` | R1412.1 | [ ] | — |
-|  |  |  | C-3 | Gang C CW end | `PEQ_HP4_R` | U3402.7, R2408.1 | — | [ ] |
-|  |  |  | C-2 | Gang C wiper | `PEQ_FA4_R` | R2411.1 | — | [ ] |
-|  |  |  | C-1 | Gang C CCW end | `PEQ_FB4_R` | R2410.1 | — | [ ] |
-|  |  |  | D-3 | Gang D CW end | `PEQ_BP4_R` | R2403.1, R2405.1, C2402.2, U3403.7 | — | [ ] |
-|  |  |  | D-2 | Gang D wiper | `PEQ_FC4_R` | R2413.1 | — | [ ] |
-|  |  |  | D-1 | Gang D CCW end | `PEQ_FD4_R` | R2412.1 | — | [ ] |
-|  |  |  | E-1 | Gang E CCW end | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | E-2 | Gang E wiper (sense) | `PEQ_SNS_F4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | E-3 | Gang E CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
-| R1410 / R2410 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB4_x` | RV3403.A-1 | [ ] | [ ] |
+| RV3403 | Frequency pot Bourns PTD905, 5-gang, Higher: sections R1, R2 = L (integrators 1, 2), R3, R4 = R, R5 = sense (Spec §4.5, §11) | 20 kΩ ±10 % (pin style 1), straight linear curve B0 (code to confirm with Bourns); clockwise = higher f₀; factory-order part (DEC-14); pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 5-section footprint from Bourns | R1-3 | Section R1 CW end | `PEQ_HP4_L` | U3402.1, R1408.1 | [ ] | — |
+|  |  |  | R1-2 | Section R1 wiper | `PEQ_FA4_L` | R1411.1 | [ ] | — |
+|  |  |  | R1-1 | Section R1 CCW end | `PEQ_FB4_L` | R1410.1 | [ ] | — |
+|  |  |  | R2-3 | Section R2 CW end | `PEQ_BP4_L` | R1403.1, R1405.1, C1402.2, U3403.1 | [ ] | — |
+|  |  |  | R2-2 | Section R2 wiper | `PEQ_FC4_L` | R1413.1 | [ ] | — |
+|  |  |  | R2-1 | Section R2 CCW end | `PEQ_FD4_L` | R1412.1 | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `PEQ_HP4_R` | U3402.7, R2408.1 | — | [ ] |
+|  |  |  | R3-2 | Section R3 wiper | `PEQ_FA4_R` | R2411.1 | — | [ ] |
+|  |  |  | R3-1 | Section R3 CCW end | `PEQ_FB4_R` | R2410.1 | — | [ ] |
+|  |  |  | R4-3 | Section R4 CW end | `PEQ_BP4_R` | R2403.1, R2405.1, C2402.2, U3403.7 | — | [ ] |
+|  |  |  | R4-2 | Section R4 wiper | `PEQ_FC4_R` | R2413.1 | — | [ ] |
+|  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD4_R` | R2412.1 | — | [ ] |
+|  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+| R1410 / R2410 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB4_x` | RV3403.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1411 / R2411 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA4_x` | RV3403.A-2 | [ ] | [ ] |
+| R1411 / R2411 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA4_x` | RV3403.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N24_x` | C1402.1, U3403.2 | [ ] | [ ] |
 | C1402 / C2402 | Capacitor, C0G (C1, integrator 1) | 270 pF C0G 50 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N24_x` | R1411.2, U3403.2 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_BP4_x` | R1403.1, R1405.1, RV3403.B-3, U3403.1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_BP4_x` | R1403.1, R1405.1, RV3403.R2-3, U3403.1 | [ ] | [ ] |
 | U3403 | Op-amp, dual OPA1642 (SOIC-8), stage 4 integrator A2 (→ bp): section A = L, section B = R (Spec §4.5, Rev. 0.78) | bp = −hp / (s · R_eq · C1) | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | –IN A | `PEQ_N24_L` | R1411.2, C1402.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `PEQ_BP4_L` | R1403.1, R1405.1, RV3403.B-3, C1402.2 | [ ] | — |
+|  |  |  | 1 | OUT A | `PEQ_BP4_L` | R1403.1, R1405.1, RV3403.R2-3, C1402.2 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
 |  |  |  | 6 | –IN B | `PEQ_N24_R` | R2411.2, C2402.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `PEQ_BP4_R` | R2403.1, R2405.1, RV3403.D-3, C2402.2 | — | [ ] |
+|  |  |  | 7 | OUT B | `PEQ_BP4_R` | R2403.1, R2405.1, RV3403.R4-3, C2402.2 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1412 / R2412 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD4_x` | RV3403.B-1 | [ ] | [ ] |
+| R1412 / R2412 | Resistor (R_bf, frequency-pot bottom, integrator 2) | 2.43 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FD4_x` | RV3403.R2-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| R1413 / R2413 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC4_x` | RV3403.B-2 | [ ] | [ ] |
+| R1413 / R2413 | Resistor (R_i, integrator 2 input) | 5.62 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_FC4_x` | RV3403.R2-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_N34_x` | C1403.1, U3404.2 | [ ] | [ ] |
 | C1403 / C2403 | Capacitor, C0G (C2, integrator 2) | 6.2 nF C0G 50 V ±2 % (E24, DEC-15; Spec Rev. 0.781); no leak resistor | 1 | 1 | `PEQ_N34_x` | R1413.2, U3404.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_LP4_x` | R1409.1, U3404.1 | [ ] | [ ] |
@@ -1610,7 +1609,7 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 |  |  |  | 7 | OUT B | `PEQ_RO_R` | R2502.1, C2501.1, R2503.1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1501 / R2501 | Resistor (R_IO, re-inverter input) | 10 kΩ 0.1 %, thin film (as R_IN; Spec Rev. 0.781) | 1 | 1 | `PEQ_Y4_x` | U3401.1, R1402.1, C1401.1, RV3401.A-3 | [ ] | [ ] |
+| R1501 / R2501 | Resistor (R_IO, re-inverter input) | 10 kΩ 0.1 %, thin film (as R_IN; Spec Rev. 0.781) | 1 | 1 | `PEQ_Y4_x` | U3401.1, R1402.1, C1401.1, RV3401.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJO_x` | U3501.2, R1502.2, C1501.2 | [ ] | [ ] |
 | R1502 / R2502 | Resistor (R_FO, re-inverter feedback) | 10 kΩ 0.1 %, thin film (matched to R_IO) | 1 | 1 | `PEQ_RO_x` | U3501.1, C1501.1, R1503.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJO_x` | U3501.2, R1501.2, C1501.2 | [ ] | [ ] |
@@ -1623,11 +1622,11 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 
 | Net | Pins |
 | --- | --- |
-| `RCA_IN_L` | J601.T-L, D401.1, C401.1 |
-| `SGND` | J601.S-L, D401.2, R401.2, C402.2, J602.S, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, R705.2, U902.3, U911.3, R715.2, U912.3, U921.3, R725.2, U922.3, U931.3, R735.2, U932.3, U941.3, R745.2, U942.3, U951.3, R755.2, U952.3, U961.3, R765.2, U962.3, U971.3, R775.2, U972.3, U981.3, R785.2, U982.3, U991.3, R795.2, U992.3, C705.2, C715.2, C725.2, C735.2, C745.2, C755.2, C765.2, C775.2, C785.2, C795.2, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.C-1, RV3002.C-1, R1006.2, R1007.2, RV3003.E-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.C-1, RV3102.C-1, R1106.2, R1107.2, RV3103.E-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.C-1, RV3202.C-1, R1206.2, R1207.2, RV3203.E-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.C-1, RV3302.C-1, R1306.2, R1307.2, RV3303.E-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.C-1, RV3402.C-1, R1406.2, R1407.2, RV3403.E-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3 |
+| `RCA_IN_L` | J401.2, D401.1, C401.1 |
+| `SGND` | J401.1, D401.2, R401.2, C402.2, J602.1, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, R705.2, U902.3, U911.3, R715.2, U912.3, U921.3, R725.2, U922.3, U931.3, R735.2, U932.3, U941.3, R745.2, U942.3, U951.3, R755.2, U952.3, U961.3, R765.2, U962.3, U971.3, R775.2, U972.3, U981.3, R785.2, U982.3, U991.3, R795.2, U992.3, C705.2, C715.2, C725.2, C735.2, C745.2, C755.2, C765.2, C775.2, C785.2, C795.2, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.R3-1, RV3002.R3-1, R1006.2, R1007.2, RV3003.R5-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.R3-1, RV3102.R3-1, R1106.2, R1107.2, RV3103.R5-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.R3-1, RV3202.R3-1, R1206.2, R1207.2, RV3203.R5-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.R3-1, RV3302.R3-1, R1306.2, R1307.2, RV3303.R5-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.R3-1, RV3402.R3-1, R1406.2, R1407.2, RV3403.R5-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3 |
 | `RCA_DC_L` | C401.2, R401.1, R402.1 |
 | `RCA_RF_L` | R402.2, C402.1, K601.NO1 |
-| `JACK_IN_L` | J602.T, D402.1, C403.1 |
+| `JACK_IN_L` | J602.5, D402.1, C403.1 |
 | `JACK_DC_L` | C403.2, R403.1, R404.1 |
 | `JACK_RF_L` | R404.2, C404.1, U601.3 |
 | `JACK_FB_L` | U601.2, R405.2, R406.1 |
@@ -1654,7 +1653,7 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `GEQ_WC0_L` | C702.2, R704.1 |
 | `GEQ_M0_L` | R704.2, R705.1, C703.1, C704.1 |
 | `GEQ_N0_L` | C704.2, R706.2, U902.2 |
-| `VREF_3V0` | R709.1, R799.1, R708.1, R718.1, R728.1, R738.1, R748.1, R758.1, R768.1, R778.1, R788.1, R798.1, RV3001.C-3, RV3002.C-3, RV3003.E-3, RV3101.C-3, RV3102.C-3, RV3103.E-3, RV3201.C-3, RV3202.C-3, RV3203.E-3, RV3301.C-3, RV3302.C-3, RV3303.E-3, RV3401.C-3, RV3402.C-3, RV3403.E-3 (+3.0 V sense reference, REF3030, control stage decision 3) |
+| `VREF_3V0` | R709.1, R799.1, R708.1, R718.1, R728.1, R738.1, R748.1, R758.1, R768.1, R778.1, R788.1, R798.1, RV3001.R3-3, RV3002.R3-3, RV3003.R5-3, RV3101.R3-3, RV3102.R3-3, RV3103.R5-3, RV3201.R3-3, RV3202.R3-3, RV3203.R5-3, RV3301.R3-3, RV3302.R3-3, RV3303.R5-3, RV3401.R3-3, RV3402.R3-3, RV3403.R5-3 (+3.0 V sense reference, REF3030, control stage decision 3) |
 | `GEQ_SJ1_L` | U911.2, R711.2, R712.2, C711.2, R713.2 |
 | `GEQ_Y1_L` | U911.1, R712.1, C711.1, RV910.A-3, R721.1, RV920.A-1 |
 | `GEQ_B1_L` | R713.1, C713.2, R716.1, U912.1 |
@@ -1732,99 +1731,99 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `+17V_PEQ` | FB3901.2, C3900.+, C3001.1, C3002.1, C3005.1, C3006.1, C3009.1, C3010.1, C3013.1, C3014.1, C3101.1, C3102.1, C3105.1, C3106.1, C3109.1, C3110.1, C3113.1, C3114.1, C3201.1, C3202.1, C3205.1, C3206.1, C3209.1, C3210.1, C3213.1, C3214.1, C3301.1, C3302.1, C3305.1, C3306.1, C3309.1, C3310.1, C3313.1, C3314.1, C3401.1, C3402.1, C3405.1, C3406.1, C3409.1, C3410.1, C3413.1, C3414.1, C3501.1, C3502.1, U3001.8, U3002.8, U3003.8, U3004.8, U3101.8, U3102.8, U3103.8, U3104.8, U3201.8, U3202.8, U3203.8, U3204.8, U3301.8, U3302.8, U3303.8, U3304.8, U3401.8, U3402.8, U3403.8, U3404.8, U3501.8 |
 | `-17V_PEQ` | FB3902.2, C3909.–, C3003.1, C3004.1, C3007.1, C3008.1, C3011.1, C3012.1, C3015.1, C3016.1, C3103.1, C3104.1, C3107.1, C3108.1, C3111.1, C3112.1, C3115.1, C3116.1, C3203.1, C3204.1, C3207.1, C3208.1, C3211.1, C3212.1, C3215.1, C3216.1, C3303.1, C3304.1, C3307.1, C3308.1, C3311.1, C3312.1, C3315.1, C3316.1, C3403.1, C3404.1, C3407.1, C3408.1, C3411.1, C3412.1, C3415.1, C3416.1, C3503.1, C3504.1, U3001.4, U3002.4, U3003.4, U3004.4, U3101.4, U3102.4, U3103.4, U3104.4, U3201.4, U3202.4, U3203.4, U3204.4, U3301.4, U3302.4, U3303.4, U3304.4, U3401.4, U3402.4, U3403.4, U3404.4, U3501.4 |
 | `PEQ_SJ0_L` | U3001.2, R1001.2, R1002.2, C1001.2, R1003.2 |
-| `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, RV3001.A-3, R1101.1, RV3101.A-1 |
-| `PEQ_IN_L` | R1001.1, RV3001.A-1 (port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4)) |
-| `PEQ_BP0_L` | R1003.1, R1005.1, RV3003.B-3, C1002.2, U3003.1 |
-| `PEQ_W0_L` | RV3001.A-2, R1004.1 |
-| `PEQ_SNS_G0` | RV3001.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
-| `PEQ_M0_L` | R1004.2, R1005.2, RV3002.A-1 |
-| `PEQ_Q0_L` | RV3002.A-2, R1007.1, U3002.3 |
-| `PEQ_QB0_L` | RV3002.A-3, R1006.1 |
-| `PEQ_SNS_Q0` | RV3002.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, RV3001.R1-3, R1101.1, RV3101.R1-1 |
+| `PEQ_IN_L` | R1001.1, RV3001.R1-1 (port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4)) |
+| `PEQ_BP0_L` | R1003.1, R1005.1, RV3003.R2-3, C1002.2, U3003.1 |
+| `PEQ_W0_L` | RV3001.R1-2, R1004.1 |
+| `PEQ_SNS_G0` | RV3001.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_M0_L` | R1004.2, R1005.2, RV3002.R1-1 |
+| `PEQ_Q0_L` | RV3002.R1-2, R1007.1, U3002.3 |
+| `PEQ_QB0_L` | RV3002.R1-3, R1006.1 |
+| `PEQ_SNS_Q0` | RV3002.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N10_L` | U3002.2, R1008.2, R1009.2 |
-| `PEQ_HP0_L` | U3002.1, R1008.1, RV3003.A-3 |
+| `PEQ_HP0_L` | U3002.1, R1008.1, RV3003.R1-3 |
 | `PEQ_LP0_L` | R1009.1, C1003.2, U3004.1 |
-| `PEQ_FA0_L` | RV3003.A-2, R1011.1 |
-| `PEQ_FB0_L` | RV3003.A-1, R1010.1 |
-| `PEQ_FC0_L` | RV3003.B-2, R1013.1 |
-| `PEQ_FD0_L` | RV3003.B-1, R1012.1 |
-| `PEQ_SNS_F0` | RV3003.E-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_FA0_L` | RV3003.R1-2, R1011.1 |
+| `PEQ_FB0_L` | RV3003.R1-1, R1010.1 |
+| `PEQ_FC0_L` | RV3003.R2-2, R1013.1 |
+| `PEQ_FD0_L` | RV3003.R2-1, R1012.1 |
+| `PEQ_SNS_F0` | RV3003.R5-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N20_L` | R1011.2, C1002.1, U3003.2 |
 | `PEQ_N30_L` | R1013.2, C1003.1, U3004.2 |
 | `PEQ_SJ1_L` | U3101.2, R1101.2, R1102.2, C1101.2, R1103.2 |
-| `PEQ_Y1_L` | U3101.1, R1102.1, C1101.1, RV3101.A-3, R1201.1, RV3201.A-1 |
-| `PEQ_BP1_L` | R1103.1, R1105.1, RV3103.B-3, C1102.2, U3103.1 |
-| `PEQ_W1_L` | RV3101.A-2, R1104.1 |
-| `PEQ_SNS_G1` | RV3101.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
-| `PEQ_M1_L` | R1104.2, R1105.2, RV3102.A-1 |
-| `PEQ_Q1_L` | RV3102.A-2, R1107.1, U3102.3 |
-| `PEQ_QB1_L` | RV3102.A-3, R1106.1 |
-| `PEQ_SNS_Q1` | RV3102.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_Y1_L` | U3101.1, R1102.1, C1101.1, RV3101.R1-3, R1201.1, RV3201.R1-1 |
+| `PEQ_BP1_L` | R1103.1, R1105.1, RV3103.R2-3, C1102.2, U3103.1 |
+| `PEQ_W1_L` | RV3101.R1-2, R1104.1 |
+| `PEQ_SNS_G1` | RV3101.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_M1_L` | R1104.2, R1105.2, RV3102.R1-1 |
+| `PEQ_Q1_L` | RV3102.R1-2, R1107.1, U3102.3 |
+| `PEQ_QB1_L` | RV3102.R1-3, R1106.1 |
+| `PEQ_SNS_Q1` | RV3102.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N11_L` | U3102.2, R1108.2, R1109.2 |
-| `PEQ_HP1_L` | U3102.1, R1108.1, RV3103.A-3 |
+| `PEQ_HP1_L` | U3102.1, R1108.1, RV3103.R1-3 |
 | `PEQ_LP1_L` | R1109.1, C1103.2, U3104.1 |
-| `PEQ_FA1_L` | RV3103.A-2, R1111.1 |
-| `PEQ_FB1_L` | RV3103.A-1, R1110.1 |
-| `PEQ_FC1_L` | RV3103.B-2, R1113.1 |
-| `PEQ_FD1_L` | RV3103.B-1, R1112.1 |
-| `PEQ_SNS_F1` | RV3103.E-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_FA1_L` | RV3103.R1-2, R1111.1 |
+| `PEQ_FB1_L` | RV3103.R1-1, R1110.1 |
+| `PEQ_FC1_L` | RV3103.R2-2, R1113.1 |
+| `PEQ_FD1_L` | RV3103.R2-1, R1112.1 |
+| `PEQ_SNS_F1` | RV3103.R5-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N21_L` | R1111.2, C1102.1, U3103.2 |
 | `PEQ_N31_L` | R1113.2, C1103.1, U3104.2 |
 | `PEQ_SJ2_L` | U3201.2, R1201.2, R1202.2, C1201.2, R1203.2 |
-| `PEQ_Y2_L` | U3201.1, R1202.1, C1201.1, RV3201.A-3, R1301.1, RV3301.A-1 |
-| `PEQ_BP2_L` | R1203.1, R1205.1, RV3203.B-3, C1202.2, U3203.1 |
-| `PEQ_W2_L` | RV3201.A-2, R1204.1 |
-| `PEQ_SNS_G2` | RV3201.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
-| `PEQ_M2_L` | R1204.2, R1205.2, RV3202.A-1 |
-| `PEQ_Q2_L` | RV3202.A-2, R1207.1, U3202.3 |
-| `PEQ_QB2_L` | RV3202.A-3, R1206.1 |
-| `PEQ_SNS_Q2` | RV3202.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_Y2_L` | U3201.1, R1202.1, C1201.1, RV3201.R1-3, R1301.1, RV3301.R1-1 |
+| `PEQ_BP2_L` | R1203.1, R1205.1, RV3203.R2-3, C1202.2, U3203.1 |
+| `PEQ_W2_L` | RV3201.R1-2, R1204.1 |
+| `PEQ_SNS_G2` | RV3201.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_M2_L` | R1204.2, R1205.2, RV3202.R1-1 |
+| `PEQ_Q2_L` | RV3202.R1-2, R1207.1, U3202.3 |
+| `PEQ_QB2_L` | RV3202.R1-3, R1206.1 |
+| `PEQ_SNS_Q2` | RV3202.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N12_L` | U3202.2, R1208.2, R1209.2 |
-| `PEQ_HP2_L` | U3202.1, R1208.1, RV3203.A-3 |
+| `PEQ_HP2_L` | U3202.1, R1208.1, RV3203.R1-3 |
 | `PEQ_LP2_L` | R1209.1, C1203.2, U3204.1 |
-| `PEQ_FA2_L` | RV3203.A-2, R1211.1 |
-| `PEQ_FB2_L` | RV3203.A-1, R1210.1 |
-| `PEQ_FC2_L` | RV3203.B-2, R1213.1 |
-| `PEQ_FD2_L` | RV3203.B-1, R1212.1 |
-| `PEQ_SNS_F2` | RV3203.E-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_FA2_L` | RV3203.R1-2, R1211.1 |
+| `PEQ_FB2_L` | RV3203.R1-1, R1210.1 |
+| `PEQ_FC2_L` | RV3203.R2-2, R1213.1 |
+| `PEQ_FD2_L` | RV3203.R2-1, R1212.1 |
+| `PEQ_SNS_F2` | RV3203.R5-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N22_L` | R1211.2, C1202.1, U3203.2 |
 | `PEQ_N32_L` | R1213.2, C1203.1, U3204.2 |
 | `PEQ_SJ3_L` | U3301.2, R1301.2, R1302.2, C1301.2, R1303.2 |
-| `PEQ_Y3_L` | U3301.1, R1302.1, C1301.1, RV3301.A-3, R1401.1, RV3401.A-1 |
-| `PEQ_BP3_L` | R1303.1, R1305.1, RV3303.B-3, C1302.2, U3303.1 |
-| `PEQ_W3_L` | RV3301.A-2, R1304.1 |
-| `PEQ_SNS_G3` | RV3301.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
-| `PEQ_M3_L` | R1304.2, R1305.2, RV3302.A-1 |
-| `PEQ_Q3_L` | RV3302.A-2, R1307.1, U3302.3 |
-| `PEQ_QB3_L` | RV3302.A-3, R1306.1 |
-| `PEQ_SNS_Q3` | RV3302.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_Y3_L` | U3301.1, R1302.1, C1301.1, RV3301.R1-3, R1401.1, RV3401.R1-1 |
+| `PEQ_BP3_L` | R1303.1, R1305.1, RV3303.R2-3, C1302.2, U3303.1 |
+| `PEQ_W3_L` | RV3301.R1-2, R1304.1 |
+| `PEQ_SNS_G3` | RV3301.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_M3_L` | R1304.2, R1305.2, RV3302.R1-1 |
+| `PEQ_Q3_L` | RV3302.R1-2, R1307.1, U3302.3 |
+| `PEQ_QB3_L` | RV3302.R1-3, R1306.1 |
+| `PEQ_SNS_Q3` | RV3302.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N13_L` | U3302.2, R1308.2, R1309.2 |
-| `PEQ_HP3_L` | U3302.1, R1308.1, RV3303.A-3 |
+| `PEQ_HP3_L` | U3302.1, R1308.1, RV3303.R1-3 |
 | `PEQ_LP3_L` | R1309.1, C1303.2, U3304.1 |
-| `PEQ_FA3_L` | RV3303.A-2, R1311.1 |
-| `PEQ_FB3_L` | RV3303.A-1, R1310.1 |
-| `PEQ_FC3_L` | RV3303.B-2, R1313.1 |
-| `PEQ_FD3_L` | RV3303.B-1, R1312.1 |
-| `PEQ_SNS_F3` | RV3303.E-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_FA3_L` | RV3303.R1-2, R1311.1 |
+| `PEQ_FB3_L` | RV3303.R1-1, R1310.1 |
+| `PEQ_FC3_L` | RV3303.R2-2, R1313.1 |
+| `PEQ_FD3_L` | RV3303.R2-1, R1312.1 |
+| `PEQ_SNS_F3` | RV3303.R5-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N23_L` | R1311.2, C1302.1, U3303.2 |
 | `PEQ_N33_L` | R1313.2, C1303.1, U3304.2 |
 | `PEQ_SJ4_L` | U3401.2, R1401.2, R1402.2, C1401.2, R1403.2 |
-| `PEQ_Y4_L` | U3401.1, R1402.1, C1401.1, RV3401.A-3, R1501.1 |
-| `PEQ_BP4_L` | R1403.1, R1405.1, RV3403.B-3, C1402.2, U3403.1 |
-| `PEQ_W4_L` | RV3401.A-2, R1404.1 |
-| `PEQ_SNS_G4` | RV3401.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
-| `PEQ_M4_L` | R1404.2, R1405.2, RV3402.A-1 |
-| `PEQ_Q4_L` | RV3402.A-2, R1407.1, U3402.3 |
-| `PEQ_QB4_L` | RV3402.A-3, R1406.1 |
-| `PEQ_SNS_Q4` | RV3402.C-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_Y4_L` | U3401.1, R1402.1, C1401.1, RV3401.R1-3, R1501.1 |
+| `PEQ_BP4_L` | R1403.1, R1405.1, RV3403.R2-3, C1402.2, U3403.1 |
+| `PEQ_W4_L` | RV3401.R1-2, R1404.1 |
+| `PEQ_SNS_G4` | RV3401.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_M4_L` | R1404.2, R1405.2, RV3402.R1-1 |
+| `PEQ_Q4_L` | RV3402.R1-2, R1407.1, U3402.3 |
+| `PEQ_QB4_L` | RV3402.R1-3, R1406.1 |
+| `PEQ_SNS_Q4` | RV3402.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N14_L` | U3402.2, R1408.2, R1409.2 |
-| `PEQ_HP4_L` | U3402.1, R1408.1, RV3403.A-3 |
+| `PEQ_HP4_L` | U3402.1, R1408.1, RV3403.R1-3 |
 | `PEQ_LP4_L` | R1409.1, C1403.2, U3404.1 |
-| `PEQ_FA4_L` | RV3403.A-2, R1411.1 |
-| `PEQ_FB4_L` | RV3403.A-1, R1410.1 |
-| `PEQ_FC4_L` | RV3403.B-2, R1413.1 |
-| `PEQ_FD4_L` | RV3403.B-1, R1412.1 |
-| `PEQ_SNS_F4` | RV3403.E-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `PEQ_FA4_L` | RV3403.R1-2, R1411.1 |
+| `PEQ_FB4_L` | RV3403.R1-1, R1410.1 |
+| `PEQ_FC4_L` | RV3403.R2-2, R1413.1 |
+| `PEQ_FD4_L` | RV3403.R2-1, R1412.1 |
+| `PEQ_SNS_F4` | RV3403.R5-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `PEQ_N24_L` | R1411.2, C1402.1, U3403.2 |
 | `PEQ_N34_L` | R1413.2, C1403.1, U3404.2 |
 | `PEQ_SJO_L` | U3501.2, R1501.2, R1502.2, C1501.2 |
@@ -1857,14 +1856,14 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | 1 | K-ANA de-energized state | Closed (Rev. 0.4) | Jack = de-energized (Hardware Requirements / Specifications Rev. 0.8, HW-IN-013, HW-MCU-005): K601 NC1 / NC2 = jack, NO1 / NO2 = RCA. |
 | 2 | RF-filter parts | Closed (Rev. 0.2) | 1 kΩ 1 % thin film 0603; 220 pF C0G 50 V ±5 % 0603 (Spec Rev. 0.742 §3.1). |
 | 3 | Stage 1 Z-buffer package | Closed (Rev. 0.2) | One dual OPA1642 for both channels, U602 (Spec Rev. 0.742 §7.3). |
-| 4 | Connector and relay pin numbers | **Open** | RCA pair, jack and signal relays not chosen; the author adds their datasheets later (relays also with control-stage decision 4). Pin names until then. |
+| 4 | Connector and relay pin numbers | Connectors closed (Rev. 0.5); relays **open** | RCA: Kycon KLPX-0848A-2, 1 sleeve / 2 centre (J401, J501); jack: Switchcraft 35RAPC2BH3, 1 sleeve / 2 ring / 5 tip (J602) (Spec Rev. 0.801). Signal relays: part and pins at control-stage decision 4. |
 | 5 | Z-buffer input during relay changes | Closed (Rev. 0.2) | R409 / R509 10 MΩ 1 % from `S1_IN_x` to SGND (Spec Rev. 0.742 §3.1; Z\_in 97.9 kΩ at 1 kHz, Calc §4). |
 | 6 | Graphic-EQ branch filter | Closed (Rev. 0.2) | FB901 / FB902 ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω; C900 / C909 47 µF 35 V low-ESR electrolytic (Spec Rev. 0.742 §2.4, Calc §15.5). |
 | 7 | Graphic-EQ capacitor ratings | Closed (Rev. 0.2) | C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_W 10 µF polyester 63 V; C\_F 10 pF C0G 50 V ±5 % (Spec Rev. 0.742 §4.4). The sense capacitors C7b5 (1 µF X7R, ≤ 1.75 V) still have no voltage rating in the Specifications. |
 | 8 | Slider part and pins | Closed (Rev. 0.2) | Bourns PTA6044-2210DPB203; pins 1 / 2 / 3 per gang (DS schematic); mounted with the pin-3 end at the top (boost up). Check the physical pin positions against the DS dual-gang drawing when drawing the footprint. |
 | 9 | Slider-reading offset | Closed (Rev. 0.2) | Per-unit calibration in firmware (Spec Rev. 0.742 §4.4); no part changes. |
 | 10 | Graphic-EQ package sharing | Closed (Rev. 0.2) | As specified (Spec §4.4): one dual OPA1612 and one dual OPA1642 per band, shared by L and R; place each band's L and R parts near their packages. |
-| 11 | PTD903 / PTD905 pin numbers and gang order | **Open** | The PTD90 datasheet is not in `docs/datasheets/`: pins written 1 (CCW) / 2 (wiper) / 3 (CW) per gang by the usual convention, gangs A … C / A … E in this table's order; check both against the datasheet (and the factory-order PTD905) when it is added. Directions: clockwise = boost, higher Q, higher f₀, higher sense reading. |
+| 11 | PTD903 / PTD905 pin numbers and section order | Closed (Rev. 0.5) | PTD90 datasheet: pins 1 CCW / 2 wiper / 3 CW per section (the 1–2 voltage rises clockwise), sections R1 … R5 from the mounting surface. The datasheet draws only 1-, 2-, 4-, 6- and 8-section bodies: the PTD903 / PTD905 footprints and the B0 order code come from Bourns with the factory order (Spec Rev. 0.801 §4.5). |
 | 12 | Parametric-EQ branch filter and capacitor ratings | Closed (Rev. 0.3) | As the graphic EQ (Spec Rev. 0.781 §2.4, §4.5): FB3901 / FB3902 bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω; C3900 / C3909 47 µF 35 V low-ESR; C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_F, C\_FO C0G 50 V ±5 %. |
 | 13 | Tolerance of R\_d, R\_bq, R\_Lq, R4, R5 | Closed (Rev. 0.3) | R\_d pair, R4, R5 (and the re-inverter R\_IO = R\_FO) 0.1 % thin film; R\_bq, R\_Lq 1 % (Spec Rev. 0.781 §4.5; Calc §16.4). |
 | 14 | Integrator leak resistor | Closed (Rev. 0.3) | Not fitted, no footprint: the filter's loop sets the integrators' DC (Spec Rev. 0.781 §4.5, Calc §16.2). Worst-case output DC ≈ 44 mV at the Stage 4 input, inside HW-PA-005. |

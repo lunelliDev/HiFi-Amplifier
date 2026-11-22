@@ -24,7 +24,7 @@ The documents form a requirements → specification chain for hardware and for f
 | `docs/firmware/firmware-requirements.md` | *What* the firmware shall do. FW-xxx requirements and the full test plan (UT/IT/ST/HIL/NT). |
 | `docs/firmware/firmware-specifications.md` | *How* the firmware does it: modules, scheduling, `fw_config.h` constants, state machine, routing tables, interface table IF-01…IF-10, provisional programming/flashing manual. |
 
-File names carry no revision; the revision is the one in each document's internal heading (hardware requirements and specifications Rev. 0.8, calculations Rev. 0.781, front-end connection table Rev. 0.4, Stage 4 connection table Rev. 0.12, power budget Rev. 0.3, power tree Rev. 0.4, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
+File names carry no revision; the revision is the one in each document's internal heading (hardware requirements Rev. 0.8, specifications Rev. 0.801, calculations Rev. 0.781, front-end connection table Rev. 0.5, Stage 4 connection table Rev. 0.12, power budget Rev. 0.3, power tree Rev. 0.4, firmware documents Rev. 0.2), and git history tracks changes. Pre-release revisions are 0.x; **Rev. 1.0 is reserved for the final product** — never number a working issue 1.0 or above. "Rev. 2.0" inside the docs is the legacy original spec (`Amplifier.md`), not a revision of these files. Docs authored by Cristian Camilo Osorio Mesa.
 
 ## Simulations (`simulations/`)
 
@@ -49,7 +49,7 @@ File names carry no revision; the revision is the one in each document's interna
 
 **Key principle — the MCU is a control plane only** (STM32G0C1ME, LQFP80, chosen in hardware Rev. 0.8 — the firmware documents still name the STM32G071RBT6; Cortex-M0+):
 - Never touches audio samples (FW-SCOPE-002); I²S runs IS2083BM/CS8416 → SN74LVC157A mux → PCM5102A in hardware.
-- Never sets EQ parameters (physical pots; MCU only reads the control positions — 25 in hardware Rev. 0.8 (10 graphic-EQ DC-pilot sense nodes + 15 parametric sense gangs) via 4× CD74HC4051 muxes + ADC; the firmware docs still say 19 via 3 muxes — to *draw* the curve).
+- Never sets EQ parameters (physical pots; MCU only reads the control positions — 25 in hardware Rev. 0.8 (10 graphic-EQ DC-pilot sense nodes + 15 parametric sense gangs) via 2× CD4097B dual 8:1 muxes + ADC (Rev. 0.801); the firmware docs still say 19 via 3 muxes — to *draw* the curve).
 - Implements no damage-preventing protection (FW-SCOPE-004): protection is hardware-only. The whole protection layer was removed in HW Rev. 0.4 / FW Rev. 0.2 (CR-22) and is being redesigned from zero (HW Requirements §4.13, DEC-26); only the 65 °C thermal cut-off of the power-amp rails (HW-THM-005) and protective earth remain. Mains-input and SMPS protections are designed in the power-supply stage. Firmware muting (K-MUTE, XSMT) is a comfort feature, kept but to be reconsidered in the redesign.
 
 **Firmware design** (single-threaded super-loop, no RTOS; 1 ms tick, cooperative tasks, no task >5 ms, IWDG 500 ms fed at end of loop):
