@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.801
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.802
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -20,6 +20,8 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.802** (author's decision, Nov 21, 2026): the RCA input part is **no longer selected**. The Kycon KLPX-0848A-2 (Rev. 0.801) stays as a **candidate** only; the final part is chosen later and may be an insulated panel-mount RCA with a nut, which takes the plug forces on the rear panel like the front jack's nut. §3.1 and §11 updated; Front-End Connection Table Rev. 0.6 (RCA pins written for the candidate, to confirm). The Hardware Requirements stay at Rev. 0.8.
 
 **Changes in Rev. 0.801** (parts from the datasheets added Nov 21, 2026; author's selections):
 
@@ -297,7 +299,7 @@ Four sources reach one analog front end. Two relays choose them: K-ANA picks the
 | Item | RCA input (CONF) | 3.5 mm stereo jack (NEW) |
 | --- | --- | --- |
 | Requirement | HW-IN-001 | HW-IN-004 |
-| Connector | Two single RCA jacks, **Kycon KLPX-0848A-2** (right angle, PCB mount; white = L, red = R; Rev. 0.801), at the rear PCB edge, barrel through the rear panel with clearance (insulated from chassis); nickel barrel, tin terminals | 3.5 mm TRS, **Switchcraft 35RAPC2BH3** (stereo, no switch contacts; Rev. 0.801), M6 × 0.5 threaded bushing with knurled nut on the front panel, nylon insulating shoulder-washer kit (insulated from chassis); tip = L, ring = R, sleeve = ground |
+| Connector | RCA, one per channel, rear panel, insulated from chassis; **part not selected (Rev. 0.802)**: candidate Kycon KLPX-0848A-2 (right-angle PCB mount, white L / red R, nickel barrel, tin terminals); a panel-mount type with a nut (and insulating washers) is to be considered, so the panel takes the plug forces | 3.5 mm TRS, **Switchcraft 35RAPC2BH3** (stereo, no switch contacts; Rev. 0.801), M6 × 0.5 threaded bushing with knurled nut on the front panel, nylon insulating shoulder-washer kit (insulated from chassis); tip = L, ring = R, sleeve = ground |
 | Location | Main PCB, Zone S (rear panel) | Front panel, Zone A (PROP, DEC-24) |
 | ESD protection (NEW, Rev. 0.5.560) | Nexperia **PESD5V0G1BL** (bidirectional, 5 V, ≤ 100 nA, 11 pF typ, IEC 61000-4-2 level 4) from each signal pin to signal ground, at the connector, before the capacitor (HW-IN-016) | Same, on tip and ring |
 | DC blocking (NEW, Rev. 0.5.560) | **4.7 µF polypropylene, ≥ 50 V**, in series after the ESD diode: with the 100 kΩ, −3 dB at 0.34 Hz (HW-IN-015) | Same |
@@ -306,7 +308,7 @@ Four sources reach one analog front end. Two relays choose them: K-ANA picks the
 | Typical sources | CD player, external DAC, streamer | Phone, laptop, portable player |
 | Level | 2 V RMS (2.83 V peak) maximum (HW-IN-003) | 1 V RMS maximum; +6 dB local gain brings it to the 2 V RMS line level (HW-IN-014) |
 
-The chosen jack has no switch contacts: input selection is always by the panel selector, with no automatic jack detection (not required). **Plating (Rev. 0.801):** the KLPX has a nickel barrel and tin terminals, not gold; at ≈ 98 kΩ input impedance a contact resistance of even several ohms changes the level by < 0.001 dB, the product is for indoor use (HW-THM-001) and every plug insertion wipes the contact, so the only cost is the long-term risk of an oxidised, noisy contact on a socket that is rarely re-plugged.
+The chosen jack has no switch contacts: input selection is always by the panel selector, with no automatic jack detection (not required). **Plating (Rev. 0.801, applies to the KLPX candidate):** the KLPX has a nickel barrel and tin terminals, not gold; at ≈ 98 kΩ input impedance a contact resistance of even several ohms changes the level by < 0.001 dB, the product is for indoor use (HW-THM-001) and every plug insertion wipes the contact, so the only cost is the long-term risk of an oxidised, noisy contact on a socket that is rarely re-plugged.
 
 **Jack gain stage (HW-IN-014):** one dual OPA1642 next to the jack, one non-inverting ×2 section per channel, **Rf = Rg = 1 kΩ 0.1 %** (Rev. 0.5.560: the lowest noise of the simulated values, 1.68 µV(A); the OPA1642 drives 2 kΩ, 1.4 mA at 2.83 V peak), after the input network (ESD diode, 4.7 µF, 100 kΩ, RF filter), driving the jack throw of K-ANA. Phones and laptops typically deliver 0.5–1 V RMS at full volume (typical figures, not measured here), so a 1 V RMS source arrives at the same 2 V RMS level as an RCA source. A source above 1 V RMS on the jack loses EQ headroom; the jack is specified for 1 V RMS maximum.
 
@@ -1230,7 +1232,7 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | Bluetooth chip | **IS2083BM (Microchip) — confirmed** | A2DP sink, SBC + AAC, I²S host, UART host control, bare chip (82-ball VFBGA) | [Checked](https://www.farnell.com/datasheets/3622828.pdf) | None needed |
 | S/PDIF decoder | CS8416 (Cirrus Logic) | 32–192 kHz, I²S out, I²C/SPI or hardware mode, 3.3 V, active | [Checked](https://cirrus.com/products/cs8416) | TI DIX9211, AKM AK4113 (availability to verify) |
 | Optical receiver | TOSLINK receiver, 3.3 V, ≥ 15 Mb/s (e.g., Everlight PLR135, Toshiba TORX series) | Supply, data rate for 192 kHz, panel mount | To verify | — |
-| RCA input (MOD Rev. 0.801) | **Kycon KLPX-0848A-2-W** (L) and **-R** (R), right-angle PCB-mount RCA jacks; pin 1 sleeve, 2 centre | Insulated from chassis (barrel through a clearance hole), nickel barrel / tin terminals, 30 mΩ max, 5000 cycles | Checked (`docs/datasheets/` KLPX) | — |
+| RCA input (Rev. 0.802: not selected) | Candidate: **Kycon KLPX-0848A-2-W** (L) and **-R** (R), right-angle PCB-mount RCA jacks; pin 1 sleeve, 2 centre | Insulated from chassis; plug forces carried by the rear panel (a nut) or by PCB fixing next to the jacks; nickel or gold contacts | Candidate checked (`docs/datasheets/` KLPX: 30 mΩ max, 0.3–3.0 kg insertion, 5000 cycles) | Insulated panel-mount RCA with a nut (to choose) |
 | 3.5 mm jack (MOD Rev. 0.801) | **Switchcraft 35RAPC2BH3**, horizontal stereo, no switch contacts, M6 × 0.5 bushing + knurled nut; nylon insulating shoulder-washer kit; pin 1 sleeve, 2 ring, 5 tip | Panel nut takes the plug forces; sleeve insulated from chassis; 20 mΩ initial, 5000 cycles | Checked (`docs/datasheets/` 35rapc__h3_cd); washer kit to select | 35RAPC4BH3 (with switch contacts, unused) |
 | I²S mux | SN74LVC157A (TI) | 4 × 2:1, 3.3 V, low skew | To verify | 74LVC2G157 ×3 |
 | DAC | PCM5102A (TI) | No MCLK needed, 2.1 V RMS ground-centred out, hardware mode, XSMT | [Product page](https://www.ti.com/product/PCM5102A), to verify | PCM5122 (I²C control) |
