@@ -1,4 +1,4 @@
-# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.781
+# Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.81
 
 Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
@@ -6,7 +6,7 @@ Nov 21, 2026 · @Cristian Camilo Osorio Mesa
 
 ## 0. Purpose and conventions
 
-This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.78* (what) and *Hardware Specifications Rev. 0.781* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
+This document holds every derivation behind the numbers in the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.81* (what) and *Hardware Specifications Rev. 0.81* (how). Each section gives the formula, its inputs, the result and the requirement it supports, so any value can be re-checked or recomputed when an input changes. Nothing here has been measured. Where a Stage 4 value was finally set by simulation (Stage 4 Simulation Reports, Rounds 1–3, `docs/simulation-reports/`), the section gives the hand estimate and the simulated value side by side; the bench confirms both.
 
 Every input is tagged with its source:
 
@@ -18,6 +18,8 @@ Every input is tagged with its source:
 | **DS-curve** | Read by eye from a typical-characteristics graph; lower accuracy |
 | **Rev. 2.0** | Carried over from the original amplifier specification or the first prototype |
 | **Assumption** | An engineering estimate, to be replaced by a measured or selected value |
+
+**Changes in Rev. 0.81:** §15.3 rewritten (CR-39): the DC-pilot slider sensing is removed; the sense slider ganged with each graphic-EQ slider (reading, resolution, load on the filtered 3.3 V, knob-cap play); worst-case output DC recomputed without the pilot (≤ 75 / 82 mV at the EQ output, ≈ 25 mV at the Stage 4 input); headroom without the pilot DC. §15 introduction: what the final simulation round included.
 
 **Changes in Rev. 0.781:** §16.2: the integrators' DC without a leak resistor, and the worst-case output DC of the parametric EQ (≈ 44 mV at the Stage 4 input, HW-PA-005 ±50 mV); §16.4: resistor tolerances (R\_d pair, R4 / R5, R\_bq / R\_Lq); new §16.8: the parametric-EQ supply branch filter. The Hardware Requirements stay at Rev. 0.78.
 
@@ -1243,7 +1245,7 @@ The fuses are therefore slow for a short: the main protection is the converter's
 
 ## 15. Graphic EQ cascade (HW-EQ-010 … 018, HW-GAIN-001; CR-38, Rev. 0.725, completed Rev. 0.74)
 
-Hardware Specifications §4.4. Ten single-band stages per channel in series; SIM figures from `simulations/frontend/run_geq_cas.py`, final round (Rev. 0.74): Q 1.0, the §15.2 values, OPA1612 summing, OPA1642 band-pass as a behavioural model, 10 pF, slider 20 kΩ, DC pilot on, C\_W 10 µF (`out/stages/geq_final_cw10`; C\_W 22 µF in `out/stages/geq_final_cw22`). The Rev. 0.725 figures (slider 22 kΩ, ideal capacitor values, `out/stages/geq_cas3`, `out/stages/geq_pilot`) are superseded.
+Hardware Specifications §4.4. Ten single-band stages per channel in series; SIM figures from `simulations/frontend/run_geq_cas.py`, final round (Rev. 0.74): Q 1.0, the §15.2 values, OPA1612 summing, OPA1642 band-pass as a behavioural model, 10 pF, slider 20 kΩ, DC pilot on, C\_W 10 µF (`out/stages/geq_final_cw10`; C\_W 22 µF in `out/stages/geq_final_cw22`). **Rev. 0.81:** that round included the DC pilot and C\_W, both since removed; see Specifications §4.4 for what changes (not re-simulated). The Rev. 0.725 figures (slider 22 kΩ, ideal capacitor values, `out/stages/geq_cas3`, `out/stages/geq_pilot`) are superseded.
 
 ### 15.1 Stage relations and range
 
@@ -1276,23 +1278,19 @@ With **R2 = R1 and R3 = 2 · R1**: f₀ = 1 / (2π · R1 · C), Q = 1, gain −1
 
 With C at ±2 % (f₀ ∝ 1 / C) the worst centre error is ≈ −3.1 % / +2.8 % (−1.1 % − 2 %, +0.8 % + 2 %), inside ±5 % (HW-EQ-017); the slider and the summing node shift the centres a little more (SIM with these values: ≤ 1.37 %, at 8 kHz, whose nominal error is −1.1 %).
 
-### 15.3 DC-pilot slider sensing (HW-EQ-014)
+### 15.3 Slider sensing, output DC and headroom (HW-EQ-014; Rev. 0.81, CR-39)
 
-- **DC gain of a stage:** the MFB band-pass has no DC gain (b\_DC = 0), so y\_DC = −x\_DC whatever the slider.
-- **Pilot:** 60.4 kΩ from V\_ref = 3.0 V (REQ: REF3030, control-stage decision 3) into the first summing node: y0 = −R\_F · V\_ref / R\_PI = −10 kΩ · 3.0 V / 60.4 kΩ = **−0.497 V**. Stages 1 … 8 have ±0.497 V at their track ends, stage 0 has 0 / −0.497 V and stage 9 −0.497 / 0 V (the second 60.4 kΩ into the last summing node cancels the last stage's input DC: −(−0.497 V / 10 kΩ + 3.0 V / 60.4 kΩ) · 10 kΩ = 0).
-- **Wiper:** w\_DC = (1 − a) · x\_DC + a · y\_DC: ±0.497 V · (1 − 2a), linear. SIM (final round): span 0.496 V at the sense node (0.248 V first and last band), non-linearity ≤ 0.40 % (0.84 %) of span; a band's reading changes by 0.0 mV with the other sliders at either end.
-- **Sense node:** 1 MΩ from the wiper and 1 MΩ from V\_ref, 1 µF to ground: v = (w + 3.0 V) / 2 → 1.25 … 1.75 V. ADC: 3.0 V / 4096 = 0.73 mV per code → 0.5 V = **683 codes** (342 for the first and last band). RC: τ = (1 MΩ ∥ 1 MΩ) · 1 µF = 0.5 s, f\_c = 1 / (2π · 0.5 s) = **0.32 Hz**; 20 Hz is ≈ 20 / 0.32 ≈ 63× (36 dB) down. SIM (20 Hz, 2.83 V peak in, band 0 at full boost): 63 mV p-p on the sense node, 25 % of its 0.25 V span (1 kHz band at full boost: 45 mV, 9 %), removed by averaging over ≈ 1 s (Assumption: firmware averaging over many signal periods).
-- **Wiper capacitor C\_W = 10 µF film (Rev. 0.74):** blocks the band-pass input's DC path (R1 + R2 ≈ 44 kΩ to ground), so the wiper carries no DC current (≈ 0.5 V / 44 kΩ ≈ 11 µA without it). Its effect on the lowest band was estimated as negligible (corner ≈ 1 / (2π · 44 kΩ · 4.7 µF) ≈ 0.8 Hz), but it sits inside the stage's feedback loop: SIM 31.5 Hz band with 4.7 µF +11.31 dB, centre +2.2 % (Rev. 0.725); with 10 µF +11.71 dB, −0.03 %; with 22 µF +11.85 dB, −0.56 %. 10 µF chosen (smallest centre shift, smaller part).
-- **Output DC (Rev. 0.74, worst case).** DS maxima at 25 °C, all assumed to add with the same sign, temperature drift not included (as in §5.5): OPA1612 V\_os ≤ 0.5 mV, I\_b ≤ 300 nA; OPA1642 V\_os ≤ 3.5 mV, I\_b ≤ 20 pA. Non-inverting inputs grounded directly; R\_IN, R\_F, R\_B (REQ, Rev. 0.741) and the pilot resistors 0.1 %.
-  - Band-pass op-amp at DC: C\_W blocks its input and C1, C2 are open, so it is a follower of its own offset through R3: b\_DC = V\_os + I\_b · R3 ≤ 3.5 mV + 20 pA · 46.4 kΩ ≈ 3.5 mV, reaching the stage output as · R\_F / R\_B = 0.752 → **2.63 mV**.
-  - Summing op-amp: noise gain 1 + R\_F / (R\_IN ∥ R\_B) = 1 + 10 / 5.71 = 2.75 (first and last stage, with 60.4 kΩ also on the node: 1 + 10 / 5.22 = 2.92): V\_os → 1.38 mV (1.46 mV); I\_b · R\_F = 300 nA · 10 kΩ = **3.0 mV**.
-  - Per stage ≤ 1.38 + 3.0 + 2.63 = **7.01 mV** (first and last stage 7.09 mV). Each stage passes the DC before it with gain −1, so the errors add: 8 · 7.01 + 2 · 7.09 = **70.3 mV**.
-  - Pilot cancellation: the output residual is 0.497 V · [1 − (R\_PI2 / R\_PI1) · (R\_F0 / R\_IN9) · Π₁…₈ (R\_Fk / R\_INk)]: ten resistor ratios, each ±0.2 % with 0.1 % parts → ±2.0 % · 0.497 V = **9.9 mV** (with 1 % parts ≈ 99 mV). The reference tolerance cancels (the same V\_ref feeds both pilot resistors).
-  - Input DC from the preamp passes with gain +1: ≤ 5 mV (RCA, DAC) / 12 mV (jack) (HW-FE-004, §5.5).
-  - **Total at the EQ output: ≤ 70.3 + 9.9 + 5 = 85 mV (RCA, DAC), ≤ 92 mV (jack).** After the pad (÷ 4, §5.3): ≤ 23 mV at the volume control; the output buffer's own offset (Assumption, OPA1612 follower: 0.5 mV + 300 nA · ≤ 12.5 kΩ ≈ 4.3 mV) gives ≈ 27 mV at the Stage 4 input, inside HW-PA-005 (±50 mV). SIM −0.03 mV (models without worst-case offsets).
-  - Typical values (OPA1612 0.1 mV, 60 nA; OPA1642 1 mV), random signs: per stage √(0.28² + 0.6² + 0.75²) ≈ 1.0 mV, ten stages ≈ 3 mV.
-- **Slider-reading offset (Rev. 0.74, open).** The DC error accumulated up to a stage appears at both ends of that band's track, so its wiper reading shifts by that amount. Worst case (as above): 8 kHz band ≈ 12 + 56 + 8 + 7 ≈ 83 mV, 16 kHz band ≈ 92 mV, 31.5 Hz band ≤ 12 + 7.1 ≈ 19 mV. Against the wiper span (0.99 V for the eight middle bands, 0.50 V for the first and last): **≈ 9 % (middle bands), ≈ 18 % (16 kHz), ≈ 8 % (31.5 Hz)**. Near the centre a band changes by ≈ 15 dB per unit of travel (SIM: +3 dB at a = 0.695), so the displayed setting is off by ≈ 1.3 dB (middle bands) / 2.8 dB (16 kHz) in the worst case; typically ≈ 3 mV, 0.3–0.6 % of span. The sense-node divider (1 MΩ / 1 MΩ, 1 %) adds its own offset, counted with the control-stage sense acquisition. **Decision (Rev. 0.742): per-unit calibration** (Specifications §4.4): with every slider at its detent the firmware stores each band's offset from the nominal centre reading and subtracts it. Residual: the offset itself is removed; what remains is the span error from the resistor ratios (≤ ±2 %, above) and the repeatability of the detent position (not given in the PTA datasheet; to be measured on the bench); drift with temperature not included.
-- **Headroom (Rev. 0.74, SIM node level).** Hand estimate: the largest internal audio peak is 11.26 V (§5.1) plus 0.5 V of pilot: 20 · log₁₀(16.4 V / 11.76 V) = **2.9 dB** (3.3 dB without the pilot); the EQ output itself carries no pilot. SIM, every op-amp output, 2.83 V peak in, pilot on: worst single band at full boost 11.97 V (500 Hz band, stage-8 node) → 20 · log₁₀(16.4 / 11.97) = **2.73 dB** ≥ 2.5 dB (HW-GAIN-001); adjacent pairs at +6 dB ≥ 7.4 dB; all ten at +3 dB 9.8 dB; all ten at full boost 18.09 V → −0.85 dB (clips; outside the clause).
+- **Sense slider:** Bourns PTA6043-2010DPB103, 10 kΩ linear, a divider from SGND to `+3V3_SNS` (≈ 3.3 V, Specifications §10.2), moved by the same knob cap as the band's audio slider. Wiper voltage v = a · V\_SNS (a = 0 … 1 along the travel). The ADC uses the same node as VREF+, so the code is a · 4096, whatever the exact supply voltage and the ±20 % track tolerance (DS): **≈ 41 codes per 1 % of travel**; the ADC's total unadjusted error (±6.5 LSB, DS13564 Table 65) is ≈ 0.16 % of travel. Wiper source ≤ 10 kΩ / 4 = **2.5 kΩ** (plus its RC resistor), below the ADC's 50 kΩ limit. Load: 3.3 V / 10 kΩ = 0.33 mA per slider, **3.3 mA for the ten**.
+- **Knob-cap play:** any play between the two levers appears as a position offset of the sense reading. Assumption: ≤ 0.5 mm of the 60 mm travel ≈ 0.8 % of travel; near the centre the band changes by ≈ 15 dB per unit of travel (SIM: +3 dB at a = 0.695), so ≈ 0.12 dB on the displayed curve. Bench check with the real cap.
+- **DC of a stage:** the MFB band-pass has no DC gain (b\_DC = 0), so y\_DC = −x\_DC whatever the slider.
+- **Output DC (worst case, Rev. 0.81 without the pilot).** DS maxima at 25 °C, all adding with the same sign, drift not included: OPA1612 V\_os ≤ 0.5 mV, I\_b ≤ 300 nA; OPA1642 V\_os ≤ 3.5 mV, I\_b ≤ 20 pA; non-inverting inputs grounded directly; R\_IN, R\_F, R\_B 0.1 %.
+  - Band-pass op-amp at DC: C1 and C2 are open, so node m is cut off from the op-amp and the op-amp is a follower of its own offset through R3: b\_DC ≤ 3.5 mV, reaching the stage output as × R\_F / R\_B = 0.752 → **2.63 mV**.
+  - Summing op-amp: noise gain 1 + R\_F / (R\_IN ∥ R\_B) = 2.75 → 1.38 mV from V\_os; I\_b · R\_F = **3.0 mV**.
+  - Per stage ≤ **7.01 mV**; each stage passes the DC before it with gain −1, so ten stages add to ≤ **70.1 mV**; the preamp's ≤ 5 / 12 mV (HW-FE-004, §5.5) passes with gain +1.
+  - **Total at the EQ output ≤ 75 mV (RCA, DAC) / ≤ 82 mV (jack)**; after the pad (÷ 4, §5.3) ≤ 21 mV; with the output buffer's own offset (Assumption, OPA1612 follower: 0.5 mV + 300 nA · ≤ 12.5 kΩ ≈ 4.3 mV) **≈ 25 mV at the Stage 4 input**, inside HW-PA-005 (±50 mV). Typical values ≈ 3 mV.
+  - Across each audio slider track the DC difference is that of one stage plus what came before (tens of mV worst case); the wiper carries ≤ w\_DC / (R1 + R2) ≈ 82 mV / 42 kΩ ≈ 2 µA into the band-pass input, a few nA typical.
+- **Headroom:** the largest internal audio peak is 11.26 V (§5.1): 20 · log₁₀(16.4 V / 11.26 V) = **3.3 dB** ≥ 2.5 dB (HW-GAIN-001); the EQ output carries no DC. SIM node level (final round, with the 0.5 V pilot DC still present): ≥ 2.73 dB inside the clause, so conservative now.
+- **Superseded (Rev. 0.725 … 0.802):** the DC-pilot sensing (60.4 kΩ from the REF3030 into the first and last summing nodes, ±0.497 V on the slider tracks, wiper read through 1 MΩ into a 1 MΩ / 1 µF sense node, 10 µF wiper capacitors, pilot residual ≤ 9.9 mV, per-unit offset calibration) is removed (Specifications Rev. 0.81 §4.4); its derivations stay in the git history.
 
 ### 15.4 Stacking, noise and stability (SIM)
 

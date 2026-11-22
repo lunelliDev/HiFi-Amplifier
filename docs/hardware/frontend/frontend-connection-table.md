@@ -1,8 +1,8 @@
-# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.6
+# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.7
 
 **Date:** Nov 21, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (Stage 1 and Stage 2 simulated alone, front-end round 1 and `run_stage2_iso.py`; graphic EQ simulated, final round `run_geq_cas.py`; parametric EQ simulated, final values `run_peq_c.py`; not built)
 
-**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) / 0.801 / 0.802 (connector parts, §3.1, §11) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–10: graphic EQ, 11–14: parametric EQ).
+**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) / 0.801 / 0.802 (connector parts, §3.1, §11) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–08, 10: graphic EQ; 11–14: parametric EQ; step 09 removed in Rev. 0.7).
 
 **Change history**
 
@@ -12,13 +12,14 @@
 - Rev. 0.4 (Nov 21, 2026): K-ANA de-energized = jack (Hardware Requirements / Specifications Rev. 0.8, HW-IN-013, HW-MCU-005): K601 NC ↔ NO swapped on both poles (open point 1 closed).
 - Rev. 0.5 (Nov 21, 2026): pin numbers from the datasheets (Hardware Specifications Rev. 0.801): RCA jacks Kycon KLPX-0848A-2 (two single jacks J401 / J501 replace the pair J601: 1 sleeve, 2 centre), 3.5 mm jack Switchcraft 35RAPC2BH3 (1 sleeve, 2 ring, 5 tip), Bourns PTD903 / PTD905 (sections R1 … R5, R1 nearest the panel; pins 1 CCW, 2 wiper, 3 CW). Open points 4 (connectors) and 11 closed; relay pins stay open.
 - Rev. 0.6 (Nov 21, 2026): the RCA part is no longer selected (Hardware Specifications Rev. 0.802): the KLPX-0848A-2 stays as a candidate (its pins are kept, marked to confirm); the final RCA may be a panel-mount type with a nut. Open point 4 reopened for the RCA.
+- Rev. 0.7 (Nov 21, 2026): graphic-EQ slider sensing changed (Hardware Specifications Rev. 0.81): the DC pilot (R709 / R799 / R809 / R899), the wiper capacitors C·b2 and the sense networks R7b7 / R7b8 / C7b5 are removed; each band gets a single-gang sense slider RV9b1 (Bourns PTA6043-2010DPB103) ganged with its audio slider under one knob cap; the REF3030 net `VREF_3V0` is replaced by the filtered 3.3 V `+3V3_SNS` (graphic and parametric sense tracks, VREF+). Drawing step 09 removed (the sense sliders are in steps 06–08).
 
 ## 0. How to read this table
 
-- **Scope:** front-end Stage 1 (Hardware Specifications §3.1, §7.3; Rev. 0.5.560, CR-33) and Stage 2 (§4.9; Rev. 0.5.565, CR-34). It ends at the DAC level pad (`DAC_OUT_x`, DAC stage undesigned) and at the Stage 2 output (`S2_OUT_x`), which goes to the mode-routing relays (control stage, not yet designed) and the pad. **Graphic EQ (§7–§9):** from the EQ input `GEQ_IN_x` (from the mode-routing relays) through the ten cascade stages to `GEQ_OUT_x` (to the mode-routing relays), with the DC-pilot slider sensing up to the sense nodes `GEQ_SNS0…9` (to the sense multiplexer, control stage) and the +3.0 V reference `VREF_3V0` (REF3030, control stage). **Parametric EQ (§10–§12):** from `PEQ_IN_x` (from the mode-routing relays) through the five cascade stages and the re-inverter to `PEQ_OUT_x` (to the mode-routing relays), with the 15 sense gangs to the ports `PEQ_SNS_G0…4`, `PEQ_SNS_Q0…4`, `PEQ_SNS_F0…4` (control stage).
-- **Sheets:** one schematic sheet per channel. Designators: **4xx = left**, **5xx = right**, shared parts **6xx** (connectors, relays, dual op-amps, decoupling). Dual op-amps: section A on the L sheet, section B on the R sheet, supply pins with the decoupling on the L sheet. Relays: pole 1 on the L sheet, pole 2 on the R sheet, coil on the L sheet. Match the part letters to your library. Designators 4xx–6xx are new (Stage 4 uses 1xx–3xx). **Graphic EQ: 7xx = left, 8xx = right, 9xx = shared, band-coded:** the middle digit is the band (0 = 31.5 Hz … 9 = 16 kHz), the last digit the part's job in the stage (R·b1 R\_IN, R·b2 R\_F, R·b3 R\_B, R·b4 / R·b5 / R·b6 MFB R1 / R2 / R3, R·b7 / R·b8 sense; C·b1 C\_F, C·b2 C\_W, C·b3 / C·b4 MFB C1 / C2, C·b5 sense; U9b1 summing OPA1612, U9b2 band-pass OPA1642, RV9b0 slider, C9b1…C9b8 their decoupling; R709 / R799 the pilot resistors, R790 R\_iso). Sliders: gang A on the L sheet, gang B on the R sheet. **Parametric EQ: 1bnn = left, 2bnn = right, 3bnn = shared, band-coded:** b = band (0 Bass … 4 Higher; 5 = re-inverter; 9 = branch filter), nn the part's job (R·b01 R\_IN, R·b02 R\_F, R·b03 R\_B, R·b04 / R·b05 R\_d, R·b06 R\_bq, R·b07 R\_Lq, R·b08 R5, R·b09 R4, R·b10 / R·b12 R\_bf, R·b11 / R·b13 R\_i; C·b01 C\_F, C·b02 C1, C·b03 C2; U3b01 A0 OPA1612, U3b02 A1, U3b03 A2, U3b04 A3 OPA1642; RV3b01 gain, RV3b02 Q, RV3b03 frequency pot; C3b01 … C3b16 their decoupling). Pots: the L-channel sections and the sense section on the L sheet, the R-channel sections on the R sheet.
+- **Scope:** front-end Stage 1 (Hardware Specifications §3.1, §7.3; Rev. 0.5.560, CR-33) and Stage 2 (§4.9; Rev. 0.5.565, CR-34). It ends at the DAC level pad (`DAC_OUT_x`, DAC stage undesigned) and at the Stage 2 output (`S2_OUT_x`), which goes to the mode-routing relays (control stage, not yet designed) and the pad. **Graphic EQ (§7–§9):** from the EQ input `GEQ_IN_x` (from the mode-routing relays) through the ten cascade stages to `GEQ_OUT_x` (to the mode-routing relays), with one single-gang sense slider per band, ganged with the audio slider under one knob cap and read on its own (`GEQ_SNS0…9` to the sense RC filters and multiplexers, control stage; Rev. 0.7). **Parametric EQ (§10–§12):** from `PEQ_IN_x` (from the mode-routing relays) through the five cascade stages and the re-inverter to `PEQ_OUT_x` (to the mode-routing relays), with the 15 sense gangs to the ports `PEQ_SNS_G0…4`, `PEQ_SNS_Q0…4`, `PEQ_SNS_F0…4` (control stage).
+- **Sheets:** one schematic sheet per channel. Designators: **4xx = left**, **5xx = right**, shared parts **6xx** (connectors, relays, dual op-amps, decoupling). Dual op-amps: section A on the L sheet, section B on the R sheet, supply pins with the decoupling on the L sheet. Relays: pole 1 on the L sheet, pole 2 on the R sheet, coil on the L sheet. Match the part letters to your library. Designators 4xx–6xx are new (Stage 4 uses 1xx–3xx). **Graphic EQ: 7xx = left, 8xx = right, 9xx = shared, band-coded:** the middle digit is the band (0 = 31.5 Hz … 9 = 16 kHz), the last digit the part's job in the stage (R·b1 R\_IN, R·b2 R\_F, R·b3 R\_B, R·b4 / R·b5 / R·b6 MFB R1 / R2 / R3, C·b1 C\_F, C·b3 / C·b4 MFB C1 / C2; U9b1 summing OPA1612, U9b2 band-pass OPA1642, RV9b0 audio slider, RV9b1 sense slider, C9b1…C9b8 their decoupling; R790 R\_iso; numbers ·b2, ·b7, ·b8, ·b5 and R709 / R799 were the DC-pilot parts, removed in Rev. 0.7). Sliders: gang A on the L sheet, gang B on the R sheet. **Parametric EQ: 1bnn = left, 2bnn = right, 3bnn = shared, band-coded:** b = band (0 Bass … 4 Higher; 5 = re-inverter; 9 = branch filter), nn the part's job (R·b01 R\_IN, R·b02 R\_F, R·b03 R\_B, R·b04 / R·b05 R\_d, R·b06 R\_bq, R·b07 R\_Lq, R·b08 R5, R·b09 R4, R·b10 / R·b12 R\_bf, R·b11 / R·b13 R\_i; C·b01 C\_F, C·b02 C1, C·b03 C2; U3b01 A0 OPA1612, U3b02 A1, U3b03 A2, U3b04 A3 OPA1642; RV3b01 gain, RV3b02 Q, RV3b03 frequency pot; C3b01 … C3b16 their decoupling). Pots: the L-channel sections and the sense section on the L sheet, the R-channel sections on the R sheet.
 - **Zones:** RCA network (§2) in Zone S at the rear panel; jack network and ×2 stage (§3) at the jack (front panel, Zone A, DEC-24); relays, Stage 1, Stage 2 and both EQs in Zone A (Spec §2.1); the sliders and the parametric-EQ pots on the front panel.
-- **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `SGND` (signal ground), `+17V`, `-17V` (Zone A front-end rails from the local LDOs, Spec §2.4; the same nets feed the Stage 4 DC servo), `+17V_GEQ`, `-17V_GEQ`, `+17V_PEQ`, `-17V_PEQ` (the graphic- and parametric-EQ branches after their ferrite filters), `VREF_3V0` (+3.0 V sense reference, REF3030, control stage decision 3), `+6V5_RLY` (relay-coil supply from the +6.5 V branch; never an analog rail, Spec §2.4).
+- **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `SGND` (signal ground), `+17V`, `-17V` (Zone A front-end rails from the local LDOs, Spec §2.4; the same nets feed the Stage 4 DC servo), `+17V_GEQ`, `-17V_GEQ`, `+17V_PEQ`, `-17V_PEQ` (the graphic- and parametric-EQ branches after their ferrite filters), `+3V3_SNS` (filtered 3.3 V for the sense tracks and the ADC's VREF+, control stage decision 7; was the REF3030 net `VREF_3V0` up to Rev. 0.6), `+6V5_RLY` (relay-coil supply from the +6.5 V branch; never an analog rail, Spec §2.4).
 - **Pin numbers:** SOIC-8 OPA1642 / OPA1612 standard dual pinout (DS): 1 OUT A, 2 –IN A, 3 +IN A, 4 V–, 5 +IN B, 6 –IN B, 7 OUT B, 8 V+. DFN1006-2 PESD5V0G1BL: 1 K1, 2 K2 (bidirectional, either orientation). Film and ceramic capacitors and resistors: 1 / 2 (no polarity). RCA jacks: part not selected, pins written for the candidate Kycon KLPX-0848A-2 (1 sleeve, 2 centre), to confirm; 3.5 mm jack Switchcraft 35RAPC2BH3: 1 sleeve, 2 ring, 5 tip (DS). Relays: pin names only (COM / NC / NO / coil) — the part is chosen at control-stage decision 4. Sliders (PTA6044, DS schematic): pins 1 / 2 / 3 per gang, written A-1 … A-3 (gang A, L) and B-1 … B-3 (gang B, R). Rotary pots PTD903 / PTD905 (DS): written R1-1 … R5-3, section R1 nearest the mounting surface, pins 1 CCW end, 2 wiper, 3 CW end (the 1–2 voltage rises clockwise). Ferrite beads: 1 / 2. Electrolytic capacitors: + / –.
 - **Relay states (Spec Rev. 0.8 §3.1, §3.4, §10.3):** K-ANA de-energized (NC) = **jack**, energized (NO) = RCA (HW-IN-013 MOD, Rev. 0.8; swapped in Rev. 0.4 of this table); K-SRC de-energized (NC) = analog, energized (NO) = DAC.
 - **Ratings** come from Hardware Specifications §3.1, §4.9, §11 and Calculations §4, §5.5. Where the Specifications set no tolerance or voltage rating (RF-filter 1 kΩ and 220 pF), the table says so; they are set in a later revision.
@@ -333,7 +334,7 @@ Spec §2.4: every op-amp package gets 100 nF plus 10 µF per rail, and each EQ b
 
 ## 8. Graphic EQ — cascade stages (31.5 Hz → 16 kHz, Spec §4.4)
 
-Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x` (stage 0: `GEQ_IN_x`) and gives `GEQ_Yb_x`. Summing amplifier: R\_IN from the stage input, R\_F and C\_F from its output, R\_B from the band-pass output into `GEQ_SJb_x`. Slider track from the stage input (end 1, cut) to the stage output (end 3, boost); the wiper `GEQ_Wb_x` drives the MFB band-pass through C\_W. MFB: R1 from `GEQ_WCb_x` to `GEQ_Mb_x`, R2 to SGND, C1 to the output `GEQ_Bb_x`, C2 to –IN `GEQ_Nb_x`, R3 from the output to –IN. Ten inverting stages: non-inverting overall. Stage 0 also takes the DC pilot (R709 from `VREF_3V0`), stage 9 its cancellation (R799) and R\_iso (R790) to `GEQ_OUT_x`. Values (Calculations §15.2):
+Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x` (stage 0: `GEQ_IN_x`) and gives `GEQ_Yb_x`. Summing amplifier: R\_IN from the stage input, R\_F and C\_F from its output, R\_B from the band-pass output into `GEQ_SJb_x`. Slider track from the stage input (end 1, cut) to the stage output (end 3, boost); the wiper `GEQ_Wb_x` drives the MFB band-pass directly (C\_W and the DC pilot removed in Rev. 0.7 of this table, Spec Rev. 0.81). MFB: R1 from `GEQ_Wb_x` to `GEQ_Mb_x`, R2 to SGND, C1 to the output `GEQ_Bb_x`, C2 to –IN `GEQ_Nb_x`, R3 from the output to –IN. Ten inverting stages: non-inverting overall. Stage 9 drives `GEQ_OUT_x` through R\_iso (R790). Each band's sense slider RV9b1 (single gang, under the same knob cap as RV9b0) is a divider from SGND to `+3V3_SNS`, wiper to the sense port `GEQ_SNSb` (L sheet); it has no connection to the audio. Values (Calculations §15.2):
 
 | Stage (band) | C1 = C2 | R1 = R2 | R3 | f₀ nominal (error) | Designators L / R / shared |
 | --- | --- | --- | --- | --- | --- |
@@ -353,31 +354,32 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U901 | Op-amp, dual OPA1612 (SOIC-8), stage 0 summing amplifier: section A = L, section B = R (Spec §4.4, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · b); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | –IN A | `GEQ_SJ0_L` | R701.2, R702.2, C701.2, R703.2, R709.2 | [ ] | — |
+|  |  |  | 2 | –IN A | `GEQ_SJ0_L` | R701.2, R702.2, C701.2, R703.2 | [ ] | — |
 |  |  |  | 1 | OUT A | `GEQ_Y0_L` | R702.1, C701.1, RV900.A-3, R711.1, RV910.A-1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
-|  |  |  | 6 | –IN B | `GEQ_SJ0_R` | R801.2, R802.2, C801.2, R803.2, R809.2 | — | [ ] |
+|  |  |  | 6 | –IN B | `GEQ_SJ0_R` | R801.2, R802.2, C801.2, R803.2 | — | [ ] |
 |  |  |  | 7 | OUT B | `GEQ_Y0_R` | R802.1, C801.1, RV900.B-3, R811.1, RV910.B-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_GEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_GEQ` | global net (see net index) | [ ] | — |
 | R701 / R801 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.4, Rev. 0.741) | 1 | 1 | `GEQ_IN_x` | RV900.A-1; port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R702.2, C701.2, R703.2, R709.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R702.2, C701.2, R703.2 | [ ] | [ ] |
 | R702 / R802 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film (Rev. 0.741) | 1 | 1 | `GEQ_Y0_x` | U901.1, C701.1, RV900.A-3, R711.1, RV910.A-1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, C701.2, R703.2, R709.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, C701.2, R703.2 | [ ] | [ ] |
 | C701 / C801 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_Y0_x` | U901.1, R702.1, RV900.A-3, R711.1, RV910.A-1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, R703.2, R709.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, R703.2 | [ ] | [ ] |
 | R703 / R803 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B0_x` | C703.2, R706.1, U902.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, C701.2, R709.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, C701.2 | [ ] | [ ] |
 | RV900 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 31.5 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_IN_L` | R701.1; port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W0_L` | C702.1, R707.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W0_L` | R704.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y0_L` | U901.1, R702.1, C701.1, R711.1, RV910.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_IN_R` | R801.1; port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W0_R` | C802.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W0_R` | R804.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y0_R` | U901.7, R802.1, C801.1, R811.1, RV910.B-1 | — | [ ] |
-| C702 / C802 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W0_x` | RV900.A-2, R707.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC0_x` | R704.1 | [ ] | [ ] |
-| R704 / R804 | Resistor (MFB R1, input) | 23.2 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC0_x` | C702.2 | [ ] | [ ] |
+| R704 / R804 | Resistor (MFB R1, input from the slider wiper) | 23.2 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W0_x` | RV900.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M0_x` | R705.1, C703.1, C704.1 | [ ] | [ ] |
+| RV901 | Sense slider Bourns PTA6043-2010DPB103, single gang, 31.5 Hz band (L sheet), ganged with RV900 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R705 / R805 | Resistor (MFB R2, to ground) | 23.2 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M0_x` | R704.2, C703.1, C704.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C703 / C803 | Capacitor, polypropylene film (MFB C1, to the band-pass output) | 220 nF polypropylene film 63 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M0_x` | R704.2, R705.1, C704.1 | [ ] | [ ] |
@@ -394,8 +396,6 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 |  |  |  | 7 | OUT B | `GEQ_B0_R` | R803.1, C803.2, R806.1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_GEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_GEQ` | global net (see net index) | [ ] | — |
-| R709 / R809 | Resistor (DC pilot, into the first summing node) | 60.4 kΩ 0.1 %, thin film (sets −0.497 V at the stage-0 output; Spec §4.4, Calc §15.3) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, C701.2, R703.2 | [ ] | [ ] |
 
 ### 8.1 Stage 1 — 63 Hz
 
@@ -418,15 +418,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R713 / R813 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B1_x` | C713.2, R716.1, U912.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ1_x` | U911.2, R711.2, R712.2, C711.2 | [ ] | [ ] |
 | RV910 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 63 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y0_L` | U901.1, R702.1, C701.1, RV900.A-3, R711.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W1_L` | C712.1, R717.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W1_L` | R714.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y1_L` | U911.1, R712.1, C711.1, R721.1, RV920.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y0_R` | U901.7, R802.1, C801.1, RV900.B-3, R811.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W1_R` | C812.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W1_R` | R814.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y1_R` | U911.7, R812.1, C811.1, R821.1, RV920.B-1 | — | [ ] |
-| C712 / C812 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W1_x` | RV910.A-2, R717.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC1_x` | R714.1 | [ ] | [ ] |
-| R714 / R814 | Resistor (MFB R1, input) | 23.2 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC1_x` | C712.2 | [ ] | [ ] |
+| R714 / R814 | Resistor (MFB R1, input from the slider wiper) | 23.2 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W1_x` | RV910.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M1_x` | R715.1, C713.1, C714.1 | [ ] | [ ] |
+| RV911 | Sense slider Bourns PTA6043-2010DPB103, single gang, 63 Hz band (L sheet), ganged with RV910 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R715 / R815 | Resistor (MFB R2, to ground) | 23.2 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M1_x` | R714.2, C713.1, C714.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C713 / C813 | Capacitor, polypropylene film (MFB C1, to the band-pass output) | 110 nF polypropylene film 63 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M1_x` | R714.2, R715.1, C714.1 | [ ] | [ ] |
@@ -465,15 +466,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R723 / R823 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B2_x` | C723.2, R726.1, U922.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ2_x` | U921.2, R721.2, R722.2, C721.2 | [ ] | [ ] |
 | RV920 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 125 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y1_L` | U911.1, R712.1, C711.1, RV910.A-3, R721.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W2_L` | C722.1, R727.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W2_L` | R724.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y2_L` | U921.1, R722.1, C721.1, R731.1, RV930.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y1_R` | U911.7, R812.1, C811.1, RV910.B-3, R821.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W2_R` | C822.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W2_R` | R824.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y2_R` | U921.7, R822.1, C821.1, R831.1, RV930.B-1 | — | [ ] |
-| C722 / C822 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W2_x` | RV920.A-2, R727.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC2_x` | R724.1 | [ ] | [ ] |
-| R724 / R824 | Resistor (MFB R1, input) | 22.6 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC2_x` | C722.2 | [ ] | [ ] |
+| R724 / R824 | Resistor (MFB R1, input from the slider wiper) | 22.6 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W2_x` | RV920.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M2_x` | R725.1, C723.1, C724.1 | [ ] | [ ] |
+| RV921 | Sense slider Bourns PTA6043-2010DPB103, single gang, 125 Hz band (L sheet), ganged with RV920 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R725 / R825 | Resistor (MFB R2, to ground) | 22.6 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M2_x` | R724.2, C723.1, C724.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C723 / C823 | Capacitor, polypropylene film (MFB C1, to the band-pass output) | 56 nF polypropylene film 63 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M2_x` | R724.2, R725.1, C724.1 | [ ] | [ ] |
@@ -512,15 +514,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R733 / R833 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B3_x` | C733.2, R736.1, U932.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ3_x` | U931.2, R731.2, R732.2, C731.2 | [ ] | [ ] |
 | RV930 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 250 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y2_L` | U921.1, R722.1, C721.1, RV920.A-3, R731.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W3_L` | C732.1, R737.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W3_L` | R734.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y3_L` | U931.1, R732.1, C731.1, R741.1, RV940.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y2_R` | U921.7, R822.1, C821.1, RV920.B-3, R831.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W3_R` | C832.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W3_R` | R834.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y3_R` | U931.7, R832.1, C831.1, R841.1, RV940.B-1 | — | [ ] |
-| C732 / C832 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W3_x` | RV930.A-2, R737.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC3_x` | R734.1 | [ ] | [ ] |
-| R734 / R834 | Resistor (MFB R1, input) | 21.0 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC3_x` | C732.2 | [ ] | [ ] |
+| R734 / R834 | Resistor (MFB R1, input from the slider wiper) | 21.0 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W3_x` | RV930.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M3_x` | R735.1, C733.1, C734.1 | [ ] | [ ] |
+| RV931 | Sense slider Bourns PTA6043-2010DPB103, single gang, 250 Hz band (L sheet), ganged with RV930 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R735 / R835 | Resistor (MFB R2, to ground) | 21.0 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M3_x` | R734.2, C733.1, C734.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C733 / C833 | Capacitor, polypropylene film (MFB C1, to the band-pass output) | 30 nF polypropylene film 63 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M3_x` | R734.2, R735.1, C734.1 | [ ] | [ ] |
@@ -559,15 +562,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R743 / R843 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B4_x` | C743.2, R746.1, U942.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ4_x` | U941.2, R741.2, R742.2, C741.2 | [ ] | [ ] |
 | RV940 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 500 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y3_L` | U931.1, R732.1, C731.1, RV930.A-3, R741.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W4_L` | C742.1, R747.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W4_L` | R744.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y4_L` | U941.1, R742.1, C741.1, R751.1, RV950.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y3_R` | U931.7, R832.1, C831.1, RV930.B-3, R841.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W4_R` | C842.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W4_R` | R844.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y4_R` | U941.7, R842.1, C841.1, R851.1, RV950.B-1 | — | [ ] |
-| C742 / C842 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W4_x` | RV940.A-2, R747.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC4_x` | R744.1 | [ ] | [ ] |
-| R744 / R844 | Resistor (MFB R1, input) | 21.0 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC4_x` | C742.2 | [ ] | [ ] |
+| R744 / R844 | Resistor (MFB R1, input from the slider wiper) | 21.0 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W4_x` | RV940.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M4_x` | R745.1, C743.1, C744.1 | [ ] | [ ] |
+| RV941 | Sense slider Bourns PTA6043-2010DPB103, single gang, 500 Hz band (L sheet), ganged with RV940 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R745 / R845 | Resistor (MFB R2, to ground) | 21.0 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M4_x` | R744.2, C743.1, C744.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C743 / C843 | Capacitor, C0G (MFB C1, to the band-pass output) | 15 nF C0G 50 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M4_x` | R744.2, R745.1, C744.1 | [ ] | [ ] |
@@ -606,15 +610,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R753 / R853 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B5_x` | C753.2, R756.1, U952.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ5_x` | U951.2, R751.2, R752.2, C751.2 | [ ] | [ ] |
 | RV950 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 1 kHz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y4_L` | U941.1, R742.1, C741.1, RV940.A-3, R751.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W5_L` | C752.1, R757.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W5_L` | R754.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y5_L` | U951.1, R752.1, C751.1, R761.1, RV960.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y4_R` | U941.7, R842.1, C841.1, RV940.B-3, R851.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W5_R` | C852.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W5_R` | R854.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y5_R` | U951.7, R852.1, C851.1, R861.1, RV960.B-1 | — | [ ] |
-| C752 / C852 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W5_x` | RV950.A-2, R757.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC5_x` | R754.1 | [ ] | [ ] |
-| R754 / R854 | Resistor (MFB R1, input) | 21.0 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC5_x` | C752.2 | [ ] | [ ] |
+| R754 / R854 | Resistor (MFB R1, input from the slider wiper) | 21.0 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W5_x` | RV950.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M5_x` | R755.1, C753.1, C754.1 | [ ] | [ ] |
+| RV951 | Sense slider Bourns PTA6043-2010DPB103, single gang, 1 kHz band (L sheet), ganged with RV950 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS5` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R755 / R855 | Resistor (MFB R2, to ground) | 21.0 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M5_x` | R754.2, C753.1, C754.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C753 / C853 | Capacitor, C0G (MFB C1, to the band-pass output) | 7.5 nF C0G 50 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M5_x` | R754.2, R755.1, C754.1 | [ ] | [ ] |
@@ -653,15 +658,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R763 / R863 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B6_x` | C763.2, R766.1, U962.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ6_x` | U961.2, R761.2, R762.2, C761.2 | [ ] | [ ] |
 | RV960 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 2 kHz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y5_L` | U951.1, R752.1, C751.1, RV950.A-3, R761.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W6_L` | C762.1, R767.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W6_L` | R764.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y6_L` | U961.1, R762.1, C761.1, R771.1, RV970.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y5_R` | U951.7, R852.1, C851.1, RV950.B-3, R861.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W6_R` | C862.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W6_R` | R864.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y6_R` | U961.7, R862.1, C861.1, R871.1, RV970.B-1 | — | [ ] |
-| C762 / C862 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W6_x` | RV960.A-2, R767.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC6_x` | R764.1 | [ ] | [ ] |
-| R764 / R864 | Resistor (MFB R1, input) | 22.1 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC6_x` | C762.2 | [ ] | [ ] |
+| R764 / R864 | Resistor (MFB R1, input from the slider wiper) | 22.1 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W6_x` | RV960.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M6_x` | R765.1, C763.1, C764.1 | [ ] | [ ] |
+| RV961 | Sense slider Bourns PTA6043-2010DPB103, single gang, 2 kHz band (L sheet), ganged with RV960 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS6` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R765 / R865 | Resistor (MFB R2, to ground) | 22.1 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M6_x` | R764.2, C763.1, C764.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C763 / C863 | Capacitor, C0G (MFB C1, to the band-pass output) | 3.6 nF C0G 50 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M6_x` | R764.2, R765.1, C764.1 | [ ] | [ ] |
@@ -700,15 +706,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R773 / R873 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B7_x` | C773.2, R776.1, U972.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ7_x` | U971.2, R771.2, R772.2, C771.2 | [ ] | [ ] |
 | RV970 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 4 kHz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y6_L` | U961.1, R762.1, C761.1, RV960.A-3, R771.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W7_L` | C772.1, R777.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W7_L` | R774.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y7_L` | U971.1, R772.1, C771.1, R781.1, RV980.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y6_R` | U961.7, R862.1, C861.1, RV960.B-3, R871.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W7_R` | C872.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W7_R` | R874.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y7_R` | U971.7, R872.1, C871.1, R881.1, RV980.B-1 | — | [ ] |
-| C772 / C872 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W7_x` | RV970.A-2, R777.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC7_x` | R774.1 | [ ] | [ ] |
-| R774 / R874 | Resistor (MFB R1, input) | 22.1 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC7_x` | C772.2 | [ ] | [ ] |
+| R774 / R874 | Resistor (MFB R1, input from the slider wiper) | 22.1 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W7_x` | RV970.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M7_x` | R775.1, C773.1, C774.1 | [ ] | [ ] |
+| RV971 | Sense slider Bourns PTA6043-2010DPB103, single gang, 4 kHz band (L sheet), ganged with RV970 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS7` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R775 / R875 | Resistor (MFB R2, to ground) | 22.1 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M7_x` | R774.2, C773.1, C774.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C773 / C873 | Capacitor, C0G (MFB C1, to the band-pass output) | 1.8 nF C0G 50 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M7_x` | R774.2, R775.1, C774.1 | [ ] | [ ] |
@@ -747,15 +754,16 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | R783 / R883 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B8_x` | C783.2, R786.1, U982.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ8_x` | U981.2, R781.2, R782.2, C781.2 | [ ] | [ ] |
 | RV980 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 8 kHz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y7_L` | U971.1, R772.1, C771.1, RV970.A-3, R781.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W8_L` | C782.1, R787.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W8_L` | R784.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y8_L` | U981.1, R782.1, C781.1, R791.1, RV990.A-1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y7_R` | U971.7, R872.1, C871.1, RV970.B-3, R881.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W8_R` | C882.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W8_R` | R884.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y8_R` | U981.7, R882.1, C881.1, R891.1, RV990.B-1 | — | [ ] |
-| C782 / C882 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W8_x` | RV980.A-2, R787.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC8_x` | R784.1 | [ ] | [ ] |
-| R784 / R884 | Resistor (MFB R1, input) | 22.1 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC8_x` | C782.2 | [ ] | [ ] |
+| R784 / R884 | Resistor (MFB R1, input from the slider wiper) | 22.1 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W8_x` | RV980.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M8_x` | R785.1, C783.1, C784.1 | [ ] | [ ] |
+| RV981 | Sense slider Bourns PTA6043-2010DPB103, single gang, 8 kHz band (L sheet), ganged with RV980 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS8` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R785 / R885 | Resistor (MFB R2, to ground) | 22.1 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M8_x` | R784.2, C783.1, C784.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C783 / C883 | Capacitor, C0G (MFB C1, to the band-pass output) | 910 pF C0G 50 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M8_x` | R784.2, R785.1, C784.1 | [ ] | [ ] |
@@ -778,31 +786,32 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U991 | Op-amp, dual OPA1612 (SOIC-8), stage 9 summing amplifier: section A = L, section B = R (Spec §4.4, §7.3) | Inverting summing amplifier, y = −(x + 0.752 · b); ±17 V via the branch filter | 3 | +IN A | `SGND` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | –IN A | `GEQ_SJ9_L` | R791.2, R792.2, C791.2, R793.2, R799.2 | [ ] | — |
+|  |  |  | 2 | –IN A | `GEQ_SJ9_L` | R791.2, R792.2, C791.2, R793.2 | [ ] | — |
 |  |  |  | 1 | OUT A | `GEQ_Y9_L` | R792.1, C791.1, RV990.A-3, R790.1 | [ ] | — |
 |  |  |  | 5 | +IN B | `SGND` | global net (see net index) | — | [ ] |
-|  |  |  | 6 | –IN B | `GEQ_SJ9_R` | R891.2, R892.2, C891.2, R893.2, R899.2 | — | [ ] |
+|  |  |  | 6 | –IN B | `GEQ_SJ9_R` | R891.2, R892.2, C891.2, R893.2 | — | [ ] |
 |  |  |  | 7 | OUT B | `GEQ_Y9_R` | R892.1, C891.1, RV990.B-3, R890.1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_GEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_GEQ` | global net (see net index) | [ ] | — |
 | R791 / R891 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.4, Rev. 0.741) | 1 | 1 | `GEQ_Y8_x` | U981.1, R782.1, C781.1, RV980.A-3, RV990.A-1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R792.2, C791.2, R793.2, R799.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R792.2, C791.2, R793.2 | [ ] | [ ] |
 | R792 / R892 | Resistor (R_F, feedback (from the op-amp output, before R_iso)) | 10 kΩ 0.1 %, thin film (Rev. 0.741) | 1 | 1 | `GEQ_Y9_x` | U991.1, C791.1, RV990.A-3, R790.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, C791.2, R793.2, R799.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, C791.2, R793.2 | [ ] | [ ] |
 | C791 / C891 | Capacitor C0G (C_F across R_F, stability) | 10 pF C0G, 50 V, ±5 % (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_Y9_x` | U991.1, R792.1, RV990.A-3, R790.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, R792.2, R793.2, R799.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, R792.2, R793.2 | [ ] | [ ] |
 | R793 / R893 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B9_x` | C793.2, R796.1, U992.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, R792.2, C791.2, R799.2 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, R792.2, C791.2 | [ ] | [ ] |
 | RV990 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 16 kHz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_Y8_L` | U981.1, R782.1, C781.1, RV980.A-3, R791.1 | [ ] | — |
-|  |  |  | A-2 | Gang A wiper | `GEQ_W9_L` | C792.1, R797.1 | [ ] | — |
+|  |  |  | A-2 | Gang A wiper | `GEQ_W9_L` | R794.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y9_L` | U991.1, R792.1, C791.1, R790.1 | [ ] | — |
 |  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_Y8_R` | U981.7, R882.1, C881.1, RV980.B-3, R891.1 | — | [ ] |
-|  |  |  | B-2 | Gang B wiper | `GEQ_W9_R` | C892.1 | — | [ ] |
+|  |  |  | B-2 | Gang B wiper | `GEQ_W9_R` | R894.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y9_R` | U991.7, R892.1, C891.1, R890.1 | — | [ ] |
-| C792 / C892 | Capacitor, film (C_W, wiper DC block) | 10 µF polyester (PET) film, 63 V (Spec §4.4, Rev. 0.742) | 1 | 1 | `GEQ_W9_x` | RV990.A-2, R797.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_WC9_x` | R794.1 | [ ] | [ ] |
-| R794 / R894 | Resistor (MFB R1, input) | 21.0 kΩ 0.1 %, thin film (Calc §15.2) | 1 | 1 | `GEQ_WC9_x` | C792.2 | [ ] | [ ] |
+| R794 / R894 | Resistor (MFB R1, input from the slider wiper) | 21.0 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W9_x` | RV990.A-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_M9_x` | R795.1, C793.1, C794.1 | [ ] | [ ] |
+| RV991 | Sense slider Bourns PTA6043-2010DPB103, single gang, 16 kHz band (L sheet), ganged with RV990 under one knob cap (Spec §4.4, Rev. 0.81) | 10 kΩ linear, no detent, 60 mm, 10 mm DP metal lever; pins 1 / 2 (wiper) / 3 (DS schematic); mounted like RV9{b}0, pin-3 end at the top (reading rises with boost); a divider on +3V3_SNS, no connection to the audio | 1 | 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | 2 (wiper) | `GEQ_SNS9` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
+|  |  |  | 3 | 3 | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R795 / R895 | Resistor (MFB R2, to ground) | 21.0 kΩ 0.1 %, thin film (R2 = R1, Q = 1) | 1 | 1 | `GEQ_M9_x` | R794.2, C793.1, C794.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C793 / C893 | Capacitor, C0G (MFB C1, to the band-pass output) | 470 pF C0G 50 V ±2 % (E24, HW-EQ-015, DEC-15; rating Spec Rev. 0.742) | 1 | 1 | `GEQ_M9_x` | R794.2, R795.1, C794.1 | [ ] | [ ] |
@@ -819,77 +828,13 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 |  |  |  | 7 | OUT B | `GEQ_B9_R` | R893.1, C893.2, R896.1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_GEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_GEQ` | global net (see net index) | [ ] | — |
-| R799 / R899 | Resistor (DC pilot cancel, into the last summing node) | 60.4 kΩ 0.1 %, thin film (cancels the stage-9 input DC; matched to R709 / R809) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_SJ9_x` | U991.2, R791.2, R792.2, C791.2, R793.2 | [ ] | [ ] |
 | R790 / R890 | Resistor (R_iso, output isolation, outside the loop) | 47 Ω 1 %, thin film, ≥ 0.1 W (negligible dissipation) | 1 | 1 | `GEQ_Y9_x` | U991.1, R792.1, C791.1, RV990.A-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_OUT_x` | port to the mode-routing relays (graphic-EQ output; control stage, MCU decision 4) | [ ] | [ ] |
 
-## 9. Graphic EQ — slider sensing (DC pilot, L sheet only, Spec §4.4)
+## 9. Graphic EQ — slider sensing (Rev. 0.7)
 
-Each left-channel wiper is read through 1 MΩ into a sense node pulled to `VREF_3V0` by 1 MΩ, with 1 µF to SGND (1.25–1.75 V, 0.32 Hz); the sense nodes `GEQ_SNS0…9` go to the CD74HC4051 multiplexers of the control stage (decision 3). The right-channel wipers are not read.
+The DC-pilot sensing of Rev. 0.1 … 0.6 (pilot resistors R709 / R799 / R809 / R899, wiper capacitors C·b2, the sense networks R7b7 / R7b8 / C7b5) is removed (Hardware Specifications Rev. 0.81): nothing of the control stage connects to the audio gangs. The positions are read from the sense sliders RV9b1, listed with their band in §8.
 
-| Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R707 | Resistor (sense, from the 31.5 Hz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W0_L` | RV900.A-2, C702.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS0` | R708.2, C705.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R708 | Resistor (sense pull-up to the +3.0 V reference, 31.5 Hz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS0` | R707.2, C705.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C705 | Capacitor X7R (sense filter, 31.5 Hz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS0` | R707.2, R708.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R717 | Resistor (sense, from the 63 Hz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W1_L` | RV910.A-2, C712.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS1` | R718.2, C715.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R718 | Resistor (sense pull-up to the +3.0 V reference, 63 Hz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS1` | R717.2, C715.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C715 | Capacitor X7R (sense filter, 63 Hz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS1` | R717.2, R718.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R727 | Resistor (sense, from the 125 Hz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W2_L` | RV920.A-2, C722.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS2` | R728.2, C725.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R728 | Resistor (sense pull-up to the +3.0 V reference, 125 Hz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS2` | R727.2, C725.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C725 | Capacitor X7R (sense filter, 125 Hz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS2` | R727.2, R728.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R737 | Resistor (sense, from the 250 Hz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W3_L` | RV930.A-2, C732.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS3` | R738.2, C735.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R738 | Resistor (sense pull-up to the +3.0 V reference, 250 Hz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS3` | R737.2, C735.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C735 | Capacitor X7R (sense filter, 250 Hz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS3` | R737.2, R738.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R747 | Resistor (sense, from the 500 Hz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W4_L` | RV940.A-2, C742.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS4` | R748.2, C745.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R748 | Resistor (sense pull-up to the +3.0 V reference, 500 Hz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS4` | R747.2, C745.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C745 | Capacitor X7R (sense filter, 500 Hz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS4` | R747.2, R748.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R757 | Resistor (sense, from the 1 kHz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W5_L` | RV950.A-2, C752.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS5` | R758.2, C755.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R758 | Resistor (sense pull-up to the +3.0 V reference, 1 kHz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS5` | R757.2, C755.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C755 | Capacitor X7R (sense filter, 1 kHz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS5` | R757.2, R758.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R767 | Resistor (sense, from the 2 kHz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W6_L` | RV960.A-2, C762.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS6` | R768.2, C765.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R768 | Resistor (sense pull-up to the +3.0 V reference, 2 kHz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS6` | R767.2, C765.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C765 | Capacitor X7R (sense filter, 2 kHz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS6` | R767.2, R768.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R777 | Resistor (sense, from the 4 kHz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W7_L` | RV970.A-2, C772.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS7` | R778.2, C775.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R778 | Resistor (sense pull-up to the +3.0 V reference, 4 kHz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS7` | R777.2, C775.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C775 | Capacitor X7R (sense filter, 4 kHz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS7` | R777.2, R778.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R787 | Resistor (sense, from the 8 kHz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W8_L` | RV980.A-2, C782.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS8` | R788.2, C785.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R788 | Resistor (sense pull-up to the +3.0 V reference, 8 kHz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS8` | R787.2, C785.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C785 | Capacitor X7R (sense filter, 8 kHz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS8` | R787.2, R788.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
-| R797 | Resistor (sense, from the 16 kHz L wiper) | 1 MΩ 1 % (Spec §4.4, §11) | 1 | 1 | `GEQ_W9_L` | RV990.A-2, C792.1 | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS9` | R798.2, C795.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| R798 | Resistor (sense pull-up to the +3.0 V reference, 16 kHz) | 1 MΩ 1 % (level shift: 1.25–1.75 V) | 1 | 1 | `VREF_3V0` | global net (see net index) | [ ] | — |
-|  |  |  | 2 | 2 | `GEQ_SNS9` | R797.2, C795.1; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-| C795 | Capacitor X7R (sense filter, 16 kHz) | 1 µF X7R (τ 0.5 s, 0.32 Hz; voltage rating not set, ≤ 1.75 V) | 1 | 1 | `GEQ_SNS9` | R797.2, R798.2; port to the sense multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | — |
 
 ## 10. Parametric EQ — supplies and decoupling (Zone A, ±17 V)
 
@@ -1114,7 +1059,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y0_R` | U3001.7, R2002.1, C2001.1, R2101.1, RV3101.R2-1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1004 / R2004 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W0_x` | RV3001.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_M0_x` | R1005.2, RV3002.R1-1 | [ ] | [ ] |
 | R1005 / R2005 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP0_x` | R1003.1, RV3003.R2-3, C1002.2, U3003.1 | [ ] | [ ] |
@@ -1127,7 +1072,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end | `PEQ_QB0_R` | R2006.1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1006 / R2006 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB0_x` | RV3002.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1007 / R2007 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q0_x` | RV3002.R1-2, U3002.3 | [ ] | [ ] |
@@ -1158,7 +1103,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD0_R` | R2012.1 | — | [ ] |
 |  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F0` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1010 / R2010 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB0_x` | RV3003.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1011 / R2011 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA0_x` | RV3003.R1-2 | [ ] | [ ] |
@@ -1216,7 +1161,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y1_R` | U3101.7, R2102.1, C2101.1, R2201.1, RV3201.R2-1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1104 / R2104 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W1_x` | RV3101.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_M1_x` | R1105.2, RV3102.R1-1 | [ ] | [ ] |
 | R1105 / R2105 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP1_x` | R1103.1, RV3103.R2-3, C1102.2, U3103.1 | [ ] | [ ] |
@@ -1229,7 +1174,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end | `PEQ_QB1_R` | R2106.1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1106 / R2106 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB1_x` | RV3102.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1107 / R2107 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q1_x` | RV3102.R1-2, U3102.3 | [ ] | [ ] |
@@ -1260,7 +1205,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD1_R` | R2112.1 | — | [ ] |
 |  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F1` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1110 / R2110 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB1_x` | RV3103.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1111 / R2111 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA1_x` | RV3103.R1-2 | [ ] | [ ] |
@@ -1318,7 +1263,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y2_R` | U3201.7, R2202.1, C2201.1, R2301.1, RV3301.R2-1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1204 / R2204 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W2_x` | RV3201.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_M2_x` | R1205.2, RV3202.R1-1 | [ ] | [ ] |
 | R1205 / R2205 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP2_x` | R1203.1, RV3203.R2-3, C1202.2, U3203.1 | [ ] | [ ] |
@@ -1331,7 +1276,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end | `PEQ_QB2_R` | R2206.1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1206 / R2206 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB2_x` | RV3202.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1207 / R2207 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q2_x` | RV3202.R1-2, U3202.3 | [ ] | [ ] |
@@ -1362,7 +1307,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD2_R` | R2212.1 | — | [ ] |
 |  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F2` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1210 / R2210 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB2_x` | RV3203.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1211 / R2211 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA2_x` | RV3203.R1-2 | [ ] | [ ] |
@@ -1420,7 +1365,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y3_R` | U3301.7, R2302.1, C2301.1, R2401.1, RV3401.R2-1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1304 / R2304 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W3_x` | RV3301.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_M3_x` | R1305.2, RV3302.R1-1 | [ ] | [ ] |
 | R1305 / R2305 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP3_x` | R1303.1, RV3303.R2-3, C1302.2, U3303.1 | [ ] | [ ] |
@@ -1433,7 +1378,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end | `PEQ_QB3_R` | R2306.1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1306 / R2306 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB3_x` | RV3302.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1307 / R2307 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q3_x` | RV3302.R1-2, U3302.3 | [ ] | [ ] |
@@ -1464,7 +1409,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD3_R` | R2312.1 | — | [ ] |
 |  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F3` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1310 / R2310 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB3_x` | RV3303.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1311 / R2311 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA3_x` | RV3303.R1-2 | [ ] | [ ] |
@@ -1522,7 +1467,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y4_R` | U3401.7, R2402.1, C2401.1, R2501.1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_G4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1404 / R2404 | Resistor (R_d, gain-pot wiper → damping node) | 4.12 kΩ 0.1 %, thin film (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_W4_x` | RV3401.R1-2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_M4_x` | R1405.2, RV3402.R1-1 | [ ] | [ ] |
 | R1405 / R2405 | Resistor (R_d, band-pass → damping node) | 4.12 kΩ 0.1 %, thin film (with R·04 sets the ×1 band-pass peak, Calc §16.4) | 1 | 1 | `PEQ_BP4_x` | R1403.1, RV3403.R2-3, C1402.2, U3403.1 | [ ] | [ ] |
@@ -1535,7 +1480,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R2-3 | Section R2 CW end | `PEQ_QB4_R` | R2406.1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R3-2 | Section R3 wiper (sense) | `PEQ_SNS_Q4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R3-3 | Section R3 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R3-3 | Section R3 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1406 / R2406 | Resistor (R_bq, Q-pot bottom) | 7.87 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_QB4_x` | RV3402.R1-3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1407 / R2407 | Resistor (R_Lq, Q-pot wiper load) | 13.3 kΩ 1 % (Q law only; Spec Rev. 0.781) | 1 | 1 | `PEQ_Q4_x` | RV3402.R1-2, U3402.3 | [ ] | [ ] |
@@ -1566,7 +1511,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | R4-1 | Section R4 CCW end | `PEQ_FD4_R` | R2412.1 | — | [ ] |
 |  |  |  | R5-1 | Section R5 CCW end | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | R5-2 | Section R5 wiper (sense) | `PEQ_SNS_F4` | port to the sense RC filter and multiplexer (control stage, decision 3) | [ ] | — |
-|  |  |  | R5-3 | Section R5 CW end | `VREF_3V0` | global net (see net index) | [ ] | — |
+|  |  |  | R5-3 | Section R5 CW end | `+3V3_SNS` | global net (see net index) | [ ] | — |
 | R1410 / R2410 | Resistor (R_bf, frequency-pot bottom, integrator 1) | 2.43 kΩ 0.1 %, thin film (sets f₀, HW-EQ-015) | 1 | 1 | `PEQ_FB4_x` | RV3403.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R1411 / R2411 | Resistor (R_i, integrator 1 input, law shaping) | 5.62 kΩ 0.1 %, thin film (sets f₀) | 1 | 1 | `PEQ_FA4_x` | RV3403.R1-2 | [ ] | [ ] |
@@ -1624,7 +1569,7 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | Net | Pins |
 | --- | --- |
 | `RCA_IN_L` | J401.2, D401.1, C401.1 |
-| `SGND` | J401.1, D401.2, R401.2, C402.2, J602.1, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, R705.2, U902.3, U911.3, R715.2, U912.3, U921.3, R725.2, U922.3, U931.3, R735.2, U932.3, U941.3, R745.2, U942.3, U951.3, R755.2, U952.3, U961.3, R765.2, U962.3, U971.3, R775.2, U972.3, U981.3, R785.2, U982.3, U991.3, R795.2, U992.3, C705.2, C715.2, C725.2, C735.2, C745.2, C755.2, C765.2, C775.2, C785.2, C795.2, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.R3-1, RV3002.R3-1, R1006.2, R1007.2, RV3003.R5-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.R3-1, RV3102.R3-1, R1106.2, R1107.2, RV3103.R5-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.R3-1, RV3202.R3-1, R1206.2, R1207.2, RV3203.R5-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.R3-1, RV3302.R3-1, R1306.2, R1307.2, RV3303.R5-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.R3-1, RV3402.R3-1, R1406.2, R1407.2, RV3403.R5-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3 |
+| `SGND` | J401.1, D401.2, R401.2, C402.2, J602.1, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, RV901.1, R705.2, U902.3, U911.3, RV911.1, R715.2, U912.3, U921.3, RV921.1, R725.2, U922.3, U931.3, RV931.1, R735.2, U932.3, U941.3, RV941.1, R745.2, U942.3, U951.3, RV951.1, R755.2, U952.3, U961.3, RV961.1, R765.2, U962.3, U971.3, RV971.1, R775.2, U972.3, U981.3, RV981.1, R785.2, U982.3, U991.3, RV991.1, R795.2, U992.3, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.R3-1, RV3002.R3-1, R1006.2, R1007.2, RV3003.R5-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.R3-1, RV3102.R3-1, R1106.2, R1107.2, RV3103.R5-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.R3-1, RV3202.R3-1, R1206.2, R1207.2, RV3203.R5-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.R3-1, RV3302.R3-1, R1306.2, R1307.2, RV3303.R5-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.R3-1, RV3402.R3-1, R1406.2, R1407.2, RV3403.R5-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3 |
 | `RCA_DC_L` | C401.2, R401.1, R402.1 |
 | `RCA_RF_L` | R402.2, C402.1, K601.NO1 |
 | `JACK_IN_L` | J602.5, D402.1, C403.1 |
@@ -1646,89 +1591,79 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `S2_OUT_L` | R407.2, R408.1 (port to the mode-routing relays (control stage, MCU decision 4) and the pad) |
 | `+17V_GEQ` | FB901.2, C900.+, C901.1, C902.1, C905.1, C906.1, C911.1, C912.1, C915.1, C916.1, C921.1, C922.1, C925.1, C926.1, C931.1, C932.1, C935.1, C936.1, C941.1, C942.1, C945.1, C946.1, C951.1, C952.1, C955.1, C956.1, C961.1, C962.1, C965.1, C966.1, C971.1, C972.1, C975.1, C976.1, C981.1, C982.1, C985.1, C986.1, C991.1, C992.1, C995.1, C996.1, U901.8, U902.8, U911.8, U912.8, U921.8, U922.8, U931.8, U932.8, U941.8, U942.8, U951.8, U952.8, U961.8, U962.8, U971.8, U972.8, U981.8, U982.8, U991.8, U992.8 (graphic-EQ branch after the ferrite filter, Spec §2.4) |
 | `-17V_GEQ` | FB902.2, C909.–, C903.1, C904.1, C907.1, C908.1, C913.1, C914.1, C917.1, C918.1, C923.1, C924.1, C927.1, C928.1, C933.1, C934.1, C937.1, C938.1, C943.1, C944.1, C947.1, C948.1, C953.1, C954.1, C957.1, C958.1, C963.1, C964.1, C967.1, C968.1, C973.1, C974.1, C977.1, C978.1, C983.1, C984.1, C987.1, C988.1, C993.1, C994.1, C997.1, C998.1, U901.4, U902.4, U911.4, U912.4, U921.4, U922.4, U931.4, U932.4, U941.4, U942.4, U951.4, U952.4, U961.4, U962.4, U971.4, U972.4, U981.4, U982.4, U991.4, U992.4 (graphic-EQ branch after the ferrite filter, Spec §2.4) |
-| `GEQ_SJ0_L` | U901.2, R701.2, R702.2, C701.2, R703.2, R709.2 |
+| `GEQ_SJ0_L` | U901.2, R701.2, R702.2, C701.2, R703.2 |
 | `GEQ_Y0_L` | U901.1, R702.1, C701.1, RV900.A-3, R711.1, RV910.A-1 |
 | `GEQ_IN_L` | R701.1, RV900.A-1 (port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4)) |
 | `GEQ_B0_L` | R703.1, C703.2, R706.1, U902.1 |
-| `GEQ_W0_L` | RV900.A-2, C702.1, R707.1 |
-| `GEQ_WC0_L` | C702.2, R704.1 |
+| `GEQ_W0_L` | RV900.A-2, R704.1 |
 | `GEQ_M0_L` | R704.2, R705.1, C703.1, C704.1 |
+| `GEQ_SNS0` | RV901.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
+| `+3V3_SNS` | RV901.3, RV911.3, RV921.3, RV931.3, RV941.3, RV951.3, RV961.3, RV971.3, RV981.3, RV991.3, RV3001.R3-3, RV3002.R3-3, RV3003.R5-3, RV3101.R3-3, RV3102.R3-3, RV3103.R5-3, RV3201.R3-3, RV3202.R3-3, RV3203.R5-3, RV3301.R3-3, RV3302.R3-3, RV3303.R5-3, RV3401.R3-3, RV3402.R3-3, RV3403.R5-3 (filtered 3.3 V for the sense tracks and VREF+, control stage decision 7) |
 | `GEQ_N0_L` | C704.2, R706.2, U902.2 |
-| `VREF_3V0` | R709.1, R799.1, R708.1, R718.1, R728.1, R738.1, R748.1, R758.1, R768.1, R778.1, R788.1, R798.1, RV3001.R3-3, RV3002.R3-3, RV3003.R5-3, RV3101.R3-3, RV3102.R3-3, RV3103.R5-3, RV3201.R3-3, RV3202.R3-3, RV3203.R5-3, RV3301.R3-3, RV3302.R3-3, RV3303.R5-3, RV3401.R3-3, RV3402.R3-3, RV3403.R5-3 (+3.0 V sense reference, REF3030, control stage decision 3) |
 | `GEQ_SJ1_L` | U911.2, R711.2, R712.2, C711.2, R713.2 |
 | `GEQ_Y1_L` | U911.1, R712.1, C711.1, RV910.A-3, R721.1, RV920.A-1 |
 | `GEQ_B1_L` | R713.1, C713.2, R716.1, U912.1 |
-| `GEQ_W1_L` | RV910.A-2, C712.1, R717.1 |
-| `GEQ_WC1_L` | C712.2, R714.1 |
+| `GEQ_W1_L` | RV910.A-2, R714.1 |
 | `GEQ_M1_L` | R714.2, R715.1, C713.1, C714.1 |
+| `GEQ_SNS1` | RV911.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N1_L` | C714.2, R716.2, U912.2 |
 | `GEQ_SJ2_L` | U921.2, R721.2, R722.2, C721.2, R723.2 |
 | `GEQ_Y2_L` | U921.1, R722.1, C721.1, RV920.A-3, R731.1, RV930.A-1 |
 | `GEQ_B2_L` | R723.1, C723.2, R726.1, U922.1 |
-| `GEQ_W2_L` | RV920.A-2, C722.1, R727.1 |
-| `GEQ_WC2_L` | C722.2, R724.1 |
+| `GEQ_W2_L` | RV920.A-2, R724.1 |
 | `GEQ_M2_L` | R724.2, R725.1, C723.1, C724.1 |
+| `GEQ_SNS2` | RV921.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N2_L` | C724.2, R726.2, U922.2 |
 | `GEQ_SJ3_L` | U931.2, R731.2, R732.2, C731.2, R733.2 |
 | `GEQ_Y3_L` | U931.1, R732.1, C731.1, RV930.A-3, R741.1, RV940.A-1 |
 | `GEQ_B3_L` | R733.1, C733.2, R736.1, U932.1 |
-| `GEQ_W3_L` | RV930.A-2, C732.1, R737.1 |
-| `GEQ_WC3_L` | C732.2, R734.1 |
+| `GEQ_W3_L` | RV930.A-2, R734.1 |
 | `GEQ_M3_L` | R734.2, R735.1, C733.1, C734.1 |
+| `GEQ_SNS3` | RV931.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N3_L` | C734.2, R736.2, U932.2 |
 | `GEQ_SJ4_L` | U941.2, R741.2, R742.2, C741.2, R743.2 |
 | `GEQ_Y4_L` | U941.1, R742.1, C741.1, RV940.A-3, R751.1, RV950.A-1 |
 | `GEQ_B4_L` | R743.1, C743.2, R746.1, U942.1 |
-| `GEQ_W4_L` | RV940.A-2, C742.1, R747.1 |
-| `GEQ_WC4_L` | C742.2, R744.1 |
+| `GEQ_W4_L` | RV940.A-2, R744.1 |
 | `GEQ_M4_L` | R744.2, R745.1, C743.1, C744.1 |
+| `GEQ_SNS4` | RV941.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N4_L` | C744.2, R746.2, U942.2 |
 | `GEQ_SJ5_L` | U951.2, R751.2, R752.2, C751.2, R753.2 |
 | `GEQ_Y5_L` | U951.1, R752.1, C751.1, RV950.A-3, R761.1, RV960.A-1 |
 | `GEQ_B5_L` | R753.1, C753.2, R756.1, U952.1 |
-| `GEQ_W5_L` | RV950.A-2, C752.1, R757.1 |
-| `GEQ_WC5_L` | C752.2, R754.1 |
+| `GEQ_W5_L` | RV950.A-2, R754.1 |
 | `GEQ_M5_L` | R754.2, R755.1, C753.1, C754.1 |
+| `GEQ_SNS5` | RV951.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N5_L` | C754.2, R756.2, U952.2 |
 | `GEQ_SJ6_L` | U961.2, R761.2, R762.2, C761.2, R763.2 |
 | `GEQ_Y6_L` | U961.1, R762.1, C761.1, RV960.A-3, R771.1, RV970.A-1 |
 | `GEQ_B6_L` | R763.1, C763.2, R766.1, U962.1 |
-| `GEQ_W6_L` | RV960.A-2, C762.1, R767.1 |
-| `GEQ_WC6_L` | C762.2, R764.1 |
+| `GEQ_W6_L` | RV960.A-2, R764.1 |
 | `GEQ_M6_L` | R764.2, R765.1, C763.1, C764.1 |
+| `GEQ_SNS6` | RV961.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N6_L` | C764.2, R766.2, U962.2 |
 | `GEQ_SJ7_L` | U971.2, R771.2, R772.2, C771.2, R773.2 |
 | `GEQ_Y7_L` | U971.1, R772.1, C771.1, RV970.A-3, R781.1, RV980.A-1 |
 | `GEQ_B7_L` | R773.1, C773.2, R776.1, U972.1 |
-| `GEQ_W7_L` | RV970.A-2, C772.1, R777.1 |
-| `GEQ_WC7_L` | C772.2, R774.1 |
+| `GEQ_W7_L` | RV970.A-2, R774.1 |
 | `GEQ_M7_L` | R774.2, R775.1, C773.1, C774.1 |
+| `GEQ_SNS7` | RV971.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N7_L` | C774.2, R776.2, U972.2 |
 | `GEQ_SJ8_L` | U981.2, R781.2, R782.2, C781.2, R783.2 |
 | `GEQ_Y8_L` | U981.1, R782.1, C781.1, RV980.A-3, R791.1, RV990.A-1 |
 | `GEQ_B8_L` | R783.1, C783.2, R786.1, U982.1 |
-| `GEQ_W8_L` | RV980.A-2, C782.1, R787.1 |
-| `GEQ_WC8_L` | C782.2, R784.1 |
+| `GEQ_W8_L` | RV980.A-2, R784.1 |
 | `GEQ_M8_L` | R784.2, R785.1, C783.1, C784.1 |
+| `GEQ_SNS8` | RV981.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N8_L` | C784.2, R786.2, U982.2 |
-| `GEQ_SJ9_L` | U991.2, R791.2, R792.2, C791.2, R793.2, R799.2 |
+| `GEQ_SJ9_L` | U991.2, R791.2, R792.2, C791.2, R793.2 |
 | `GEQ_Y9_L` | U991.1, R792.1, C791.1, RV990.A-3, R790.1 |
 | `GEQ_B9_L` | R793.1, C793.2, R796.1, U992.1 |
-| `GEQ_W9_L` | RV990.A-2, C792.1, R797.1 |
-| `GEQ_WC9_L` | C792.2, R794.1 |
+| `GEQ_W9_L` | RV990.A-2, R794.1 |
 | `GEQ_M9_L` | R794.2, R795.1, C793.1, C794.1 |
+| `GEQ_SNS9` | RV991.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N9_L` | C794.2, R796.2, U992.2 |
 | `GEQ_OUT_L` | R790.2 (port to the mode-routing relays (graphic-EQ output; control stage, MCU decision 4)) |
-| `GEQ_SNS0` | R707.2, R708.2, C705.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS1` | R717.2, R718.2, C715.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS2` | R727.2, R728.2, C725.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS3` | R737.2, R738.2, C735.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS4` | R747.2, R748.2, C745.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS5` | R757.2, R758.2, C755.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS6` | R767.2, R768.2, C765.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS7` | R777.2, R778.2, C775.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS8` | R787.2, R788.2, C785.1 (port to the sense multiplexer (control stage, decision 3)) |
-| `GEQ_SNS9` | R797.2, R798.2, C795.1 (port to the sense multiplexer (control stage, decision 3)) |
 | `+17V_PEQ` | FB3901.2, C3900.+, C3001.1, C3002.1, C3005.1, C3006.1, C3009.1, C3010.1, C3013.1, C3014.1, C3101.1, C3102.1, C3105.1, C3106.1, C3109.1, C3110.1, C3113.1, C3114.1, C3201.1, C3202.1, C3205.1, C3206.1, C3209.1, C3210.1, C3213.1, C3214.1, C3301.1, C3302.1, C3305.1, C3306.1, C3309.1, C3310.1, C3313.1, C3314.1, C3401.1, C3402.1, C3405.1, C3406.1, C3409.1, C3410.1, C3413.1, C3414.1, C3501.1, C3502.1, U3001.8, U3002.8, U3003.8, U3004.8, U3101.8, U3102.8, U3103.8, U3104.8, U3201.8, U3202.8, U3203.8, U3204.8, U3301.8, U3302.8, U3303.8, U3304.8, U3401.8, U3402.8, U3403.8, U3404.8, U3501.8 |
 | `-17V_PEQ` | FB3902.2, C3909.–, C3003.1, C3004.1, C3007.1, C3008.1, C3011.1, C3012.1, C3015.1, C3016.1, C3103.1, C3104.1, C3107.1, C3108.1, C3111.1, C3112.1, C3115.1, C3116.1, C3203.1, C3204.1, C3207.1, C3208.1, C3211.1, C3212.1, C3215.1, C3216.1, C3303.1, C3304.1, C3307.1, C3308.1, C3311.1, C3312.1, C3315.1, C3316.1, C3403.1, C3404.1, C3407.1, C3408.1, C3411.1, C3412.1, C3415.1, C3416.1, C3503.1, C3504.1, U3001.4, U3002.4, U3003.4, U3004.4, U3101.4, U3102.4, U3103.4, U3104.4, U3201.4, U3202.4, U3203.4, U3204.4, U3301.4, U3302.4, U3303.4, U3304.4, U3401.4, U3402.4, U3403.4, U3404.4, U3501.4 |
 | `PEQ_SJ0_L` | U3001.2, R1001.2, R1002.2, C1001.2, R1003.2 |
@@ -1842,8 +1777,8 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `+17V`, `-17V` | Zone A low-noise LDOs (TPS7A4701 / TPS7A3301 class, Spec §11) | Power-supply stage |
 | `GEQ_IN_L` / `GEQ_IN_R` | Graphic-EQ input from the mode-routing relays (from `S2_OUT_x`; grounded when the graphic EQ is not selected, HW-MODE-002) | Control stage, MCU decision 4 |
 | `GEQ_OUT_L` / `GEQ_OUT_R` | Graphic-EQ output (after R\_iso 47 Ω) to the mode-routing relays and on to the pad | Control stage, MCU decision 4 |
-| `GEQ_SNS0` … `GEQ_SNS9` | CD74HC4051 sense multiplexer inputs, then the MCU ADC (graphic-EQ slider positions, HW-EQ-014) | Control stage, decision 3 (RC values by its settling simulation) |
-| `VREF_3V0` | REF3030 +3.0 V reference: DC pilot (R709, R799, R809, R899), graphic-EQ sense pull-ups (R7b8), the CW ends of the 15 parametric-EQ sense gangs, also VREF+ of the ADC | Control stage, decision 3 |
+| `GEQ_SNS0` … `GEQ_SNS9` | Graphic-EQ sense-slider wipers to one RC filter each and the sense multiplexers (2 × CD4097B), then the MCU ADC (HW-EQ-014) | Control stage, decision 3 (RC values by its settling simulation) |
+| `+3V3_SNS` | Filtered 3.3 V (no external reference since Rev. 0.81): the CW ends of the 10 graphic-EQ sense sliders and the 15 parametric-EQ sense gangs, also VREF+ of the ADC | Control stage, decision 7 (filter values) |
 | `+17V_GEQ`, `-17V_GEQ` | Made here from `+17V` / `-17V` by FB901 / FB902 and C900 / C909 | This table (§7) |
 | `PEQ_IN_L` / `PEQ_IN_R` | Parametric-EQ input from the mode-routing relays (from `S2_OUT_x`; grounded when the parametric EQ is not selected, HW-MODE-002) | Control stage, MCU decision 4 |
 | `PEQ_OUT_L` / `PEQ_OUT_R` | Parametric-EQ output (after R\_iso 47 Ω) to the mode-routing relays and on to the pad | Control stage, MCU decision 4 |
@@ -1860,9 +1795,9 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | 4 | Connector and relay pin numbers | Jack closed (Rev. 0.5); RCA and relays **open** | Jack: Switchcraft 35RAPC2BH3, 1 sleeve / 2 ring / 5 tip (J602, Spec Rev. 0.801). RCA: not selected (Spec Rev. 0.802); pins written for the candidate Kycon KLPX-0848A-2 (1 sleeve / 2 centre), to confirm with the final part (possibly a panel-mount type with a nut). Signal relays: part and pins at control-stage decision 4. |
 | 5 | Z-buffer input during relay changes | Closed (Rev. 0.2) | R409 / R509 10 MΩ 1 % from `S1_IN_x` to SGND (Spec Rev. 0.742 §3.1; Z\_in 97.9 kΩ at 1 kHz, Calc §4). |
 | 6 | Graphic-EQ branch filter | Closed (Rev. 0.2) | FB901 / FB902 ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω; C900 / C909 47 µF 35 V low-ESR electrolytic (Spec Rev. 0.742 §2.4, Calc §15.5). |
-| 7 | Graphic-EQ capacitor ratings | Closed (Rev. 0.2) | C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_W 10 µF polyester 63 V; C\_F 10 pF C0G 50 V ±5 % (Spec Rev. 0.742 §4.4). The sense capacitors C7b5 (1 µF X7R, ≤ 1.75 V) still have no voltage rating in the Specifications. |
-| 8 | Slider part and pins | Closed (Rev. 0.2) | Bourns PTA6044-2210DPB203; pins 1 / 2 / 3 per gang (DS schematic); mounted with the pin-3 end at the top (boost up). Check the physical pin positions against the DS dual-gang drawing when drawing the footprint. |
-| 9 | Slider-reading offset | Closed (Rev. 0.2) | Per-unit calibration in firmware (Spec Rev. 0.742 §4.4); no part changes. |
+| 7 | Graphic-EQ capacitor ratings | Closed (Rev. 0.2) | C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_F 10 pF C0G 50 V ±5 % (Spec Rev. 0.742 §4.4). C\_W and the sense capacitors C7b5 removed in Rev. 0.7. |
+| 8 | Slider part and pins | Closed (Rev. 0.2) | Bourns PTA6044-2210DPB203; pins 1 / 2 / 3 per gang (DS schematic); mounted with the pin-3 end at the top (boost up). Sense slider (Rev. 0.7): PTA6043-2010DPB103, pins 1 / 2 / 3, ganged by one knob cap (custom part, panel design). Check the physical pin positions against the DS drawings when drawing the footprints. |
+| 9 | Slider-reading offset | Superseded (Rev. 0.7) | The DC pilot and its per-unit calibration are removed; the sense sliders are read directly (Spec Rev. 0.81 §4.4). |
 | 10 | Graphic-EQ package sharing | Closed (Rev. 0.2) | As specified (Spec §4.4): one dual OPA1612 and one dual OPA1642 per band, shared by L and R; place each band's L and R parts near their packages. |
 | 11 | PTD903 / PTD905 pin numbers and section order | Closed (Rev. 0.5) | PTD90 datasheet: pins 1 CCW / 2 wiper / 3 CW per section (the 1–2 voltage rises clockwise), sections R1 … R5 from the mounting surface. The datasheet draws only 1-, 2-, 4-, 6- and 8-section bodies: the PTD903 / PTD905 footprints and the B0 order code come from Bourns with the factory order (Spec Rev. 0.801 §4.5). |
 | 12 | Parametric-EQ branch filter and capacitor ratings | Closed (Rev. 0.3) | As the graphic EQ (Spec Rev. 0.781 §2.4, §4.5): FB3901 / FB3902 bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω; C3900 / C3909 47 µF 35 V low-ESR; C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_F, C\_FO C0G 50 V ±5 %. |
