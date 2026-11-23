@@ -1,14 +1,14 @@
-# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.81
+# Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.82
 
-Nov 21, 2026 · @Cristian Camilo Osorio Mesa
+Nov 22, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
 ## 0. Purpose and status
 
-This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.81*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
+This document specifies how the hardware meets the *Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.82*: architecture, circuits, component values, interfaces and the power-supply proposal. The requirements document states **what** the product shall do (HW-xxx IDs, decisions DEC-xx, risks RISK-xx); this document states **how**, and every design choice here cites the requirement it serves. Firmware behaviour is in the separate Firmware Requirements and Firmware Specifications documents.
 
-Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.81 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.81 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
+Related documents: Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.82 · Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.81 (every derivation behind the values in this document) · Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12 (`stage4-connection-table.md`) · Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 (`power-budget.md`, `power-tree.md`) · Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 · Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 · Hi-Fi Stereo Amplifier — Stage 4 Simulation Report, Round 1 Rev. 0.11, Round 2 Rev. 0.1 and Round 3 Rev. 0.1 (`docs/simulation-reports/`)
 
 Nothing here has been built or measured. Stage 4 (§8) has been designed and simulated in ngspice (rounds 1–3); those results are design evidence, not verification. Every other value is a design proposal or a figure carried over from Rev. 2.0 of the original specification.
 
@@ -20,6 +20,15 @@ Nothing here has been built or measured. Stage 4 (§8) has been designed and sim
 | **PROP** | Proposed solution, not yet validated |
 | **FUT** | Future extension, documented only |
 | **OPEN** | Blocked by a decision (DEC-xx) or missing information |
+
+**Changes in Rev. 0.82** (CR-40, front-end output section, first part; author's decisions of Nov 21–22, 2026):
+
+- **Signal relays kept and chosen (DEC-13 resolved, §3.1):** every signal switching point (input selectors K-ANA and K-SRC, mode routing, K-MUTE) is a DPDT signal relay, **Omron G6K-2F-Y 5 VDC** (gold-alloy bifurcated crossbar contacts, fully sealed, 100 mW coil, SMD); seven relays, one drive line each. The protection relays (Stage 4, §8.2) are unchanged. Solid-state switching (PhotoMOS, CMOS analog switches) was studied and rejected (§3.1).
+- **Mode routing (§4.2):** four switching points, K-GIN and K-PIN (each EQ's input: driven from Stage 2 or grounded), K-EQ2 (which EQ output) and K-EQ1 (bypass or EQ), plus K-MUTE.
+- **K-MUTE** becomes series + shunt (one changeover per channel at the output-buffer input: energized = volume wiper, de-energized = buffer input grounded).
+- New requirements served (Hardware Requirements Rev. 0.82): volume control (HW-VOL-001), mute depth and transitions (HW-MUTE-001, 002), DC change at the speaker ≤ 10 mV (HW-FE-005), output-buffer drive and stability (HW-FE-006). Pad, volume, buffer and DC handling are the next decisions of this stage (§12).
+- §2.1, §3.1, §3.4, §4.1, §4.2, §10.1, §10.3, §10.6, §11, §12: relay drives 5 → 7 lines; GPIO 53 → 55 (+ 2 optional), 61 with the 10 % spare, within the LQFP80's 74. K-ANA's default (jack, Rev. 0.8) corrected in §3.4.
+- Follow-ups not edited here: the Hardware Design Calculations (derivation of the relay crosstalk from the datasheet isolation, §3.1); the coil drivers and their 5 V coil supply (control-stage decision 4); the Front-End Connection Table (K-GIN, K-PIN, K-EQ2, K-EQ1, K-MUTE added, G6K-2F-Y pins); the firmware documents (routing tables with K-GIN / K-PIN, seven relay lines).
 
 **Changes in Rev. 0.81** (CR-39, author's decisions of Nov 21, 2026, from the review of the control-stage decisions):
 
@@ -248,7 +257,7 @@ Two boards (DEC-30, CR-26): the **main PCB**, which carries every circuit except
 
 &#91;embedded content: System architecture · four sources, analog front end, control layer, power\]
 
-K-ANA chooses RCA or jack, then K-SRC chooses that analog input or the DAC output. All three EQ paths are fed from Stage 2 permanently, so a mode change is a relay change at their outputs. Both channels exist at every box; each stereo stage is drawn once.
+K-ANA chooses RCA or jack, then K-SRC chooses that analog input or the DAC output. Stage 2 feeds only the selected path (§4.2), so a mode change switches the inputs and outputs of the EQs. Both channels exist at every box; each stereo stage is drawn once.
 
 ## 2. PCB architecture and analog front-end section
 
@@ -258,8 +267,8 @@ Every circuit except the power supply sits on **one main PCB** (DEC-30): two lay
 
 | Board / zone | Contents | Reason |
 | --- | --- | --- |
-| **Main PCB — Zone A (analog)** | 3.5 mm jack, its RF filter and +6 dB gain stage (PROP: front panel, DEC-24), K-ANA and K-SRC relay contacts, Stage 1 Z-buffer, Stage 2 preamp, K-EQ relay contacts, 10-band graphic EQ, 3-band parametric EQ, −12 dB pad, volume pot, output buffer, K-MUTE, local ±17 V post-regulators | CR-01; sliders mount on the board, so EQ networks sit under their controls with no panel wiring |
-| **Main PCB — Zone D (control)** | MCU, display connector, sense multiplexers and ADC reference, relay drivers, LEDs, monitoring inputs, SWD/UART headers, local 3.3 V regulator | MCU next to the controls it reads and the display it drives, outside Zone A |
+| **Main PCB — Zone A (analog)** | 3.5 mm jack, its RF filter and +6 dB gain stage (PROP: front panel, DEC-24), K-ANA and K-SRC relay contacts, Stage 1 Z-buffer, Stage 2 preamp, mode relay contacts (K-GIN, K-PIN, K-EQ2, K-EQ1; Rev. 0.82), 10-band graphic EQ, 3-band parametric EQ, −12 dB pad, volume pot, output buffer, K-MUTE relay contacts, local ±17 V post-regulators | CR-01; sliders mount on the board, so EQ networks sit under their controls with no panel wiring |
+| **Main PCB — Zone D (control)** | MCU, display connector, sense multiplexers and their filtered 3.3 V, relay coil drivers (seven, Rev. 0.82), LEDs, monitoring inputs, SWD/UART headers, local 3.3 V regulator | MCU next to the controls it reads and the display it drives, outside Zone A |
 | **Main PCB — Zone S (digital audio)** | RCA input pair and RF filters, TOSLINK receiver, CS8416, I²S mux, PCM5102A DAC, output filter and level pad, local LDOs; the I²S input for the Bluetooth part | I²S and clock traces stay short and inside one zone; only line-level analog signals and slow control lines leave it |
 | **Main PCB — Zone P (power amplifier)** | Stage 4 L and R, one schematic sheet per channel (circuit per §8), speaker protection (§8.2), one 2-pole screw terminal block per channel for the speaker wiring (binding posts on the rear panel), the power-supply connectors and the star point (§2.3); output devices on the shared heatsink at the board edge (§8.1) | High currents stay at one edge, away from Zone A; both channels share the heatsink |
 | **Power-supply PCB** | SMPS (§9) in a grounded steel compartment, linked to Zone P by cables: screw terminal blocks or PC-style power connectors (Molex Mini-Fit class), chosen in the power-supply stage | Mains safety (the main PCB carries no mains voltage), EMI containment, the riskiest block can be revised alone |
@@ -321,9 +330,11 @@ The chosen jack has no switch contacts: input selection is always by the panel s
 
 **Z-buffer input bias (Rev. 0.742):** 10 MΩ 1 % from each Z-buffer input (the K-SRC common) to signal ground. While K-SRC transfers, the buffer input is connected to neither source for a few ms; the resistor holds it at ground instead of leaving a JFET input floating (the path is muted then, HW-IN-012). It costs ≈ 1 kΩ of input impedance on the RCA path (Calculations §4) and, with no source connected, 20 pA × 10 MΩ = 0.2 mV of offset; on the jack and DAC paths it is shunted by their low source impedance.
 
-**K-ANA relay (HW-IN-013):** DPDT signal relay, both channels; de-energized = **jack**, energized = RCA (Rev. 0.8, CR-37; was de-energized = RCA). Its common contacts feed the "analog" throw of K-SRC. The unselected connector is left open (its own 100 kΩ keeps it defined). Relay type as K-SRC (§10.3).
+**K-ANA relay (HW-IN-013):** DPDT signal relay, both channels; de-energized = **jack**, energized = RCA (Rev. 0.8, CR-37; was de-energized = RCA). Its common contacts feed the "analog" throw of K-SRC. The unselected connector is left open (its own 100 kΩ keeps it defined). Relay type as every signal relay (below).
 
-**Input relay contacts (K-ANA, K-SRC; Rev. 0.5.560).** Required of the part: DPDT; gold-clad contacts, preferably bifurcated, rated for dry circuits (minimum load ≈ 10 µA / 10 mV); contact resistance ≤ 100 mΩ initial; isolation between open contacts for ≥ 80 dB of crosstalk at 10 kHz (DEC-08); 5 V coil, ≤ 150 mW; sealed. The part is chosen with the control stage (coil drive, Zone D supply), one type for all five signal relays; there, switching without relays (analog switches, solid-state) is compared again before the choice (the "rejected" note in §11 is reopened).
+**Signal relays (Rev. 0.5.560; part chosen Rev. 0.82, CR-40, DEC-13).** Every signal switching point (K-ANA, K-SRC, K-GIN, K-PIN, K-EQ2, K-EQ1, K-MUTE) is one DPDT relay, one pole per channel: **seven relays, one type**. Required of the part: DPDT; gold-clad contacts, preferably bifurcated, rated for dry circuits (minimum load ≤ 10 µA / 10 mV: the contacts carry 28 µA into Stage 1's 100 kΩ up to ≈ 1.7 mA into a 1.66 kΩ EQ input); contact resistance ≤ 100 mΩ initial; open-contact capacitance for ≥ 80 dB input-to-input crosstalk at 10 kHz on a 2 kΩ node (≤ 0.8 pF, DEC-08) and pole-to-pole capacitance for ≥ 70 dB L↔R (≤ 2.5 pF, HW-PCB-006); contact rating ≥ 30 V DC (the contacts see at most the ±17 V rails, and switch only inside the mute); 5 V coil ≤ 150 mW, non-latching (the de-energized states are the safe states of HW-MCU-005); operate and release ≤ 5 ms with bounce, inside the mute window; sealed; leaded SMD or through-hole, top side.
+
+**Chosen: Omron G6K-2F-Y, 5 VDC** (datasheet `G6K-T1_Datasheet_EN.pdf`): DPDT, **bifurcated crossbar contacts, Au alloy**, fully sealed; failure rate (P level) 10 µA at 10 mV DC; contact resistance ≤ 100 mΩ; coil 5 V, 21.1 mA, 237 Ω, ≈ 100 mW, must-operate ≤ 80 % (4.0 V), must-release ≥ 10 %, the rated voltage only on the coil (datasheet note); operate and release ≤ 3 ms (≈ 1.2–1.4 ms typical, without bounce); contact rating 1 A at 30 V DC; mechanical durability ≥ 5 × 10⁷ operations; −40 … +85 °C; outside-L SMD terminals, 10 × 6.5 × 5.2 mm, 0.7 g; tube of 50 (-TR: reel of 900). Isolation in the datasheet's 50 Ω fixture ≈ 87 dB at 1 MHz falling 20 dB/decade, i.e. ≈ 0.07 pF across the open contacts: ≈ −100 dB at 10 kHz on a 2 kΩ node before the PCB's own pad capacitance (derivation: Calculations follow-up); the pole-to-pole capacitance is not in the datasheet (bench, HW-PCB-006). A metal contact has no voltage-dependent capacitance or resistance, so the relays add no distortion (HW-FE-001). Compared (author's datasheets): Panasonic TQ2SA-5V (Ag + Au clad, 140 mW, ≈ 0.25 pF, 14 × 9 mm), KEMET UA2 / UC2 (Ag alloy with Au overlay, 140 / 100 mW, no isolation data, times only typical), Omron G6A (Au-clad AgPd, through-hole only, 200 mW, larger) — the G6K has the lowest coil power, the lowest open-contact capacitance, twin contacts and the smallest footprint. The protection relay G2RL-2 (§8.2) is not usable here: silver-alloy single contacts with a 40 mA minimum load. **Rejected (Rev. 0.82):** PhotoMOS switches (every normally-closed candidate, AQW414 / AQW614 / AQY41xEH / APW412 / APW612, has 100–490 pF of off-state capacitance that varies with the signal voltage: ≈ 0.01–0.03 % THD at 1 kHz and −40 … −50 dB crosstalk at 10 kHz on the input-selector nodes, hand estimate; the low-capacitance AQY225R2V exists only as Form A) and CMOS analog switches (they would need the selection moved to a virtual ground and an extra inverting stage).
 
 ### 3.2 Bluetooth receiver chip — Microchip IS2083BM (NEW, current candidate; section deferred)
 
@@ -374,7 +385,7 @@ The IS2083BM is a single Bluetooth audio chip soldered directly on the PCB, with
 | 3 Bluetooth | don't care (off) | on | BT |
 | 4 Optical | don't care (off) | on | S/PDIF |
 
-With every relay de-energized (MCU off or in reset) the routing is RCA → bypass, and K-MUTE mutes.
+With every relay de-energized (MCU off or in reset) the routing is jack → bypass with both EQ inputs grounded, and K-MUTE mutes (K-ANA default jack since Rev. 0.8; this line said RCA until Rev. 0.81).
 
 Sources: [IS2083 data sheet (Microchip, via Farnell)](https://www.farnell.com/datasheets/3622828.pdf) · [CS8416 (Cirrus Logic)](https://cirrus.com/products/cs8416) · [PCM5102A (TI)](https://www.ti.com/product/PCM5102A)
 
@@ -389,22 +400,29 @@ Each EQ setting is made once on a shared multi-gang control and applied to separ
 | User controls | One multi-gang control per parameter (2 audio gangs + 1 sense gang; 4 + 1 for parametric frequency) | — |
 | EQ parameters | Set by the shared control | — |
 | Filter networks, summing amps | — | One network per channel |
-| Mode relays | One coil per relay | DPDT contacts switch each channel; the input and the output of each EQ are switched (Rev. 0.5.565) |
+| Mode relays | One coil per relay | DPDT contacts switch each channel; the input and the output of each EQ are switched (Rev. 0.5.565; four relays K-GIN, K-PIN, K-EQ2, K-EQ1, Rev. 0.82) |
 | Digital decoding, DAC | One IC each | Two channels inside each IC, never summed |
 | MCU, display | One each | — |
 
 ### 4.2 Mode routing (HW-MODE-001 … 004)
 
-| Selector position | K-EQ1 | K-EQ2 | Path |
+**Arrangement (Rev. 0.82, CR-40).** Four switching points per channel, each one DPDT signal relay (one pole per channel, §3.1); a relay changeover breaks before it makes:
+
+| Relay | Common | De-energized (NC) | Energized (NO) |
 | --- | --- | --- | --- |
-| 1 Bypass | off | off | Stage 2 → pad → volume |
-| 2 Graphic | on | off | Stage 2 → GEQ → pad → volume |
-| 3 Parametric | on | on | Stage 2 → PEQ → pad → volume |
-| 4 Auto digital (not implemented) | off | off | Same as bypass |
+| K-GIN | graphic-EQ input | ground | Stage 2 output |
+| K-PIN | parametric-EQ input | ground | Stage 2 output |
+| K-EQ2 | EQ-select node | graphic-EQ output | parametric-EQ output |
+| K-EQ1 | pad input | Stage 2 output (bypass) | EQ-select node |
 
-Relay de-energized state = bypass, so a dead MCU leaves the path in bypass (HW-MODE-003).
+| Selector position (relay energized = on) | K-GIN | K-PIN | K-EQ2 | K-EQ1 | Path |
+| --- | --- | --- | --- | --- | --- |
+| 1 Bypass | off | off | off | off | Stage 2 → pad → volume; both EQ inputs grounded |
+| 2 Graphic | on | off | off | on | Stage 2 → GEQ → pad → volume; PEQ input grounded |
+| 3 Parametric | off | on | on | on | Stage 2 → PEQ → pad → volume; GEQ input grounded |
+| 4 Auto digital (not implemented) | off | off | off | off | Same as bypass |
 
-**Input and output switching (Rev. 0.5.565, CR-34, HW-MODE-002).** The relays switch the input as well as the output of each EQ. Stage 2 drives only the selected path: the graphic-EQ input, the parametric-EQ input, or the pad in bypass. The input of each unselected EQ is grounded through a de-energized contact, so with every relay off (bypass) both EQ inputs are grounded and both outputs disconnected. Stage 2 therefore drives one load at a time, and each EQ only has to present ≥ 600 Ω (HW-EQ-104). The table above gives the paths, not the coils: the relay arrangement (count, poles, coils) is chosen with the control stage, and §10.3, §10.6 and the firmware routing table follow it if more coils are needed. The rejected alternative (DEC-13) was a multi-pole rotary switch in the audio path.
+Every relay de-energized = bypass with both EQ inputs grounded and both EQ outputs disconnected, so a dead MCU leaves the path in bypass (HW-MODE-003). Stage 2 drives one load at a time (HW-MODE-002), and each EQ only has to present ≥ 600 Ω (HW-EQ-104). A mode change is muted (HW-MODE-004). **K-MUTE** (§10.3) is the fifth relay of the output section, after K-ANA and K-SRC at the inputs: seven signal relays in total. The rejected alternatives (DEC-13): a multi-pole rotary switch in the audio path, and solid-state switching (§3.1).
 
 ### 4.3 Mode 1 — Bypass
 
@@ -517,7 +535,7 @@ Not implemented: no algorithm, coefficients, control loop or DSP hardware is in 
 - **Future interfaces:** I²S in/out on the DSP; SPI or I²C from the MCU; microphone preamp + ADC; coefficient storage; a route from the DAC output back into the analog path for analog sources.
 - **Dependencies:** DSP choice, ADC/DAC sample-rate plan, MCU bus capacity, firmware states for measuring/correcting/failed, a measured-response display mode.
 - **Selecting is not operating:** position 4 only produces a selector reading.
-- **Current behaviour (DEC-06):** bypass relays, display shows "AUTO EQ — NOT IMPLEMENTED · BYPASS ACTIVE", flat trace, distinct LED pattern; no correction applied.
+- **Current behaviour (DEC-06):** bypass routing, display shows "AUTO EQ — NOT IMPLEMENTED · BYPASS ACTIVE", flat trace, distinct LED pattern; no correction applied.
 - **Low-cost reservation:** route the I²S lines between mux and DAC through 0 Ω links or test points so a later board revision can insert a DSP. No ADC, DSP or microphone is fitted (CR-09).
 
 ### 4.7 Gain staging (HW-GAIN-001 … 005, CR-19)
@@ -1109,11 +1127,11 @@ One STM32G0-series microcontroller in Zone D coordinates source selection, EQ ro
 
 ### 10.1 Microcontroller
 
-**Chosen (Rev. 0.8, control-stage decision 2): ST STM32G0C1ME** (Cortex-M0+, 64 MHz, 512 KB flash, 144 KB RAM, LQFP80 12 × 12 mm, 74 GPIO, 16 external ADC channels, 6 USART, 3 I²C, 3 SPI, VREFBUF, programmable brown-out reset; DS13564 Rev 5, Table 2). It replaces the proposed STM32G071RBT6 (128 KB / 36 KB, LQFP64; DS12232 Rev 1) and its STM32G0B1RE fallback. Why: the pin need is ≈ 50–54 (§10.6 counts 53 since Rev. 0.81, plus possible extra relay drives), ≈ 55–60 with the 10 % spare of HW-MCU-004; an LQFP64 (60 GPIO) leaves no room, the LQFP80 gives 74. Flash: the firmware estimate (75–90 KB, FW Requirements §7, made for 19 controls) is 59–70 % of 128 KB against FW-RES-001 (≤ 75 %), < 20 % of 512 KB. Same STM32G0 family and STM32CubeG0 tooling.
+**Chosen (Rev. 0.8, control-stage decision 2): ST STM32G0C1ME** (Cortex-M0+, 64 MHz, 512 KB flash, 144 KB RAM, LQFP80 12 × 12 mm, 74 GPIO, 16 external ADC channels, 6 USART, 3 I²C, 3 SPI, VREFBUF, programmable brown-out reset; DS13564 Rev 5, Table 2). It replaces the proposed STM32G071RBT6 (128 KB / 36 KB, LQFP64; DS12232 Rev 1) and its STM32G0B1RE fallback. Why: the pin need is ≈ 50–54 (§10.6 counts 55 since Rev. 0.82, with seven relay drives), ≈ 55–60 with the 10 % spare of HW-MCU-004; an LQFP64 (60 GPIO) leaves no room, the LQFP80 gives 74. Flash: the firmware estimate (75–90 KB, FW Requirements §7, made for 19 controls) is 59–70 % of 128 KB against FW-RES-001 (≤ 75 %), < 20 % of 512 KB. Same STM32G0 family and STM32CubeG0 tooling.
 
 | Criterion | Need | Fit |
 | --- | --- | --- |
-| GPIO | 53 (+ 2 optional) (§10.6) + ≥ 10 % spare (HW-MCU-004) | 74 GPIO in LQFP80 (count written at the pin map, decision 8) |
+| GPIO | 55 (+ 2 optional) (§10.6, Rev. 0.82) + ≥ 10 % spare (HW-MCU-004) | 74 GPIO in LQFP80 (count written at the pin map, decision 8) |
 | Peripherals | SPI, I²C, 2 × UART, 12-bit ADC, timers, IWDG | Present |
 | Processing | 15 peaking bands (10 graphic + 5 parametric) × 64 points ≤ 10 times/s, fixed point (no FPU) | Adequate (firmware resource estimate) |
 | Display | SPI write ≤ 10 MHz, no frame buffer | Adequate |
@@ -1148,11 +1166,12 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 
 | Device | Drive | Default with MCU off or in reset |
 | --- | --- | --- |
-| K-ANA (RCA / jack) | GPIO → low-side driver (ULN2003A-class or MOSFET + flyback diode) | De-energized = **jack** (Rev. 0.8, HW-IN-013) |
+| K-ANA (RCA / jack) | GPIO → low-side coil driver (transistor or MOSFET + flyback diode; control-stage decision 4) | De-energized = **jack** (Rev. 0.8, HW-IN-013) |
 | K-SRC (analog / DAC) | Same | De-energized = analog |
+| K-GIN, K-PIN (each EQ input: Stage 2 / ground; Rev. 0.82) | Same, one line each | De-energized = EQ input grounded |
+| K-EQ2 (graphic / parametric output) | Same | De-energized = graphic output |
 | K-EQ1 (bypass / EQ) | Same | De-energized = bypass |
-| K-EQ2 (graphic / parametric) | Same | De-energized = graphic |
-| K-MUTE (shorts output-buffer input to ground via a resistor) | Same | De-energized = **muted** (DEC-22) |
+| K-MUTE (series + shunt at the output-buffer input, Rev. 0.82: energized = volume wiper, de-energized = buffer input grounded) | Same | De-energized = **muted** (DEC-22) |
 | I²S mux select | GPIO | Pull-down = BT |
 | DAC XSMT | GPIO | Pull-down = muted |
 | IS2083BM reset, CS8416 reset | GPIO, open-drain | Held in reset by pull-down |
@@ -1160,7 +1179,7 @@ Configuration storage uses MCU flash with wear-levelled emulation; no external E
 | LEDs (power, fault, BT link, EQ mode) | GPIO | Off |
 | Main SMPS enable | Optional (DEC-20) | Enabled by hardware sequencing |
 
-Relays: small-signal DPDT, gold-clad contacts, 5 V coil; five in total. With the MCU dead the amplifier is silent (K-MUTE), so firmware failure cannot produce unmuted transients. **This table is the implementation of HW-MCU-005 (Rev. 0.8):** every state in the right-hand column is set by hardware (pull resistors, de-energized relays) and holds while the MCU is unpowered, in reset (HW-MCU-008) or stopped; the relay drivers and pull values are chosen at control-stage decision 4. No protection depends on these lines (HW-MCU-006, §8.2).
+Relays: seven DPDT signal relays, Omron G6K-2F-Y 5 VDC (§3.1, Rev. 0.82; were five, unchosen). With the MCU dead the amplifier is silent (K-MUTE), so firmware failure cannot produce unmuted transients. **This table is the implementation of HW-MCU-005 (Rev. 0.8):** every state in the right-hand column is set by hardware (pull resistors, de-energized relays) and holds while the MCU is unpowered, in reset (HW-MCU-008) or stopped; the coil drivers, their 5 V coil supply and the pull values are chosen at control-stage decision 4 (coils ≈ 21 mA each; at most six energized at once, ≈ 130 mA, ≈ 0.65 W). No protection depends on these lines (HW-MCU-006, §8.2).
 
 ### 10.4 Communication interfaces
 
@@ -1205,7 +1224,7 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | Function | Pins |
 | --- | --- |
 | Source selector (4) + mode selector (4) | 8 |
-| Relay drives (K-ANA, K-SRC, K-EQ1, K-EQ2, K-MUTE) | 5 |
+| Relay drives (K-ANA, K-SRC, K-GIN, K-PIN, K-EQ2, K-EQ1, K-MUTE; Rev. 0.82, were 5) | 7 |
 | I²S mux select, DAC XSMT | 2 |
 | IS2083BM UART (4) + reset + status | 6 |
 | CS8416 I²C (2) + interrupt + reset | 4 |
@@ -1216,7 +1235,7 @@ Signal-level detail is in the Firmware Specifications. No user-facing USB, Wi-Fi
 | PSU power-good (optional, DEC-20) | 1 |
 | Speaker-protection status (SPK\_OFF, SPK\_FAULT\_L, SPK\_FAULT\_R) | 3 |
 | SWD + console UART | 4 |
-| **Total** | **53** (+ 2 optional; + ≥ 10 % spare, HW-MCU-004; count written at the pin map) |
+| **Total** | **55** (+ 2 optional; + ≥ 10 % spare, HW-MCU-004: 61 of the LQFP80's 74; count written at the pin map) |
 
 ### 10.7 Component-level compliance (CR-14)
 
@@ -1255,11 +1274,11 @@ New and changed parts only; Rev. 2.0 Stage 4 parts are carried over. "Checked" m
 | LLC controller | UCC256404 family (TI) | LLC with integrated HV gate driver | To verify | NCP1399 (onsemi), L6599A (ST) |
 | Auxiliary flyback | Integrated QR flyback controller (UCC28881 class) | ≤ 15 W, multiple outputs | To verify | — |
 | Display | 2.4–2.8 in 320 × 240 IPS TFT, ST7789V on glass, FPC | SPI, no breakout board | Per panel datasheet (DEC-16) | 256 × 64 OLED, SSD1322 |
-| Signal relays ×5 (the count may rise with the EQ input switching, §4.2, Rev. 0.5.565) | Small-signal DPDT, gold-clad contacts, 5 V coil (Omron G6K or Panasonic TQ class); contact characteristics in §3.1 (Rev. 0.5.560) | Low contact resistance and thermal EMF at signal level | To select with the control stage | Analog switches / solid-state switching: to be compared again with the control stage (Rev. 0.5.560; was "rejected, distortion at ±13.5 V swings") |
+| Signal relays ×7 (MOD Rev. 0.82: K-GIN, K-PIN added; were 5) | **Omron G6K-2F-Y 5 VDC**: DPDT, Au-alloy bifurcated crossbar contacts, fully sealed, 100 mW coil, SMD 10 × 6.5 × 5.2 mm | Requirements and figures in §3.1 (dry circuit 10 µA / 10 mV, ≤ 100 mΩ, ≈ 0.07 pF open contacts, ≤ 3 ms) | Chosen (Rev. 0.82) | Panasonic TQ2SA, KEMET UA2 / UC2, Omron G6A; PhotoMOS and CMOS analog switches rejected (§3.1) |
 | Input ESD diodes (NEW, Rev. 0.5.560) | **Nexperia PESD5V0G1BL** ×4 (RCA L/R, jack tip/ring): bidirectional, V\_RWM 5 V, V\_BR 5.8–7.8 V, I\_RM ≤ 100 nA (1 nA typ), C\_d 11 pF typ / 18 pF max, V\_CL 13 V at 5.5 A, IEC 61000-4-2 level 4 (±30 kV contact), DFN1006-2 (SOD882) | HW-IN-016; leadless 1.0 × 0.6 mm: reflow or assembly service | Checked (`docs/datasheets/` PESD5V0G1BL) | Bourns CDSOD323-T05C-Q (SOD-323; leakage only ≤ 5 µA at 5 V) |
 | Input DC-blocking capacitors (NEW, Rev. 0.5.560) | 4.7 µF polypropylene film, ≥ 50 V, ×4 | HW-IN-015; low corner 0.34 Hz | To select | — |
 | Jack-stage resistors (Rev. 0.5.560) | Rf = Rg = 1 kΩ, 0.1 % thin film, ×4 | Gain +6.0 dB ± 0.02 dB (HW-IN-014) | — | — |
-| Relay drivers | ULN2003A (TI) or discrete MOSFET + diode | 5 channels, flyback protection | To verify | — |
+| Relay coil drivers (MOD Rev. 0.82) | 7 channels: transistor or MOSFET low-side + flyback diode, or a ULN2003A-class array; 5 V coil supply from the +6.5 V branch | ≥ 21.1 mA per coil, flyback protection, coil at its rated 5 V | Control-stage decision 4 | — |
 | EQ sliders (MOD Rev. 0.725; part Rev. 0.742) | **Bourns PTA6044-2210DPB203** × 10: 20 kΩ linear, **dual-gang** (L / R audio), centre detent, 60 mm, PC pins, 10 mm metal lever | Gang tracking 3 dB (DS); no 3-gang part: position read from a ganged sense slider (§4.4); −10 … +50 °C | Checked (`docs/datasheets/` pta); sourcing to confirm (RISK-05) | PTA4544-2210DPB203 (45 mm); TT PS60M, L taper (the B taper is 3B) |
 | Graphic-EQ sense sliders (NEW, Rev. 0.81; replace the DC pilot of Rev. 0.725 … 0.802) | **Bourns PTA6043-2010DPB103** × 10: single gang, 60 mm, 10 kΩ linear, no detent, PC pins, 10 mm DP metal lever; one custom knob cap per band bridging it and the PTA6044 | Position read without touching the audio (HW-EQ-014) | Checked (`docs/datasheets/` pta, single-gang drawing); knob cap: panel design | — |
 | Graphic-EQ networks (NEW, Rev. 0.74) | Per band and channel: C1 = C2 from E24, polypropylene film ≥ 20 nF / C0G below, ±2 %, polypropylene 63 V / C0G 50 V (Rev. 0.742); R1 = R2, R3 E96 0.1 % thin film (Calculations §15.2); R\_IN = R\_F 10 kΩ, R\_B 13.3 kΩ, 0.1 % thin film (Rev. 0.741); 10 pF C0G 50 V ±5 %; last stage R\_iso 47 Ω | HW-EQ-011, 015, 017, 018; pilot cancellation (§4.4) | — | — |
@@ -1312,14 +1331,14 @@ No stage is fully designed. Stage 4 is the most complete (all values exist) but 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | RCA input + RF filter | Designed (Rev. 0.5.560; front-end round 1 without the new capacitor and ESD diode) | ESD diode, 4.7 µF DC block (CR-33) | K-ANA relay, PESD5V0G1BL, 4.7 µF | — | RCA → K-ANA | — | Zin ≥ 95 kΩ at 1 kHz, ≥ 30 kΩ at 20 kHz measured; RF f\_c within 10 %; ESD per HW-IN-016 | Initial |
 | 3.5 mm jack input + RF filter + gain stage | Designed (Rev. 0.5.560; front-end round 1) | New | Jack, PESD5V0G1BL, 4.7 µF, RF filter, 100 kΩ, dual OPA1642 (×2), Rf = Rg = 1 kΩ | DEC-24 | Jack → K-ANA | Panel position | Same as RCA; gain +6 dB ± 0.2 dB; jack-to-RCA crosstalk ≥ 80 dB at 10 kHz | Initial |
-| Input relays K-ANA, K-SRC | Contacts specified (Rev. 0.5.560); K-ANA de-energized = jack (Rev. 0.8); part and drive with the control stage | New | 2 relays, drivers | MCU | Inputs → Stage 1 | Relays or solid-state switching (to compare) | All four sources routed per §3.4 | Initial |
+| Input relays K-ANA, K-SRC | Specified (Rev. 0.82: Omron G6K-2F-Y; K-ANA de-energized = jack, Rev. 0.8); drive with the control stage | New | 2 relays, drivers | MCU | Inputs → Stage 1 | Coil drive (control-stage decision 4) | All four sources routed per §3.4; input-to-input crosstalk ≥ 80 dB at 10 kHz (DEC-08) | Initial |
 | Stage 1 Z-buffer | Designed (Rev. 0.5.560; front-end round 1: −0.009 dB, 0.72 µV(A); one dual OPA1642 and a 10 MΩ input bias resistor, Rev. 0.742) | Op-amp OPA1642 confirmed; TL072 dropped | — | §7 | K-SRC → Stage 2 | — | 0 dB ± 0.1 dB; noise budget met | Initial |
 | Stage 2 preamp | Designed (Rev. 0.5.565; simulated alone, `run_stage2_iso.py`) | Gain ×1 (CR-19, DEC-03 resolved); ±17 V rails; output isolation network, DC-coupled (CR-34) | R\_iso 47 Ω, R\_f 100 Ω, C\_f 4.7 nF per channel | §7 | Stage 1 → mode relays | — | 0 dB ± 0.1 dB; stable into 600 Ω … open ∥ 0–10 nF (square wave); output DC within HW-FE-004; level change between modes ≤ ±0.05 dB; no clipping at 2 V RMS + 12 dB, ≥ 2.5 dB margin | Initial |
-| Mode routing (K-EQ1/2, K-MUTE) | Undesigned | New; inputs and outputs of each EQ switched, unselected EQ input grounded (CR-34) | 3 relays or more (arrangement with the control stage), drivers | MCU | Stage 2 → EQs → volume | DEC-13, DEC-22 | Correct path in all 16 input × mode cases; click below TBD mV | Initial |
+| Mode routing (K-GIN, K-PIN, K-EQ2, K-EQ1) | Specified (Rev. 0.82, §4.2: four G6K-2F-Y relays) | New; inputs and outputs of each EQ switched, unselected EQ input grounded (CR-34, CR-40) | 4 relays, drivers | MCU | Stage 2 → EQs → pad | DC handling (next decision); coil drive | Correct path in all input × mode cases; transitions ≤ 10 mV at the speaker (HW-MUTE-002) | Initial |
 | 10-band graphic EQ | Designed in simulation (Rev. 0.74: cascade of ten single-band stages, MFB band-pass Q 1.0, OPA1612 + OPA1642; ganged sense sliders since Rev. 0.81 (DC pilot removed); part values decided; final simulation round done) | Replaces 5-band Stage 3; gyrator and shared-node proposals superseded (CR-35, CR-38) | 10 summing + 10 band-pass op-amps per channel, dual-gang audio sliders + single-gang sense sliders, knob caps | Slider sourcing | Stage 2 → mode relays | Slider sourcing (RISK-05); knob cap (panel design); HW-EQ-012 / 016 known non-compliances | f0 within ±5 %, ±12 dB ± 1 dB, boost/cut mirror within ±1 dB, interpolation (±3 dB settings), L/R tracking ≤ 1 dB, slider readings monotonic | Initial |
 | 5-band parametric EQ | Designed in simulation (Rev. 0.75 / 0.78: SVF, cascade, controls, values; final simulation round done) | Replaces the 3-band proposal (CR-36) | 21 dual op-amps (6 OPA1612 + 15 OPA1642), PTD905 / PTD903 pots | DEC-14 | Stage 2 → mode relays | DEC-14, RISK-05; integrator leak; connection table | HW-PEQ-001 … 010 met in SPICE and bench | Initial |
 | Sense network + muxes | Specified (Rev. 0.8 / 0.801 / 0.81: 2 × CD4097B, filtered 3.3 V for the tracks and VREF+, one RC per line, 12 bit + 8× oversampling); RC values by simulation | New | 2 × CD4097B, RC filters, `+3V3_SNS` filter | Sense gangs, graphic-EQ sense sliders | Sense → MCU | Settling simulation (CD4097B on-resistance at 3.3 V); `+3V3_SNS` filter (decision 7) | Each control monotonic, noise ≤ 1 % of travel | Initial |
-| Pad + volume + output buffer | Partial | −12 dB pad added (CR-19); op-amp OPA1612 | Pad resistors | — | K-EQ1 → Stage 4 | — | Pad −12 dB ± 0.5 dB; Zout < 50 Ω; L/R tracking | Initial |
+| Pad + volume + output buffer + K-MUTE | Partial (Rev. 0.82: requirements HW-VOL-001, HW-MUTE-001 / 002, HW-FE-005 / 006; K-MUTE series + shunt) | −12 dB pad added (CR-19); op-amp OPA1612 | Pad resistors, volume pot, buffer, K-MUTE relay (G6K-2F-Y), DC handling | — | K-EQ1 → Stage 4 | DC handling, pad, volume, buffer (next decisions) | Pad −12 dB ± 0.5 dB; Zout ≤ 50 Ω; volume L/R ≤ 1 dB; mute ≥ 90 dB; DC change at the speaker ≤ 10 mV | Initial |
 | Bluetooth (IS2083BM chip) | Undesigned (part chosen) | New | Chip, RF match, antenna, crystal, LDO | DEC-07, DEC-10 | I²S, UART | Radio approval route | Pairs; SBC + AAC 1 h without dropout at 5 m | Initial |
 | Optical + CS8416 | Undesigned | New | TOSLINK, CS8416 | DEC-12 | I²S, I²C | — | Locks 32–192 kHz; mutes on non-PCM | Initial |
 | I²S mux + DAC + pad | Undesigned | New | SN74LVC157A, PCM5102A | — | I²S → K-SRC | — | 0 dBFS = 2.0 V RMS ± 0.5 dB at K-SRC | Initial |

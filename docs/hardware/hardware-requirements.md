@@ -1,6 +1,6 @@
-# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.81
+# Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.82
 
-Nov 21, 2026 · @Cristian Camilo Osorio Mesa
+Nov 22, 2026 · @Cristian Camilo Osorio Mesa
 
 **Revision scheme:** pre-release issues are numbered 0.x; Rev. 1.0 is reserved for the final product. Older labels in this set are legacy: "Rev. 2.0" is the original amplifier specification (Amplifier.md, superseded), and the earlier issues of these documents were numbered 3.0/3.1 (hardware requirements), 1.0 (hardware specifications), 1.0/1.1 (firmware requirements) and 1.0 (firmware specifications); all are replaced by Rev. 0.1.
 
@@ -10,14 +10,16 @@ This document states **what** the amplifier hardware shall do: product definitio
 
 | Document | Contents |
 | --- | --- |
-| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.81 (this document) | What the hardware shall do |
-| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.81 | How the hardware does it |
+| Hi-Fi Stereo Amplifier — Hardware Requirements Rev. 0.82 (this document) | What the hardware shall do |
+| Hi-Fi Stereo Amplifier — Hardware Specifications Rev. 0.82 | How the hardware does it |
 | Hi-Fi Stereo Amplifier — Hardware Design Calculations Rev. 0.81 | Every derivation behind the requirements and specifications |
 | Hi-Fi Stereo Amplifier — Power Budget Rev. 0.3 and Power Tree Rev. 0.4 | Supply currents of the confirmed stages; supply networks, sources and boards |
 | Hi-Fi Stereo Amplifier — Firmware Requirements Rev. 0.2 | What the firmware shall do, and its tests |
 | Hi-Fi Stereo Amplifier — Firmware Specifications Rev. 0.2 | How the firmware does it, and the programming manual |
 
 ### 0.1 Change history
+
+**Rev. 0.82 (Nov 22, 2026; decisions of Nov 21–22, 2026):** CR-40 front-end output section, first part (author's decisions 1 and 2 of the output section). **Signal switching stays on relays (DEC-13 resolved):** every signal switching point (K-ANA, K-SRC, the mode routing, K-MUTE) is a DPDT signal relay, **Omron G6K-2F-Y 5 VDC** (gold-alloy bifurcated crossbar contacts, fully sealed, 100 mW coil); solid-state switching was studied and rejected: every normally-closed PhotoMOS candidate has 100–490 pF of off-state capacitance that varies with the signal voltage (≈ 0.01–0.03 % THD at 1 kHz and −40 … −50 dB input-to-input crosstalk at 10 kHz on the input-selector nodes, hand estimate), and CMOS switches would need the selection moved to a virtual ground. **HW-MODE-002** confirmed (relays). New **HW-VOL-001** (volume control: log taper, L/R tracking ≤ 1 dB to −40 dB, ≥ 70 dB attenuation), **HW-MUTE-001** (mute by series disconnect + shunt to ground, active with the relay de-energized, ≥ 90 dB at 1 kHz, ≥ 80 dB at 20 kHz), **HW-MUTE-002** (mute, unmute and mode-change transitions ≤ 10 mV peak at the speaker), **HW-FE-005** (DC change at the speaker ≤ 10 mV for any mode, source or EQ-control change; the worst-case DC study `simulations/frontend/run_dc_worst.py` found up to ≈ 0.8 V without a DC block), **HW-FE-006** (output buffer: 1 kΩ Stage 4 input plus a cable of 0–10 nF, phase margin ≥ 45°, output impedance ≤ 50 Ω, noise within HW-SYS-003). Specifications Rev. 0.82 §3.1 (relay requirements and part), §4.2 (four switching points K-GIN, K-PIN, K-EQ2, K-EQ1; K-MUTE series + shunt; seven relays), §10, §11, §12. New CR-40 rows. The Hardware Design Calculations are unchanged (Rev. 0.81). **Follow-ups:** the next output-section decisions (DC handling, pad, volume, output buffer, simulation); the coil drivers and their supply (control-stage decision 4); the Front-End Connection Table (K-GIN, K-PIN, K-EQ2, K-EQ1 and K-MUTE relays, G6K pins); the firmware documents (routing tables with K-GIN / K-PIN).
 
 **Rev. 0.81 (Nov 21, 2026):** CR-39 graphic-EQ slider sensing and the sense reference, from the review of the control-stage decisions. **HW-EQ-014** restated: the MCU reads each graphic-EQ slider from a **separate sense element ganged with it under one knob**, and no control or sense signal is put into the audio gangs (the DC pilot of Rev. 0.725 … 0.802 put a 0.5 V DC from the sense reference into the audio cascade; it is removed with its wiper capacitors and its per-unit calibration). **HW-DISP-020** restated: positions are read ratiometrically, the sense tracks and the ADC reference taking the same filtered 3.3 V (was "from a 3.0 V reference"; the REF3030 is removed, absolute readings use the MCU's internal reference). **HW-DISP-021**: the 25 positions are now 10 graphic-EQ sense sliders and 15 parametric-EQ sense gangs. Specifications Rev. 0.81 §4.4 (sense slider Bourns PTA6043-2010DPB103 ganged with the PTA6044 by one knob cap), §5.3, §10.1, §10.2, §10.5, §10.6 (rail-monitoring ADC inputs added: 53 pins), §11, §12; Calculations Rev. 0.81 §15.3. New CR-39 rows. The firmware documents are not edited (follow-up: graphic-EQ positions read like the parametric controls; no pilot averaging or calibration).
 
@@ -139,6 +141,7 @@ Rev. 2.0 IDs REQ-01 … REQ-10 are kept; REQ-11 (IMD, CR-18) extends that top-le
 | CR-37 | Control stage (MCU), first part: I/O count with spare instead of a fixed number, 25 sense channels plus spare multiplexer inputs, jack as the de-energized input, hardware safe state with the MCU dead, protections independent of the MCU, programming and debug access, supply supervision | HW-MCU-004 … 008, HW-DISP-021, HW-IN-013 |
 | CR-38 | Front-end Stage 3 graphic EQ, second part: cascade of single-band stages, constant-Q limit relaxed and kept as a known non-compliance, interpolation kept as a known non-compliance above ±3 dB, slider position read without a sense gang, headroom clause | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 |
 | CR-39 | Graphic-EQ slider sensing without anything in the audio gangs (ganged sense slider, DC pilot removed); ratiometric sense reading from a filtered supply (REF3030 removed) | HW-EQ-014, HW-DISP-020, HW-DISP-021 |
+| CR-40 | Front-end output section, first part: signal relays chosen for every signal switching point (DEC-13), mode routing with four switching points, volume control, series + shunt mute, DC change at the speaker, output-buffer drive | HW-MODE-002, HW-VOL-001, HW-MUTE-001, HW-MUTE-002, HW-FE-005, HW-FE-006, DEC-13 |
 
 ## 1. Product definition and intended use
 
@@ -341,7 +344,7 @@ Every hardware requirement in one place, each with the method that closes it: **
 | HW-PEQ-009 | Keep the bands independent: the combined response equals the sum, in dB, of the single-band responses within ±1 dB, 20 Hz–20 kHz, for any settings, including two or more bands at the same frequency | NEW Rev. 0.75 (CR-36) | A, M |
 | HW-PEQ-010 | Track left and right of each shared parametric control at any setting: gain within 1 dB, centre frequency within ±5 %, Q within ±10 % (limits to be checked against the chosen controls) | NEW Rev. 0.75 (CR-36; refines HW-EQ-002 for the parametric EQ) | M |
 | HW-MODE-001 | Provide a four-position EQ selector read by the MCU as one-hot lines | NEW | T |
-| HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) that switch both the input and the output of each EQ; ground the input of an unselected EQ, so the preamp drives only the selected path | PROP (DEC-13); MOD Rev. 0.5.565 (CR-34) | T |
+| HW-MODE-002 | Route modes with signal relays (bypass/EQ, graphic/parametric) that switch both the input and the output of each EQ; ground the input of an unselected EQ, so the preamp drives only the selected path | PROP (DEC-13); MOD Rev. 0.5.565 (CR-34); CONF Rev. 0.82 (CR-40, DEC-13 resolved: signal relays) | T |
 | HW-MODE-003 | Fall back to bypass with all relays de-energized; position 4 uses the bypass path and applies no processing | NEW | T |
 | HW-MODE-004 | Mute every mode change | NEW | T, M |
 
@@ -423,6 +426,9 @@ Signal levels are set once for the whole chain: sources at up to 2 V RMS, unity 
 | HW-GAIN-003 | Give Stage 4 a closed-loop gain of 26 dB (×20): rated 10 W / 8 Ω at ≈ 0.45 V RMS input | MOD (CR-19; Rev. 2.0 was 24 dB) | M |
 | HW-GAIN-004 | Attenuate by 12 dB ± 0.5 dB between the EQ merge (K-EQ1 common) and the volume control, so a 2 V RMS source at flat EQ and maximum volume drives Stage 4 to ≈ 12.6 W / 8 Ω, just above rated power and ≈ 3 dB below its clipping point | NEW (CR-19) | A, M |
 | HW-GAIN-005 | Place the master volume after the EQ section, followed only by the unity-gain output buffer, K-MUTE and Stage 4 | CONF (Rev. 2.0 position, confirmed by CR-19) | I |
+| HW-VOL-001 | Use a master volume control with a logarithmic (audio) taper, left/right tracking within 1 dB from 0 to −40 dB (2 dB to −60 dB), and ≥ 70 dB of attenuation at its minimum | NEW Rev. 0.82 (CR-40) | M |
+| HW-MUTE-001 | Mute by disconnecting the signal from the output buffer and grounding the buffer input (series + shunt), the mute being active whenever its relay is de-energized; mute depth ≥ 90 dB at 1 kHz and ≥ 80 dB at 20 kHz | NEW Rev. 0.82 (CR-40; was a shunt to ground) | T, M |
+| HW-MUTE-002 | Keep every mute, unmute and mode-change transition within 10 mV peak at the speaker terminals | NEW Rev. 0.82 (CR-40) | A, M |
 
 ### 4.11 Audio performance — front end and whole system (Spec §4.8)
 
@@ -440,6 +446,8 @@ The power stage has its own limits (§4.9). These add limits for the front end (
 | HW-FE-002 | Keep front-end SMPTE IMD (60 Hz + 7 kHz, 4:1) ≤ 0.002 % at a 2 V RMS-equivalent peak level | NEW (CR-20) | M |
 | HW-FE-003 | Keep the preamp (Stage 2) stable, with ≥ 45° phase margin and no sustained oscillation, into any load from 600 Ω to open circuit in parallel with 0–10 nF | NEW (CR-34) | A, M |
 | HW-FE-004 | Keep the DC at the preamp output within ±5 mV on the RCA and DAC paths and ±12 mV on the jack path, worst case from datasheet maxima | NEW (CR-34) | A, M |
+| HW-FE-005 | Keep the change of DC at the speaker terminals caused by any mode change, source change or EQ-control movement within 10 mV | NEW Rev. 0.82 (CR-40; worst case without a DC block ≈ 0.8 V, `run_dc_worst.py`) | A, M |
+| HW-FE-006 | Drive Stage 4's 1 kΩ input (with its 220 Ω + 2.7 nF input filter) from the output buffer, together with an internal cable up to 1 m in parallel with 0–10 nF: phase margin ≥ 45°, output impedance ≤ 50 Ω, noise within HW-SYS-003 together with Stage 4 | NEW Rev. 0.82 (CR-40) | A, M |
 | HW-SYS-001 | Give a whole-system SNR ≥ 100 dB(A) in mode 1 (bypass), RCA input shorted, volume at maximum (≤ 89 µV(A) at the speaker) | NEW (CR-20) | A, M |
 | HW-SYS-002 | Give a whole-system SNR ≥ 100 dB(A) in modes 2 and 3 with all controls flat, same conditions | NEW (CR-20) | A, M |
 | HW-SYS-003 | Keep the residual output noise ≤ 30 µV(A) with the volume at minimum (output buffer and Stage 4 only) | NEW (CR-20) | M |
@@ -533,6 +541,7 @@ Each change request traces to the hardware requirements, the firmware requiremen
 | CR-37 | HW-MCU-004 … 008, HW-DISP-021, HW-IN-013 | FW-BOOT-001 (safe outputs first; external pulls hold the same states), FW-INPUT-003 and FW Spec §4.1 source routing (K-ANA de-energized now = jack), FW Spec safe-state line (§4, "RCA, bypass"), FW-SCOPE-004 (protections), sense-channel count 19 → 25 (FW-DISPLAY, `adc_sense`), MCU part (STM32G071RBT6 → STM32G0C1ME) — firmware documents not edited, follow-up pending | IF-06, IF-07, IF-08, IF-09 | Test with the MCU held in reset / unpowered (line states, protection trips), supply-ramp test for HW-MCU-008, inspection of headers and pin budget |
 | CR-38 | HW-EQ-012 … 014, HW-EQ-016, HW-GAIN-001 | — (FW-DISPLAY curve model: cascade of single-band responses at Q 1.0, the dB sum of the bands; the ten slider positions are read from the DC pilot with ≈ 1 s averaging instead of sense gangs — firmware documents not edited, follow-up pending) | IF-06 (sense multiplexers) | Graphic-EQ cascade simulation (A: `simulations/frontend/run_geq_cas.py`, `out/stages/geq_cas3`, DC pilot `out/stages/geq_pilot`; final round with the decided values, node-level headroom included, `out/stages/geq_final_cw10`, Rev. 0.74); hand calculation of the worst-case output DC (A, Calculations §15.3); bench: each band at ±3 / ±6 / ±12 dB, centre frequency, adjacent pairs, boost against mirrored cut, constant-Q change, slider readings against position, output DC (M) |
 | CR-39 | HW-EQ-014, HW-DISP-020, HW-DISP-021 | — (FW-DISPLAY / `adc_sense`: the ten graphic-EQ positions read from sense sliders like the parametric controls; the pilot averaging and the offset calibration of Rev. 0.725 … 0.802 are dropped; absolute rail readings through VREFINT — firmware documents not edited, follow-up pending) | IF-06 | Bench: each sense slider monotonic, ganged with its audio slider (no lag between them), no audible effect of slider moves beyond the EQ change itself (M, T) |
+| CR-40 | HW-MODE-002, HW-VOL-001, HW-MUTE-001, HW-MUTE-002, HW-FE-005, HW-FE-006 | — (routing tables: K-GIN / K-PIN added, seven relays with one drive line each, K-MUTE energized = unmuted — firmware documents not edited, follow-up pending) | IF-07 | Worst-case DC simulation (A: `simulations/frontend/run_dc_worst.py`, `out/stages/dc_worst`); bench: every mode and source, de-energized safe state, transitions at the speaker, mute depth, volume tracking, DC change at the speaker, input-to-input crosstalk (M, T) |
 
 ## 6. Decisions, risks and first experiments
 
@@ -554,7 +563,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | DEC-10 | IS2083BM configuration and programming method, test pads | Open — per Microchip tools; follows DEC-11 | Bluetooth RF section (deferred) |
 | DEC-11 | Bluetooth implementation | **Reopened (Rev. 0.5.54, CR-26):** the Bluetooth part may change; the RF section is deferred and nothing that depends on the part is designed until it is chosen. Current candidate: IS2083BM chip soldered on the PCB, no module (resolved in Rev. 0.1; HW-CMP-001 still applies) | Bluetooth RF section, DEC-10, firmware Bluetooth driver |
 | DEC-12 | CS8416 software (I²C) vs hardware mode | Open — software mode | Firmware, main PCB Zone S |
-| DEC-13 | Relay routing vs multi-pole rotary switching | Open — relays | Zone A |
+| DEC-13 | Relay routing vs multi-pole rotary switching | **Resolved (Rev. 0.82, CR-40):** signal relays, seven DPDT Omron G6K-2F-Y 5 VDC (gold-alloy bifurcated crossbar contacts, fully sealed); solid-state switches (PhotoMOS, CMOS) and a rotary switch in the audio path rejected (Specifications §4.2) | — |
 | DEC-14 | Multi-gang pot sourcing / parametric frequency method | Open — Rev. 0.75 (CR-36): Bourns PTD905 (5-gang, frequency, factory order) and PTD903 (3-gang, Q and gain) chosen; confirm the supplier (minimum order, gang tracking against HW-PEQ-010, detent accuracy) before layout | PEQ |
 | DEC-15 | E12 vs E24 EQ capacitors | **Resolved:** E24 (±2 %, HW-EQ-015) for both EQs: graphic EQ Rev. 0.74 (CR-38, Calculations §15.2), parametric EQ Rev. 0.75 / 0.78 (CR-36, Specifications §4.5, Calculations §16) | — |
 | DEC-16 | Display panel and backlight scheme | Open — 2.8 in IPS, fixed or ≥ 25 kHz PWM | Zone D |
@@ -583,7 +592,7 @@ Ten decisions are now closed: both analog inputs (DEC-02), gain staging (DEC-03)
 | RISK-04 | Front-end clipping (F-03) | Audible distortion in EQ modes | DEC-03 closed (CR-19), ≈ 2.8 dB margin at +12 dB boost. Adjacent graphic bands boosted together can exceed +12 dB and use up that margin: check in SPICE (experiment 1). Graphic EQ (Rev. 0.74, SIM node-level): ≥ 2.73 dB at every op-amp output for settings inside the HW-GAIN-001 clause; all ten bands at full boost −0.85 dB (clips, outside the clause) |
 | RISK-05 | 3- and 5-gang controls unavailable or poor tracking | Blocks EQ and display design | Supplier quotes first; fallbacks in Spec §4.5. Rev. 0.75: 5 × PTD905 (5-gang) and 10 × PTD903 (3-gang) for the parametric EQ; the PTD905 is a factory-order part, and its datasheet guarantees tracking only to ±3 dB (−40 … 0 dB), not the ±5 % f₀ of HW-PEQ-010 |
 | RISK-06 | 4 Ω swing at ±28 V short of the ≈ 4 dB headroom (gate drive, source-resistor and driver drops at 5 A) | Clean transients above rated power | Simulated (round 3, ideal rails): 0.91 % THD at 20.0 V peak / 50.2 W into 4 Ω, ≈ 4.0 dB above 20 W; bench on the real rails; rail may be raised slightly (Spec §9.6) |
-| RISK-07 | Relay switching clicks (five relays) | User experience | Mute sequencing; measure transients |
+| RISK-07 | Relay switching clicks (seven relays since Rev. 0.82; were five) | User experience | Mute sequencing (HW-MUTE-002); measure transients |
 | RISK-08 | Component longevity (CS8416, MCU) | Maintainability | Lifecycle check; discrete fallback |
 | RISK-09 | Fine-pitch BGA (IS2083BM, 82-ball VFBGA) assembly and rework | Prototype yield; PCB technology (via-in-pad/microvias) | Professional assembly, X-ray inspection |
 | RISK-10 | Display SPI or backlight PWM noise audible | Fidelity | Low SPI clock, quiet when idle, PWM ≥ 25 kHz |
