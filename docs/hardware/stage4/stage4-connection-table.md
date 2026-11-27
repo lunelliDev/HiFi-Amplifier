@@ -1,12 +1,13 @@
 
-# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.12
+# Hi-Fi Stereo Amplifier — Stage 4 Connection Table Rev. 0.13
 
-**Date:** Nov 15, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
+**Date:** Nov 23, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (simulated, not built)
 
 **Source:** Hardware Specifications Rev. 0.5.559 §8, §8.1 and §8.2 (circuit values), simulation round 3 netlist (`simulations/stage4/stage4.py`, topology), datasheets in `docs/datasheets/` (pinouts). Companion file: `stage4-connection-table.csv` (one row per pin and channel, with Drawn / Checked columns).
 
 **Change history**
 
+- Rev. 0.13 (Nov 23, 2026): reference grade (Hardware Specifications Rev. 0.821 §8.2, Calculations Rev. 0.821 §13.1, §13.2). U308 (§12, DC detector) and U304 (§13, rail monitor): TI TLA431B (0.5 %) → **TI TLA431A (1 %)**, the B grade not being obtainable; same package and pins (SOT-23 1 K, 2 REF, 3 A), no connection changes. C306 / C307 stay 100 nF.
 - Rev. 0.12 (Nov 15, 2026): local supply decoupling (Hardware Specifications Rev. 0.5.559 §8.1, Calculations Rev. 0.5.559 §14.11). §9: C115 / C116 (1000 µF / 50 V low-ESR electrolytic) and C117 / C118 (100 nF / 100 V X7R) from `+VPA` / `-VPA` to `PGND` at each output stage (right channel 2xx). §3: C119 / C121 (10 µF X7R) and C120 / C122 (100 nF C0G) across the reference diode strings, `PNP_BASE_x` → `+VPA_F_x` and `NPN_CASC_x` → `-VPA_F_x`. Rows on those nets and the net index list the new pins. Open point 2 closed.
 - Rev. 0.11 (Nov 15, 2026): bias fail-safe (CR-31, HW-PROT-011; Hardware Specifications Rev. 0.5.558 §8.2, Calculations Rev. 0.5.558 §13.11). §13: U303 comparator 4 inputs swapped (IN4+ pin 11 = `VREF_RM`, IN4− pin 10 = `LIM_RC`), so OUT4 is now `LIM_TRIP`, active high, pulled up by the new R334 (100 kΩ); new Q307 (2N7002) inverts it onto `LIM_TRIP_N` (D311 / D312 unchanged); new R335 (10 kΩ) and Q306 (2N7002, open drain) drive the new port `PSU_OFF_N` to the main converter (HW-PSU-023); boot blanking of that line: Q305 (2N7002), C321 (220 nF), R336 (1 MΩ), D315 (1N4148). New nets `LIM_TRIP`, `PSU_G`, `BLANK_RC`, `PSU_OFF_N`. Rows on `VREF_RM`, `LIM_RC`, `LIM_TRIP_N` and the net index updated.
 - Rev. 0.10 (Nov 14–15, 2026): §1: rail fuses F301 / F302 (T 12.5 A, 5 × 20 mm in clips) between the supply connector (`+VPA_IN` / `-VPA_IN`) and `+VPA` / `-VPA` (CR-30). §8: gate stoppers R121 / R122 (R221 / R222) now 1 W. §9: output-MOSFET gate–source clamps D110 … D113 (D210 … D213), EVVOSEMI SMBJ5349B, two back to back (anodes joined) per MOSFET, new nets `ZG_HI_x` / `ZG_LO_x` (CR-29, Hardware Specifications Rev. 0.5.557 §8.1, Calculations Rev. 0.5.557 §13.10); GATE and SRC rows and the net index list them. New idle-current test vias TP101 / TP102 (TP201 / TP202) on `SRC_HI_x` / `SRC_LO_x`, Kelvin sense traces from the MOSFET-side pads of R123 / R124 (Hardware Specifications Rev. 0.5.557 §8.1, Calculations Rev. 0.5.557 §9.6). Q111.3, Q112.3, R123.1, R124.1 and the net index now list them.
@@ -357,7 +358,7 @@ Per channel, the amplifier output `SPK_PRE_x` (amplifier side of the switch) is 
 |  |  |  | 2 | 2 | `PGND` | global net (see net index) | [x] | [ ] |
 | R304 | Resistor (bias for the detector reference U308) | 1.8 kΩ 1 %, 0.125 W (15 mW) | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | 2 | `VREF_DCD` | global net (see net index) | [ ] | — |
-| U308 | Shunt reference (DC detector, 7.49 V) | TI TLA431B, SOT-23, 0.5 % | 1 | K | `VREF_DCD` | global net (see net index) | [ ] | — |
+| U308 | Shunt reference (DC detector, 7.49 V) | TI TLA431A, SOT-23, 1 % | 1 | K | `VREF_DCD` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | REF | `VREF_DCD_FB` | R325.2, R326.1 | [ ] | — |
 |  |  |  | 3 | A | `PGND` | global net (see net index) | [ ] | — |
 | R325 | Resistor (reference divider, top) | 10.0 kΩ 0.1 %, 0.125 W | 1 | 1 | `VREF_DCD` | global net (see net index) | [ ] | — |
@@ -395,7 +396,7 @@ Shared by both channels; all parts on the L sheet. U304 makes the 2.49 V referen
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| U304 | Shunt reference (rail monitor), cathode and REF tied | TI TLA431B, SOT-23, 0.5 % | 1 | K | `VREF_RM` | U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
+| U304 | Shunt reference (rail monitor), cathode and REF tied | TI TLA431A, SOT-23, 1 % | 1 | K | `VREF_RM` | U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
 |  |  |  | 2 | REF | `VREF_RM` | U304.1, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11 | [ ] | — |
 |  |  |  | 3 | A | `PGND` | global net (see net index) | [ ] | — |
 | R305 | Resistor (reference bias, ≈ 1.1 mA) | 8.25 kΩ 1 %, 0.125 W (12 mW) | 1 | 1 | `+12V` | global net (see net index) | [ ] | — |

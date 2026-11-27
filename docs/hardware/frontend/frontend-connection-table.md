@@ -1,8 +1,8 @@
-# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.7
+# Hi-Fi Stereo Amplifier — Front-End Connection Table (Stages 1–2, graphic and parametric EQ) Rev. 0.9
 
-**Date:** Nov 21, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (Stage 1 and Stage 2 simulated alone, front-end round 1 and `run_stage2_iso.py`; graphic EQ simulated, final round `run_geq_cas.py`; parametric EQ simulated, final values `run_peq_c.py`; not built)
+**Date:** Nov 26, 2026 · **Author:** Cristian Camilo Osorio Mesa · **Status:** design (Stage 1 and Stage 2 simulated alone, front-end round 1 and `run_stage2_iso.py`; graphic EQ simulated, final round `run_geq_cas.py`; parametric EQ simulated, final values `run_peq_c.py`; not built)
 
-**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) / 0.801 / 0.802 (connector parts, §3.1, §11) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, datasheets in `docs/datasheets/` (OPA1642, OPA1612, PESD5V0G1BL pinouts). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…14-*.csv` (06–08, 10: graphic EQ; 11–14: parametric EQ; step 09 removed in Rev. 0.7).
+**Source:** Hardware Specifications Rev. 0.742 / 0.8 (K-ANA state, §3.1, §10.3) / 0.801 / 0.802 (connector parts, §3.1, §11) / 0.822 (RCA jack and input ESD diodes, §3.1, §11) §2.4, §3.1, §3.4, §4.2, §4.9, §7.3, §11 (circuit and parts), Hardware Design Calculations Rev. 0.742 / 0.822 (§4 ESD diode) §4, §5.1, §5.5 (values, ratings), simulation netlist `simulations/frontend/frontend.py` (topology); graphic EQ: Hardware Specifications Rev. 0.742 §2.4, §4.4, §11, Calculations Rev. 0.742 §15, netlist `simulations/frontend/run_geq_cas.py`; parametric EQ: Hardware Specifications Rev. 0.781 §2.4, §4.5, §11, Calculations Rev. 0.781 §16, netlist `simulations/frontend/run_peq_c.py`, signal relays, mode routing and K-MUTE: Hardware Specifications Rev. 0.82 §3.1, §4.2, §10.3, §11; datasheets in `docs/datasheets/` (OPA1642, OPA1612, TVSD0402ESXF series, RCJ-22 pinouts; Omron G6K `G6K-T1_Datasheet_EN.pdf`). Companion file: `frontend-connection-table.csv` (one row per pin, Drawn / Checked columns). Drawing-step extracts: `docs/hardware/extractions/frontend-step01…15-*.csv` (06–08, 10: graphic EQ; 11–14: parametric EQ; 15: mode-routing relays and K-MUTE; step 09 removed in Rev. 0.7).
 
 **Change history**
 
@@ -13,15 +13,17 @@
 - Rev. 0.5 (Nov 21, 2026): pin numbers from the datasheets (Hardware Specifications Rev. 0.801): RCA jacks Kycon KLPX-0848A-2 (two single jacks J401 / J501 replace the pair J601: 1 sleeve, 2 centre), 3.5 mm jack Switchcraft 35RAPC2BH3 (1 sleeve, 2 ring, 5 tip), Bourns PTD903 / PTD905 (sections R1 … R5, R1 nearest the panel; pins 1 CCW, 2 wiper, 3 CW). Open points 4 (connectors) and 11 closed; relay pins stay open.
 - Rev. 0.6 (Nov 21, 2026): the RCA part is no longer selected (Hardware Specifications Rev. 0.802): the KLPX-0848A-2 stays as a candidate (its pins are kept, marked to confirm); the final RCA may be a panel-mount type with a nut. Open point 4 reopened for the RCA.
 - Rev. 0.7 (Nov 21, 2026): graphic-EQ slider sensing changed (Hardware Specifications Rev. 0.81): the DC pilot (R709 / R799 / R809 / R899), the wiper capacitors C·b2 and the sense networks R7b7 / R7b8 / C7b5 are removed; each band gets a single-gang sense slider RV9b1 (Bourns PTA6043-2010DPB103) ganged with its audio slider under one knob cap; the REF3030 net `VREF_3V0` is replaced by the filtered 3.3 V `+3V3_SNS` (graphic and parametric sense tracks, VREF+). Drawing step 09 removed (the sense sliders are in steps 06–08).
+- Rev. 0.8 (Nov 22, 2026): signal relays chosen (Hardware Specifications Rev. 0.82, CR-40, DEC-13): **Omron G6K-2F-Y 5 VDC** for every signal relay. K601 / K602 get its pin numbers (DS top view: coil 1 + / 8 –, pole 1 NC 2 / COM 3 / NO 4, pole 2 NC 7 / COM 6 / NO 5; open point 4 closed for the relays); the coil supply net `+6V5_RLY` becomes `+5V_RLY` (the G6K takes only its rated 5 V; supply made at control-stage decision 4). New §13: the mode-routing relays K603 K-GIN, K604 K-PIN, K605 K-EQ2, K606 K-EQ1 (Spec §4.2) and K607 K-MUTE (series + shunt, Spec §10.3); `S2_OUT_x`, `GEQ_IN_x`, `GEQ_OUT_x`, `PEQ_IN_x`, `PEQ_OUT_x` become internal nets, new nets `EQSEL_x` and ports `PAD_IN_x`, `VOL_W_x`, `BUF_IN_x`, `K_GIN_DRV` … `K_MUTE_DRV`. Net index, ports and open points renumbered §14–§16; new open point 15. New drawing step 15; steps 01–04, 06, 08, 11, 13 updated (relay pins in their connections).
+- Rev. 0.9 (Nov 26, 2026): RCA jack and input ESD diodes chosen (Hardware Specifications Rev. 0.822, author's decision): the RCA pair is one dual jack, **Same Sky RCJ-2232** (X1 white = L, X2 red = R), designator **J601** (shared, both sleeves on pin 1; replaces the single jacks J401 / J501 of the KLPX candidate): pin 3 `RCA_IN_L`, pin 2 `RCA_IN_R`, pin 1 `SGND`. D401 / D501 / D402 / D502 become **Tai-Tech TVSD0402ESXF050-100P** (0402; pins I/O_1 / I/O_2, either orientation), as the Nexperia PESD5V0G1BL is out of stock. Open point 4 closed for the RCA (two checks on a sample remain). Drawing steps 01 and 02 updated.
 
 ## 0. How to read this table
 
-- **Scope:** front-end Stage 1 (Hardware Specifications §3.1, §7.3; Rev. 0.5.560, CR-33) and Stage 2 (§4.9; Rev. 0.5.565, CR-34). It ends at the DAC level pad (`DAC_OUT_x`, DAC stage undesigned) and at the Stage 2 output (`S2_OUT_x`), which goes to the mode-routing relays (control stage, not yet designed) and the pad. **Graphic EQ (§7–§9):** from the EQ input `GEQ_IN_x` (from the mode-routing relays) through the ten cascade stages to `GEQ_OUT_x` (to the mode-routing relays), with one single-gang sense slider per band, ganged with the audio slider under one knob cap and read on its own (`GEQ_SNS0…9` to the sense RC filters and multiplexers, control stage; Rev. 0.7). **Parametric EQ (§10–§12):** from `PEQ_IN_x` (from the mode-routing relays) through the five cascade stages and the re-inverter to `PEQ_OUT_x` (to the mode-routing relays), with the 15 sense gangs to the ports `PEQ_SNS_G0…4`, `PEQ_SNS_Q0…4`, `PEQ_SNS_F0…4` (control stage).
+- **Scope:** front-end Stage 1 (Hardware Specifications §3.1, §7.3; Rev. 0.5.560, CR-33) and Stage 2 (§4.9; Rev. 0.5.565, CR-34). It ends at the DAC level pad (`DAC_OUT_x`, DAC stage undesigned) and at the Stage 2 output (`S2_OUT_x`), which goes to the mode-routing relays (§13) and, in bypass, the pad. **Graphic EQ (§7–§9):** from the EQ input `GEQ_IN_x` (from K-GIN, §13) through the ten cascade stages to `GEQ_OUT_x` (to K-EQ2, §13), with one single-gang sense slider per band, ganged with the audio slider under one knob cap and read on its own (`GEQ_SNS0…9` to the sense RC filters and multiplexers, control stage; Rev. 0.7). **Parametric EQ (§10–§12):** from `PEQ_IN_x` (from K-PIN, §13) through the five cascade stages and the re-inverter to `PEQ_OUT_x` (to K-EQ2, §13), with the 15 sense gangs to the ports `PEQ_SNS_G0…4`, `PEQ_SNS_Q0…4`, `PEQ_SNS_F0…4` (control stage). **Mode routing and K-MUTE (§13, Rev. 0.8):** the relays K-GIN, K-PIN, K-EQ2, K-EQ1 and K-MUTE; the table stops at the ports to the pad (`PAD_IN_x`), the volume wiper (`VOL_W_x`) and the output buffer (`BUF_IN_x`), not yet designed.
 - **Sheets:** one schematic sheet per channel. Designators: **4xx = left**, **5xx = right**, shared parts **6xx** (connectors, relays, dual op-amps, decoupling). Dual op-amps: section A on the L sheet, section B on the R sheet, supply pins with the decoupling on the L sheet. Relays: pole 1 on the L sheet, pole 2 on the R sheet, coil on the L sheet. Match the part letters to your library. Designators 4xx–6xx are new (Stage 4 uses 1xx–3xx). **Graphic EQ: 7xx = left, 8xx = right, 9xx = shared, band-coded:** the middle digit is the band (0 = 31.5 Hz … 9 = 16 kHz), the last digit the part's job in the stage (R·b1 R\_IN, R·b2 R\_F, R·b3 R\_B, R·b4 / R·b5 / R·b6 MFB R1 / R2 / R3, C·b1 C\_F, C·b3 / C·b4 MFB C1 / C2; U9b1 summing OPA1612, U9b2 band-pass OPA1642, RV9b0 audio slider, RV9b1 sense slider, C9b1…C9b8 their decoupling; R790 R\_iso; numbers ·b2, ·b7, ·b8, ·b5 and R709 / R799 were the DC-pilot parts, removed in Rev. 0.7). Sliders: gang A on the L sheet, gang B on the R sheet. **Parametric EQ: 1bnn = left, 2bnn = right, 3bnn = shared, band-coded:** b = band (0 Bass … 4 Higher; 5 = re-inverter; 9 = branch filter), nn the part's job (R·b01 R\_IN, R·b02 R\_F, R·b03 R\_B, R·b04 / R·b05 R\_d, R·b06 R\_bq, R·b07 R\_Lq, R·b08 R5, R·b09 R4, R·b10 / R·b12 R\_bf, R·b11 / R·b13 R\_i; C·b01 C\_F, C·b02 C1, C·b03 C2; U3b01 A0 OPA1612, U3b02 A1, U3b03 A2, U3b04 A3 OPA1642; RV3b01 gain, RV3b02 Q, RV3b03 frequency pot; C3b01 … C3b16 their decoupling). Pots: the L-channel sections and the sense section on the L sheet, the R-channel sections on the R sheet.
 - **Zones:** RCA network (§2) in Zone S at the rear panel; jack network and ×2 stage (§3) at the jack (front panel, Zone A, DEC-24); relays, Stage 1, Stage 2 and both EQs in Zone A (Spec §2.1); the sliders and the parametric-EQ pots on the front panel.
-- **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `SGND` (signal ground), `+17V`, `-17V` (Zone A front-end rails from the local LDOs, Spec §2.4; the same nets feed the Stage 4 DC servo), `+17V_GEQ`, `-17V_GEQ`, `+17V_PEQ`, `-17V_PEQ` (the graphic- and parametric-EQ branches after their ferrite filters), `+3V3_SNS` (filtered 3.3 V for the sense tracks and the ADC's VREF+, control stage decision 7; was the REF3030 net `VREF_3V0` up to Rev. 0.6), `+6V5_RLY` (relay-coil supply from the +6.5 V branch; never an analog rail, Spec §2.4).
-- **Pin numbers:** SOIC-8 OPA1642 / OPA1612 standard dual pinout (DS): 1 OUT A, 2 –IN A, 3 +IN A, 4 V–, 5 +IN B, 6 –IN B, 7 OUT B, 8 V+. DFN1006-2 PESD5V0G1BL: 1 K1, 2 K2 (bidirectional, either orientation). Film and ceramic capacitors and resistors: 1 / 2 (no polarity). RCA jacks: part not selected, pins written for the candidate Kycon KLPX-0848A-2 (1 sleeve, 2 centre), to confirm; 3.5 mm jack Switchcraft 35RAPC2BH3: 1 sleeve, 2 ring, 5 tip (DS). Relays: pin names only (COM / NC / NO / coil) — the part is chosen at control-stage decision 4. Sliders (PTA6044, DS schematic): pins 1 / 2 / 3 per gang, written A-1 … A-3 (gang A, L) and B-1 … B-3 (gang B, R). Rotary pots PTD903 / PTD905 (DS): written R1-1 … R5-3, section R1 nearest the mounting surface, pins 1 CCW end, 2 wiper, 3 CW end (the 1–2 voltage rises clockwise). Ferrite beads: 1 / 2. Electrolytic capacitors: + / –.
-- **Relay states (Spec Rev. 0.8 §3.1, §3.4, §10.3):** K-ANA de-energized (NC) = **jack**, energized (NO) = RCA (HW-IN-013 MOD, Rev. 0.8; swapped in Rev. 0.4 of this table); K-SRC de-energized (NC) = analog, energized (NO) = DAC.
+- **Net labels:** channel nets end in `_L` / `_R`; the table shows `NAME_x` and `Ref L / Ref R`. Global nets: `SGND` (signal ground), `+17V`, `-17V` (Zone A front-end rails from the local LDOs, Spec §2.4; the same nets feed the Stage 4 DC servo), `+17V_GEQ`, `-17V_GEQ`, `+17V_PEQ`, `-17V_PEQ` (the graphic- and parametric-EQ branches after their ferrite filters), `+3V3_SNS` (filtered 3.3 V for the sense tracks and the ADC's VREF+, control stage decision 7; was the REF3030 net `VREF_3V0` up to Rev. 0.6), `+5V_RLY` (5 V relay-coil supply, made from the +6.5 V branch at control-stage decision 4; never an analog rail, Spec §2.4; was `+6V5_RLY` up to Rev. 0.7).
+- **Pin numbers:** SOIC-8 OPA1642 / OPA1612 standard dual pinout (DS): 1 OUT A, 2 –IN A, 3 +IN A, 4 V–, 5 +IN B, 6 –IN B, 7 OUT B, 8 V+. 0402 Tai-Tech TVSD0402ESXF050-100P (Rev. 0.9; was the Nexperia PESD5V0G1BL): 1 I/O_1, 2 I/O_2 (bidirectional, either orientation). Film and ceramic capacitors and resistors: 1 / 2 (no polarity). RCA: one dual jack, Same Sky RCJ-2232 (Rev. 0.9, DS): 1 both sleeves, 2 X2 centre (R, red), 3 X1 centre (L, white); which of the two stacked jacks is X1 is not in the drawing (confirm on a sample); 3.5 mm jack Switchcraft 35RAPC2BH3: 1 sleeve, 2 ring, 5 tip (DS). Relays Omron G6K-2F-Y (DS top view, Rev. 0.8): 1 coil +, 8 coil – (polarized), pole 1 NC 2 / COM 3 / NO 4, pole 2 NC 7 / COM 6 / NO 5; references written `K601.3` etc. Sliders (PTA6044, DS schematic): pins 1 / 2 / 3 per gang, written A-1 … A-3 (gang A, L) and B-1 … B-3 (gang B, R). Rotary pots PTD903 / PTD905 (DS): written R1-1 … R5-3, section R1 nearest the mounting surface, pins 1 CCW end, 2 wiper, 3 CW end (the 1–2 voltage rises clockwise). Ferrite beads: 1 / 2. Electrolytic capacitors: + / –.
+- **Relay states (Spec Rev. 0.8 §3.1, §3.4, §10.3):** K-ANA de-energized (NC) = **jack**, energized (NO) = RCA (HW-IN-013 MOD, Rev. 0.8; swapped in Rev. 0.4 of this table); K-SRC de-energized (NC) = analog, energized (NO) = DAC. Mode routing and K-MUTE (Spec Rev. 0.82 §4.2, §10.3; §13): K-GIN / K-PIN de-energized = EQ input grounded, energized = `S2_OUT_x`; K-EQ2 de-energized = graphic output, energized = parametric; K-EQ1 de-energized = bypass (`S2_OUT_x`), energized = `EQSEL_x`; K-MUTE de-energized = buffer input grounded (muted), energized = volume wiper.
 - **Ratings** come from Hardware Specifications §3.1, §4.9, §11 and Calculations §4, §5.5. Where the Specifications set no tolerance or voltage rating (RF-filter 1 kΩ and 220 pF), the table says so; they are set in a later revision.
 - **Connects to** lists the other pins of the same net on the L sheet (the R sheet is the same with 5xx; for shared parts, section B / pole 2 pins list the R-sheet pins).
 - **L / R columns** (the CSV's *Drawn* column): tick when that pin is drawn on the L or R sheet; "—" when the pin does not exist on that sheet. The CSV's *Checked* column is for the review of the drawn sheet.
@@ -59,17 +61,18 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| J401 / J501 | RCA jack — part not selected; candidate Kycon KLPX-0848A-2 right angle, PCB mount (the final part may be an insulated panel-mount type with a nut) (Spec §3.1, §11, Rev. 0.802) | Rear panel, Zone S, insulated from chassis; pins written for the KLPX candidate (DS: 1 sleeve, 2 centre) — confirm with the final part | 2 | Centre (tip) | `RCA_IN_x` | D401.1, C401.1 | [ ] | [ ] |
-|  |  |  | 1 | Sleeve | `SGND` | global net (see net index) | [ ] | [ ] |
-| D401 / D501 | ESD diode, Nexperia PESD5V0G1BL (DFN1006-2, bidirectional) | V_RWM 5 V, I_RM ≤ 100 nA, C_d 11 pF typ / 18 pF max, IEC 61000-4-2 level 4 (HW-IN-016); at the connector, before the capacitor | 1 | K1 | `RCA_IN_x` | J401.2, C401.1 | [ ] | [ ] |
-|  |  |  | 2 | K2 | `SGND` | global net (see net index) | [ ] | [ ] |
-| C401 / C501 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V (HW-IN-015: 0.34 Hz with the 100 kΩ) | 1 | 1 | `RCA_IN_x` | J401.2, D401.1 | [ ] | [ ] |
+| J601 | Dual RCA jack, Same Sky RCJ-2232 (X1 white = L, X2 red = R), right angle, PCB mount, stacked, mounting tab for the rear panel (Spec §3.1, §11, Rev. 0.822) | Rear panel, Zone S, insulated from chassis (tab screwed to the panel, metal barrel clear of the panel hole); DS: pin 1 both sleeves (common), 2 X2 centre, 3 X1 centre; which jack (top A / bottom B) is X1: confirm on a sample | 3 | X1 centre (L) | `RCA_IN_L` | D401.1, C401.1 | [ ] | — |
+|  |  |  | 1 | Sleeves (common) | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 2 | X2 centre (R) | `RCA_IN_R` | D501.1, C501.1 | — | [ ] |
+| D401 / D501 | ESD diode, Tai-Tech TVSD0402ESXF050-100P (0402, bidirectional) | V_RWM 5 V, I_R ≤ 80 nA, C 10 pF typ (no max in the DS; ≤ 18 pF assumed, Calc §4), V_CL ≤ 12 V at 8 kV contact, IEC 61000-4-2 level 4, ±30 kV (HW-IN-016); at the connector, before the capacitor | 1 | I/O_1 | `RCA_IN_x` | J601.3 / J601.2, C401.1 | [ ] | [ ] |
+|  |  |  | 2 | I/O_2 | `SGND` | global net (see net index) | [ ] | [ ] |
+| C401 / C501 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V (HW-IN-015: 0.34 Hz with the 100 kΩ) | 1 | 1 | `RCA_IN_x` | J601.3 / J601.2, D401.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `RCA_DC_x` | R401.1, R402.1 | [ ] | [ ] |
 | R401 / R501 | Resistor (input resistor) | 100 kΩ 1 % (Calc §4; ≤ 2.83 V peak, negligible power) | 1 | 1 | `RCA_DC_x` | C401.2, R402.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | R402 / R502 | Resistor (RF filter, series) | 1 kΩ 1 %, thin film, 0603 (Rev. 2.0 value; ratings Spec Rev. 0.742) | 1 | 1 | `RCA_DC_x` | C401.2, R401.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `RCA_RF_x` | C402.1, K601.NO1 | [ ] | [ ] |
-| C402 / C502 | Capacitor C0G (RF filter, shunt) | 220 pF C0G, 50 V, ±5 %, 0603 (f_c 723 kHz ± 6 %; ratings Spec Rev. 0.742) | 1 | 1 | `RCA_RF_x` | R402.2, K601.NO1 | [ ] | [ ] |
+|  |  |  | 2 | 2 | `RCA_RF_x` | C402.1, K601.4 | [ ] | [ ] |
+| C402 / C502 | Capacitor C0G (RF filter, shunt) | 220 pF C0G, 50 V, ±5 %, 0603 (f_c 723 kHz ± 6 %; ratings Spec Rev. 0.742) | 1 | 1 | `RCA_RF_x` | R402.2, K601.4 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 
 ## 3. Jack input network and ×2 stage (Zone A, front panel)
@@ -79,8 +82,8 @@
 | J602 | 3.5 mm stereo jack, Switchcraft 35RAPC2BH3 (horizontal, no switch contacts), M6 × 0.5 threaded bushing with knurled nut (Spec §3.1, §11, Rev. 0.801) | Front panel (DEC-24) with a nylon insulating shoulder-washer kit (bushing insulated from the chassis); DS: pin 1 sleeve, 2 ring, 5 tip | 5 | Tip (L) | `JACK_IN_L` | D402.1, C403.1 | [ ] | — |
 |  |  |  | 1 | Sleeve | `SGND` | global net (see net index) | [ ] | — |
 |  |  |  | 2 | Ring (R) | `JACK_IN_R` | D502.1, C503.1 | — | [ ] |
-| D402 / D502 | ESD diode, Nexperia PESD5V0G1BL (DFN1006-2, bidirectional) | As D401; on tip (L) and ring (R), at the jack, before the capacitor | 1 | K1 | `JACK_IN_x` | J602.5, C403.1 | [ ] | [ ] |
-|  |  |  | 2 | K2 | `SGND` | global net (see net index) | [ ] | [ ] |
+| D402 / D502 | ESD diode, Tai-Tech TVSD0402ESXF050-100P (0402, bidirectional) | As D401; on tip (L) and ring (R), at the jack, before the capacitor | 1 | I/O_1 | `JACK_IN_x` | J602.5, C403.1 | [ ] | [ ] |
+|  |  |  | 2 | I/O_2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | C403 / C503 | Capacitor, polypropylene film (DC block) | 4.7 µF, ≥ 50 V | 1 | 1 | `JACK_IN_x` | J602.5, D402.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `JACK_DC_x` | R403.1, R404.1 | [ ] | [ ] |
 | R403 / R503 | Resistor (input resistor) | 100 kΩ 1 % | 1 | 1 | `JACK_DC_x` | C403.2, R404.1 | [ ] | [ ] |
@@ -91,13 +94,13 @@
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 | U601 | Op-amp, dual OPA1642 (SOIC-8), jack ×2 stage: section A = L, section B = R (Spec §3.1, §7.3) | Non-inverting ×2 (+6.0 dB, HW-IN-014); ±17 V | 3 | +IN A | `JACK_RF_L` | R404.2, C404.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `JACK_FB_L` | R405.2, R406.1 | [ ] | — |
-|  |  |  | 1 | OUT A | `JACK_OUT_L` | R405.1, K601.NC1 | [ ] | — |
+|  |  |  | 1 | OUT A | `JACK_OUT_L` | R405.1, K601.2 | [ ] | — |
 |  |  |  | 5 | +IN B | `JACK_RF_R` | R504.2, C504.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `JACK_FB_R` | R505.2, R506.1 | — | [ ] |
-|  |  |  | 7 | OUT B | `JACK_OUT_R` | R505.1, K601.NC2 | — | [ ] |
+|  |  |  | 7 | OUT B | `JACK_OUT_R` | R505.1, K601.7 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V` | global net (see net index) | [ ] | — |
-| R405 / R505 | Resistor (jack stage Rf) | 1 kΩ 0.1 %, thin film (HW-IN-014) | 1 | 1 | `JACK_OUT_x` | U601.1, K601.NC1 | [ ] | [ ] |
+| R405 / R505 | Resistor (jack stage Rf) | 1 kΩ 0.1 %, thin film (HW-IN-014) | 1 | 1 | `JACK_OUT_x` | U601.1, K601.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `JACK_FB_x` | U601.2, R406.1 | [ ] | [ ] |
 | R406 / R506 | Resistor (jack stage Rg) | 1 kΩ 0.1 %, thin film | 1 | 1 | `JACK_FB_x` | U601.2, R405.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
@@ -106,36 +109,36 @@
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| K601 | Relay K-ANA (RCA / jack, HW-IN-013); pole 1 = L, pole 2 = R; coil on the L sheet | DPDT signal relay: gold-clad (preferably bifurcated) contacts for dry circuits, ≤ 100 mΩ, ≥ 80 dB isolation at 10 kHz, 5 V coil ≤ 150 mW, sealed (Spec §3.1); part chosen with the control stage (MCU decision 4); pin numbers per that part | NC1 | NC 1 | `JACK_OUT_L` | U601.1, R405.1 | [ ] | — |
-|  |  |  | NO1 | NO 1 | `RCA_RF_L` | R402.2, C402.1 | [ ] | — |
-|  |  |  | COM1 | COM 1 | `ANA_L` | K602.NC1 | [ ] | — |
-|  |  |  | NC2 | NC 2 | `JACK_OUT_R` | U601.7, R505.1 | — | [ ] |
-|  |  |  | NO2 | NO 2 | `RCA_RF_R` | R502.2, C502.1 | — | [ ] |
-|  |  |  | COM2 | COM 2 | `ANA_R` | K602.NC2 | — | [ ] |
-|  |  |  | C+ | Coil + | `+6V5_RLY` | global net (see net index) | [ ] | — |
-|  |  |  | C– | Coil – | `K_ANA_DRV` | port to the relay driver (control stage, MCU decision 4) | [ ] | — |
-| K602 | Relay K-SRC (analog / DAC, HW-IN-010); pole 1 = L, pole 2 = R; coil on the L sheet | DPDT signal relay: gold-clad (preferably bifurcated) contacts for dry circuits, ≤ 100 mΩ, ≥ 80 dB isolation at 10 kHz, 5 V coil ≤ 150 mW, sealed (Spec §3.1); part chosen with the control stage (MCU decision 4); pin numbers per that part | NC1 | NC 1 | `ANA_L` | K601.COM1 | [ ] | — |
-|  |  |  | NO1 | NO 1 | `DAC_OUT_L` | port to the DAC level pad (DAC stage, undesigned, Spec §3.4) | [ ] | — |
-|  |  |  | COM1 | COM 1 | `S1_IN_L` | U602.3, R409.1 | [ ] | — |
-|  |  |  | NC2 | NC 2 | `ANA_R` | K601.COM2 | — | [ ] |
-|  |  |  | NO2 | NO 2 | `DAC_OUT_R` | port to the DAC level pad (DAC stage, undesigned) | — | [ ] |
-|  |  |  | COM2 | COM 2 | `S1_IN_R` | U602.5, R509.1 | — | [ ] |
-|  |  |  | C+ | Coil + | `+6V5_RLY` | global net (see net index) | [ ] | — |
-|  |  |  | C– | Coil – | `K_SRC_DRV` | port to the relay driver (control stage, MCU decision 4) | [ ] | — |
+| K601 | Relay K-ANA (RCA / jack, HW-IN-013); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `JACK_OUT_L` | U601.1, R405.1 | [ ] | — |
+|  |  |  | 4 | NO 1 | `RCA_RF_L` | R402.2, C402.1 | [ ] | — |
+|  |  |  | 3 | COM 1 | `ANA_L` | K602.2 | [ ] | — |
+|  |  |  | 7 | NC 2 | `JACK_OUT_R` | U601.7, R505.1 | — | [ ] |
+|  |  |  | 5 | NO 2 | `RCA_RF_R` | R502.2, C502.1 | — | [ ] |
+|  |  |  | 6 | COM 2 | `ANA_R` | K602.7 | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_ANA_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
+| K602 | Relay K-SRC (analog / DAC, HW-IN-010); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `ANA_L` | K601.3 | [ ] | — |
+|  |  |  | 4 | NO 1 | `DAC_OUT_L` | port to the DAC level pad (DAC stage, undesigned, Spec §3.4) | [ ] | — |
+|  |  |  | 3 | COM 1 | `S1_IN_L` | U602.3, R409.1 | [ ] | — |
+|  |  |  | 7 | NC 2 | `ANA_R` | K601.6 | — | [ ] |
+|  |  |  | 5 | NO 2 | `DAC_OUT_R` | port to the DAC level pad (DAC stage, undesigned, Spec §3.4) | — | [ ] |
+|  |  |  | 6 | COM 2 | `S1_IN_R` | U602.5, R509.1 | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_SRC_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
 
 ## 5. Stage 1 Z-buffer
 
 | Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| U602 | Op-amp, dual OPA1642 (SOIC-8), Stage 1 Z-buffer: section A = L, section B = R (Spec §7.3) | Unity-gain follower; clips at +13.5 V / −16.5 V (Calc §5.1); ±17 V | 3 | +IN A | `S1_IN_L` | K602.COM1, R409.1 | [ ] | — |
+| U602 | Op-amp, dual OPA1642 (SOIC-8), Stage 1 Z-buffer: section A = L, section B = R (Spec §7.3) | Unity-gain follower; clips at +13.5 V / −16.5 V (Calc §5.1); ±17 V | 3 | +IN A | `S1_IN_L` | K602.3, R409.1 | [ ] | — |
 |  |  |  | 2 | –IN A | `S1_OUT_L` | U602.1, U603.3 | [ ] | — |
 |  |  |  | 1 | OUT A | `S1_OUT_L` | U602.2, U603.3 | [ ] | — |
-|  |  |  | 5 | +IN B | `S1_IN_R` | K602.COM2, R509.1 | — | [ ] |
+|  |  |  | 5 | +IN B | `S1_IN_R` | K602.6, R509.1 | — | [ ] |
 |  |  |  | 6 | –IN B | `S1_OUT_R` | U602.7, U603.5 | — | [ ] |
 |  |  |  | 7 | OUT B | `S1_OUT_R` | U602.6, U603.5 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V` | global net (see net index) | [ ] | — |
-| R409 / R509 | Resistor (Z-buffer input bias) | 10 MΩ 1 %, 0603 (holds the input while K-SRC transfers; Spec §3.1, Rev. 0.742) | 1 | 1 | `S1_IN_x` | K602.COM1, U602.3 | [ ] | [ ] |
+| R409 / R509 | Resistor (Z-buffer input bias) | 10 MΩ 1 %, 0603 (holds the input while K-SRC transfers; Spec §3.1, Rev. 0.742) | 1 | 1 | `S1_IN_x` | K602.3, U602.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `SGND` | global net (see net index) | [ ] | [ ] |
 
 ## 6. Stage 2 preamp
@@ -151,8 +154,8 @@
 |  |  |  | 8 | V+ | `+17V` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V` | global net (see net index) | [ ] | — |
 | R407 / R507 | Resistor (R_iso) | 47 Ω 1 %, thin film, ≥ 0.1 W (15.7 mW worst case, Calc §5.5) | 1 | 1 | `S2_OA_x` | U603.1, C405.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `S2_OUT_x` | R408.1; port to the mode-routing relays (control stage, MCU decision 4) and the pad | [ ] | [ ] |
-| R408 / R508 | Resistor (R_f, feedback from the load side) | 100 Ω 1 %, thin film | 1 | 1 | `S2_OUT_x` | R407.2; port to the mode-routing relays (control stage, MCU decision 4) and the pad | [ ] | [ ] |
+|  |  |  | 2 | 2 | `S2_OUT_x` | R408.1, K603.4, K604.4, K606.2 | [ ] | [ ] |
+| R408 / R508 | Resistor (R_f, feedback from the load side) | 100 Ω 1 %, thin film | 1 | 1 | `S2_OUT_x` | R407.2, K603.4, K604.4, K606.2 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `S2_FB_x` | U603.2, C405.2 | [ ] | [ ] |
 | C405 / C505 | Capacitor C0G (C_f, HF feedback ahead of R_iso) | 4.7 nF C0G, 50 V, 5 % | 1 | 1 | `S2_OA_x` | U603.1, R407.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `S2_FB_x` | U603.2, R408.2 | [ ] | [ ] |
@@ -361,7 +364,7 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 |  |  |  | 7 | OUT B | `GEQ_Y0_R` | R802.1, C801.1, RV900.B-3, R811.1, RV910.B-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_GEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_GEQ` | global net (see net index) | [ ] | — |
-| R701 / R801 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.4, Rev. 0.741) | 1 | 1 | `GEQ_IN_x` | RV900.A-1; port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | [ ] |
+| R701 / R801 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.4, Rev. 0.741) | 1 | 1 | `GEQ_IN_x` | RV900.A-1, K603.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R702.2, C701.2, R703.2 | [ ] | [ ] |
 | R702 / R802 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film (Rev. 0.741) | 1 | 1 | `GEQ_Y0_x` | U901.1, C701.1, RV900.A-3, R711.1, RV910.A-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, C701.2, R703.2 | [ ] | [ ] |
@@ -369,10 +372,10 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 |  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, R703.2 | [ ] | [ ] |
 | R703 / R803 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752, ±12.1 dB; Rev. 0.741) | 1 | 1 | `GEQ_B0_x` | C703.2, R706.1, U902.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `GEQ_SJ0_x` | U901.2, R701.2, R702.2, C701.2 | [ ] | [ ] |
-| RV900 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 31.5 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_IN_L` | R701.1; port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | — |
+| RV900 | Slider pot Bourns PTA6044-2210DPB203, dual gang, 31.5 Hz band: gang A = L, gang B = R (Spec §4.4, §11, Rev. 0.742) | 20 kΩ linear (±20 %), centre detent, 60 mm, 3 dB tracking (DS); pins 1 / 2 (wiper) / 3 per gang (DS schematic); mount with the pin-3 end at the top (boost up) | A-1 | Gang A pin 1 (cut end) | `GEQ_IN_L` | R701.1, K603.3 | [ ] | — |
 |  |  |  | A-2 | Gang A wiper | `GEQ_W0_L` | R704.1 | [ ] | — |
 |  |  |  | A-3 | Gang A pin 3 (boost end, top) | `GEQ_Y0_L` | U901.1, R702.1, C701.1, R711.1, RV910.A-1 | [ ] | — |
-|  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_IN_R` | R801.1; port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | — | [ ] |
+|  |  |  | B-1 | Gang B pin 1 (cut end) | `GEQ_IN_R` | R801.1, K603.6 | — | [ ] |
 |  |  |  | B-2 | Gang B wiper | `GEQ_W0_R` | R804.1 | — | [ ] |
 |  |  |  | B-3 | Gang B pin 3 (boost end, top) | `GEQ_Y0_R` | U901.7, R802.1, C801.1, R811.1, RV910.B-1 | — | [ ] |
 | R704 / R804 | Resistor (MFB R1, input from the slider wiper) | 23.2 kΩ 0.1 %, thin film (Calc §15.2; wiper direct, no C_W since Rev. 0.81) | 1 | 1 | `GEQ_W0_x` | RV900.A-2 | [ ] | [ ] |
@@ -829,7 +832,7 @@ Ten identical stages per channel in signal order; stage b takes `GEQ_Y(b−1)_x`
 |  |  |  | 8 | V+ | `+17V_GEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_GEQ` | global net (see net index) | [ ] | — |
 | R790 / R890 | Resistor (R_iso, output isolation, outside the loop) | 47 Ω 1 %, thin film, ≥ 0.1 W (negligible dissipation) | 1 | 1 | `GEQ_Y9_x` | U991.1, R792.1, C791.1, RV990.A-3 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `GEQ_OUT_x` | port to the mode-routing relays (graphic-EQ output; control stage, MCU decision 4) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `GEQ_OUT_x` | K605.2 | [ ] | [ ] |
 
 ## 9. Graphic EQ — slider sensing (Rev. 0.7)
 
@@ -1043,7 +1046,7 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | 7 | OUT B | `PEQ_Y0_R` | R2002.1, C2001.1, RV3001.R2-3, R2101.1, RV3101.R2-1 | — | [ ] |
 |  |  |  | 8 | V+ | `+17V_PEQ` | global net (see net index) | [ ] | — |
 |  |  |  | 4 | V– | `-17V_PEQ` | global net (see net index) | [ ] | — |
-| R1001 / R2001 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_IN_x` | RV3001.R1-1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | [ ] |
+| R1001 / R2001 | Resistor (R_IN, stage input) | 10 kΩ 0.1 %, thin film (Spec §4.5) | 1 | 1 | `PEQ_IN_x` | RV3001.R1-1, K604.3 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1002.2, C1001.2, R1003.2 | [ ] | [ ] |
 | R1002 / R2002 | Resistor (R_F, feedback) | 10 kΩ 0.1 %, thin film | 1 | 1 | `PEQ_Y0_x` | U3001.1, C1001.1, RV3001.R1-3, R1101.1, RV3101.R1-1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1001.2, C1001.2, R1003.2 | [ ] | [ ] |
@@ -1051,10 +1054,10 @@ Five stages per channel in signal order; stage b takes `PEQ_Y(b−1)_x` (stage 0
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1001.2, R1002.2, R1003.2 | [ ] | [ ] |
 | R1003 / R2003 | Resistor (R_B, band-pass into the summing node) | 13.3 kΩ 0.1 %, thin film (k = 0.752) | 1 | 1 | `PEQ_BP0_x` | R1005.1, RV3003.R2-3, C1002.2, U3003.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJ0_x` | U3001.2, R1001.2, R1002.2, C1001.2 | [ ] | [ ] |
-| RV3001 | Gain pot Bourns PTD903, 3-gang, Bass: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_IN_L` | R1001.1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | [ ] | — |
+| RV3001 | Gain pot Bourns PTD903, 3-gang, Bass: section R1 = L, R2 = R, R3 = sense (Spec §4.5, §11) | 10 kΩ ±10 % (pin style 1), straight linear curve B0 (order code to confirm with Bourns), centre detent; clockwise = boost; pins 1 (CCW) / 2 (wiper) / 3 (CW) per section (DS); 3-section footprint from Bourns | R1-1 | Section R1 CCW end (cut) | `PEQ_IN_L` | R1001.1, K604.3 | [ ] | — |
 |  |  |  | R1-2 | Section R1 wiper | `PEQ_W0_L` | R1004.1 | [ ] | — |
 |  |  |  | R1-3 | Section R1 CW end (boost) | `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, R1101.1, RV3101.R1-1 | [ ] | — |
-|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_IN_R` | R2001.1; port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4) | — | [ ] |
+|  |  |  | R2-1 | Section R2 CCW end (cut) | `PEQ_IN_R` | R2001.1, K604.6 | — | [ ] |
 |  |  |  | R2-2 | Section R2 wiper | `PEQ_W0_R` | R2004.1 | — | [ ] |
 |  |  |  | R2-3 | Section R2 CW end (boost) | `PEQ_Y0_R` | U3001.7, R2002.1, C2001.1, R2101.1, RV3101.R2-1 | — | [ ] |
 |  |  |  | R3-1 | Section R3 CCW end | `SGND` | global net (see net index) | [ ] | — |
@@ -1562,38 +1565,85 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | C1501 / C2501 | Capacitor C0G (C_FO across R_FO, stability) | 22 pF C0G, 50 V, ±5 % (Spec §4.5, Rev. 0.781) | 1 | 1 | `PEQ_RO_x` | U3501.1, R1502.1, R1503.1 | [ ] | [ ] |
 |  |  |  | 2 | 2 | `PEQ_SJO_x` | U3501.2, R1501.2, R1502.2 | [ ] | [ ] |
 | R1503 / R2503 | Resistor (R_iso, output isolation, outside the loop) | 47 Ω 1 %, thin film, ≥ 0.1 W (negligible dissipation) | 1 | 1 | `PEQ_RO_x` | U3501.1, R1502.1, C1501.1 | [ ] | [ ] |
-|  |  |  | 2 | 2 | `PEQ_OUT_x` | port to the mode-routing relays (parametric-EQ output; control stage, MCU decision 4) | [ ] | [ ] |
+|  |  |  | 2 | 2 | `PEQ_OUT_x` | K605.4 | [ ] | [ ] |
 
-## 13. Net index (L sheet; R identical with 5xx / 8xx / 2xxx and `_R`, shared parts as listed)
+## 13. Mode-routing relays and K-MUTE (Spec Rev. 0.82 §4.2, §10.3)
+
+Five DPDT signal relays, the same part as K601 / K602 (Omron G6K-2F-Y 5 VDC), one pole per channel, coils on the L sheet, each coil on its own drive line. De-energized (NC) = the safe state of HW-MCU-005: both EQ inputs grounded, graphic output selected, bypass, muted. K603 (K-GIN) and K604 (K-PIN) feed each EQ input from `S2_OUT_x` or ground it; K605 (K-EQ2) picks the EQ output onto `EQSEL_x`; K606 (K-EQ1) feeds the pad from `S2_OUT_x` (bypass) or `EQSEL_x`. K607 (K-MUTE) is a series + shunt changeover at the output-buffer input: energized = volume wiper, de-energized = buffer input grounded (HW-MUTE-001). `PAD_IN_x`, `VOL_W_x` and `BUF_IN_x` are ports to stages not yet designed: output-section decisions 3 (DC handling), 4 (pad), 5 (volume), 6 (buffer) and 7 (K-MUTE) may add parts between these relays and those stages (open point 15).
+
+| Ref (L / R) | Part | Value / rating | Pin | Pin name | Net (L / R) | Connects to (L) | L | R |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| K603 | Relay K-GIN (graphic-EQ input: Stage 2 / ground, Spec §4.2); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 4 | NO 1 | `S2_OUT_L` | R407.2, R408.1, K604.4, K606.2 | [ ] | — |
+|  |  |  | 3 | COM 1 | `GEQ_IN_L` | R701.1, RV900.A-1 | [ ] | — |
+|  |  |  | 7 | NC 2 | `SGND` | global net (see net index) | — | [ ] |
+|  |  |  | 5 | NO 2 | `S2_OUT_R` | R507.2, R508.1, K604.5, K606.7 | — | [ ] |
+|  |  |  | 6 | COM 2 | `GEQ_IN_R` | R801.1, RV900.B-1 | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_GIN_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
+| K604 | Relay K-PIN (parametric-EQ input: Stage 2 / ground, Spec §4.2); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 4 | NO 1 | `S2_OUT_L` | R407.2, R408.1, K603.4, K606.2 | [ ] | — |
+|  |  |  | 3 | COM 1 | `PEQ_IN_L` | R1001.1, RV3001.R1-1 | [ ] | — |
+|  |  |  | 7 | NC 2 | `SGND` | global net (see net index) | — | [ ] |
+|  |  |  | 5 | NO 2 | `S2_OUT_R` | R507.2, R508.1, K603.5, K606.7 | — | [ ] |
+|  |  |  | 6 | COM 2 | `PEQ_IN_R` | R2001.1, RV3001.R2-1 | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_PIN_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
+| K605 | Relay K-EQ2 (graphic / parametric output, Spec §4.2); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `GEQ_OUT_L` | R790.2 | [ ] | — |
+|  |  |  | 4 | NO 1 | `PEQ_OUT_L` | R1503.2 | [ ] | — |
+|  |  |  | 3 | COM 1 | `EQSEL_L` | K606.4 | [ ] | — |
+|  |  |  | 7 | NC 2 | `GEQ_OUT_R` | R890.2 | — | [ ] |
+|  |  |  | 5 | NO 2 | `PEQ_OUT_R` | R2503.2 | — | [ ] |
+|  |  |  | 6 | COM 2 | `EQSEL_R` | K606.5 | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_EQ2_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
+| K606 | Relay K-EQ1 (bypass / EQ, Spec §4.2); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `S2_OUT_L` | R407.2, R408.1, K603.4, K604.4 | [ ] | — |
+|  |  |  | 4 | NO 1 | `EQSEL_L` | K605.3 | [ ] | — |
+|  |  |  | 3 | COM 1 | `PAD_IN_L` | port to the −12 dB pad input (undesigned; output-section decisions 3 DC handling and 4 pad) | [ ] | — |
+|  |  |  | 7 | NC 2 | `S2_OUT_R` | R507.2, R508.1, K603.5, K604.5 | — | [ ] |
+|  |  |  | 5 | NO 2 | `EQSEL_R` | K605.6 | — | [ ] |
+|  |  |  | 6 | COM 2 | `PAD_IN_R` | port to the −12 dB pad input (undesigned; output-section decisions 3 DC handling and 4 pad) | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_EQ1_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
+| K607 | Relay K-MUTE (series + shunt at the output-buffer input, HW-MUTE-001, Spec §10.3; de-energized = muted); pole 1 = L, pole 2 = R; coil on the L sheet | Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1, §11): DPDT, Au-alloy bifurcated crossbar contacts, fully sealed; coil 5 V, 21.1 mA (237 Ω, ≈ 100 mW), polarized: pin 1 +, pin 8 –; outside-L SMD 10 × 6.5 × 5.2 mm; pins per the DS top view | 2 | NC 1 | `SGND` | global net (see net index) | [ ] | — |
+|  |  |  | 4 | NO 1 | `VOL_W_L` | port from the volume-pot wiper (undesigned; output-section decision 5) | [ ] | — |
+|  |  |  | 3 | COM 1 | `BUF_IN_L` | port to the output-buffer input (undesigned; output-section decision 6) | [ ] | — |
+|  |  |  | 7 | NC 2 | `SGND` | global net (see net index) | — | [ ] |
+|  |  |  | 5 | NO 2 | `VOL_W_R` | port from the volume-pot wiper (undesigned; output-section decision 5) | — | [ ] |
+|  |  |  | 6 | COM 2 | `BUF_IN_R` | port to the output-buffer input (undesigned; output-section decision 6) | — | [ ] |
+|  |  |  | 1 | Coil + | `+5V_RLY` | global net (see net index) | [ ] | — |
+|  |  |  | 8 | Coil – | `K_MUTE_DRV` | port to the coil driver (low-side, flyback diode; control stage, decision 4) | [ ] | — |
+
+## 14. Net index (L sheet; R identical with 5xx / 8xx / 2xxx and `_R`, shared parts as listed)
 
 | Net | Pins |
 | --- | --- |
-| `RCA_IN_L` | J401.2, D401.1, C401.1 |
-| `SGND` | J401.1, D401.2, R401.2, C402.2, J602.1, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, RV901.1, R705.2, U902.3, U911.3, RV911.1, R715.2, U912.3, U921.3, RV921.1, R725.2, U922.3, U931.3, RV931.1, R735.2, U932.3, U941.3, RV941.1, R745.2, U942.3, U951.3, RV951.1, R755.2, U952.3, U961.3, RV961.1, R765.2, U962.3, U971.3, RV971.1, R775.2, U972.3, U981.3, RV981.1, R785.2, U982.3, U991.3, RV991.1, R795.2, U992.3, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.R3-1, RV3002.R3-1, R1006.2, R1007.2, RV3003.R5-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.R3-1, RV3102.R3-1, R1106.2, R1107.2, RV3103.R5-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.R3-1, RV3202.R3-1, R1206.2, R1207.2, RV3203.R5-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.R3-1, RV3302.R3-1, R1306.2, R1307.2, RV3303.R5-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.R3-1, RV3402.R3-1, R1406.2, R1407.2, RV3403.R5-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3 |
+| `RCA_IN_L` | J601.3, D401.1, C401.1 (R: `RCA_IN_R` J601.2, D501.1, C501.1) |
+| `SGND` | J601.1, D401.2, R401.2, C402.2, J602.1, D402.2, R403.2, C404.2, R406.2, C601.2, C602.2, C603.2, C604.2, C605.2, C606.2, C607.2, C608.2, C609.2, C610.2, C611.2, C612.2, R409.2, C900.–, C909.+, C901.2, C902.2, C903.2, C904.2, C905.2, C906.2, C907.2, C908.2, C911.2, C912.2, C913.2, C914.2, C915.2, C916.2, C917.2, C918.2, C921.2, C922.2, C923.2, C924.2, C925.2, C926.2, C927.2, C928.2, C931.2, C932.2, C933.2, C934.2, C935.2, C936.2, C937.2, C938.2, C941.2, C942.2, C943.2, C944.2, C945.2, C946.2, C947.2, C948.2, C951.2, C952.2, C953.2, C954.2, C955.2, C956.2, C957.2, C958.2, C961.2, C962.2, C963.2, C964.2, C965.2, C966.2, C967.2, C968.2, C971.2, C972.2, C973.2, C974.2, C975.2, C976.2, C977.2, C978.2, C981.2, C982.2, C983.2, C984.2, C985.2, C986.2, C987.2, C988.2, C991.2, C992.2, C993.2, C994.2, C995.2, C996.2, C997.2, C998.2, U901.3, RV901.1, R705.2, U902.3, U911.3, RV911.1, R715.2, U912.3, U921.3, RV921.1, R725.2, U922.3, U931.3, RV931.1, R735.2, U932.3, U941.3, RV941.1, R745.2, U942.3, U951.3, RV951.1, R755.2, U952.3, U961.3, RV961.1, R765.2, U962.3, U971.3, RV971.1, R775.2, U972.3, U981.3, RV981.1, R785.2, U982.3, U991.3, RV991.1, R795.2, U992.3, C3900.–, C3909.+, C3001.2, C3002.2, C3003.2, C3004.2, C3005.2, C3006.2, C3007.2, C3008.2, C3009.2, C3010.2, C3011.2, C3012.2, C3013.2, C3014.2, C3015.2, C3016.2, C3101.2, C3102.2, C3103.2, C3104.2, C3105.2, C3106.2, C3107.2, C3108.2, C3109.2, C3110.2, C3111.2, C3112.2, C3113.2, C3114.2, C3115.2, C3116.2, C3201.2, C3202.2, C3203.2, C3204.2, C3205.2, C3206.2, C3207.2, C3208.2, C3209.2, C3210.2, C3211.2, C3212.2, C3213.2, C3214.2, C3215.2, C3216.2, C3301.2, C3302.2, C3303.2, C3304.2, C3305.2, C3306.2, C3307.2, C3308.2, C3309.2, C3310.2, C3311.2, C3312.2, C3313.2, C3314.2, C3315.2, C3316.2, C3401.2, C3402.2, C3403.2, C3404.2, C3405.2, C3406.2, C3407.2, C3408.2, C3409.2, C3410.2, C3411.2, C3412.2, C3413.2, C3414.2, C3415.2, C3416.2, C3501.2, C3502.2, C3503.2, C3504.2, U3001.3, RV3001.R3-1, RV3002.R3-1, R1006.2, R1007.2, RV3003.R5-1, R1010.2, U3003.3, R1012.2, U3004.3, U3101.3, RV3101.R3-1, RV3102.R3-1, R1106.2, R1107.2, RV3103.R5-1, R1110.2, U3103.3, R1112.2, U3104.3, U3201.3, RV3201.R3-1, RV3202.R3-1, R1206.2, R1207.2, RV3203.R5-1, R1210.2, U3203.3, R1212.2, U3204.3, U3301.3, RV3301.R3-1, RV3302.R3-1, R1306.2, R1307.2, RV3303.R5-1, R1310.2, U3303.3, R1312.2, U3304.3, U3401.3, RV3401.R3-1, RV3402.R3-1, R1406.2, R1407.2, RV3403.R5-1, R1410.2, U3403.3, R1412.2, U3404.3, U3501.3, K603.2, K604.2, K607.2 |
 | `RCA_DC_L` | C401.2, R401.1, R402.1 |
-| `RCA_RF_L` | R402.2, C402.1, K601.NO1 |
+| `RCA_RF_L` | R402.2, C402.1, K601.4 |
 | `JACK_IN_L` | J602.5, D402.1, C403.1 |
 | `JACK_DC_L` | C403.2, R403.1, R404.1 |
 | `JACK_RF_L` | R404.2, C404.1, U601.3 |
 | `JACK_FB_L` | U601.2, R405.2, R406.1 |
-| `JACK_OUT_L` | U601.1, R405.1, K601.NC1 |
+| `JACK_OUT_L` | U601.1, R405.1, K601.2 |
 | `+17V` | U601.8, U602.8, U603.8, C601.1, C602.1, C605.1, C606.1, C609.1, C610.1, FB901.1, FB3901.1 |
 | `-17V` | U601.4, U602.4, U603.4, C603.1, C604.1, C607.1, C608.1, C611.1, C612.1, FB902.1, FB3902.1 |
-| `ANA_L` | K601.COM1, K602.NC1 |
-| `+6V5_RLY` | K601.C+, K602.C+ (relay-coil supply from the +6.5 V branch (Spec §2.4), via the control stage) |
-| `K_ANA_DRV` | K601.C– (port to the relay driver (control stage, MCU decision 4)) |
-| `DAC_OUT_L` | K602.NO1 (port to the DAC level pad (DAC stage, undesigned, Spec §3.4)) |
-| `S1_IN_L` | K602.COM1, U602.3, R409.1 |
-| `K_SRC_DRV` | K602.C– (port to the relay driver (control stage, MCU decision 4)) |
+| `ANA_L` | K601.3, K602.2 |
+| `+5V_RLY` | K601.1, K602.1, K603.1, K604.1, K605.1, K606.1, K607.1 (5 V relay-coil supply from the +6.5 V branch, control-stage decision 4) |
+| `K_ANA_DRV` | K601.8 (port to the coil driver (control stage, decision 4)) |
+| `DAC_OUT_L` | K602.4 (port to the DAC level pad (DAC stage, undesigned, Spec §3.4)) |
+| `S1_IN_L` | K602.3, U602.3, R409.1 |
+| `K_SRC_DRV` | K602.8 (port to the coil driver (control stage, decision 4)) |
 | `S1_OUT_L` | U602.2, U602.1, U603.3 |
 | `S2_FB_L` | U603.2, R408.2, C405.2 |
 | `S2_OA_L` | U603.1, R407.1, C405.1 |
-| `S2_OUT_L` | R407.2, R408.1 (port to the mode-routing relays (control stage, MCU decision 4) and the pad) |
+| `S2_OUT_L` | R407.2, R408.1, K603.4, K604.4, K606.2 |
 | `+17V_GEQ` | FB901.2, C900.+, C901.1, C902.1, C905.1, C906.1, C911.1, C912.1, C915.1, C916.1, C921.1, C922.1, C925.1, C926.1, C931.1, C932.1, C935.1, C936.1, C941.1, C942.1, C945.1, C946.1, C951.1, C952.1, C955.1, C956.1, C961.1, C962.1, C965.1, C966.1, C971.1, C972.1, C975.1, C976.1, C981.1, C982.1, C985.1, C986.1, C991.1, C992.1, C995.1, C996.1, U901.8, U902.8, U911.8, U912.8, U921.8, U922.8, U931.8, U932.8, U941.8, U942.8, U951.8, U952.8, U961.8, U962.8, U971.8, U972.8, U981.8, U982.8, U991.8, U992.8 (graphic-EQ branch after the ferrite filter, Spec §2.4) |
 | `-17V_GEQ` | FB902.2, C909.–, C903.1, C904.1, C907.1, C908.1, C913.1, C914.1, C917.1, C918.1, C923.1, C924.1, C927.1, C928.1, C933.1, C934.1, C937.1, C938.1, C943.1, C944.1, C947.1, C948.1, C953.1, C954.1, C957.1, C958.1, C963.1, C964.1, C967.1, C968.1, C973.1, C974.1, C977.1, C978.1, C983.1, C984.1, C987.1, C988.1, C993.1, C994.1, C997.1, C998.1, U901.4, U902.4, U911.4, U912.4, U921.4, U922.4, U931.4, U932.4, U941.4, U942.4, U951.4, U952.4, U961.4, U962.4, U971.4, U972.4, U981.4, U982.4, U991.4, U992.4 (graphic-EQ branch after the ferrite filter, Spec §2.4) |
 | `GEQ_SJ0_L` | U901.2, R701.2, R702.2, C701.2, R703.2 |
 | `GEQ_Y0_L` | U901.1, R702.1, C701.1, RV900.A-3, R711.1, RV910.A-1 |
-| `GEQ_IN_L` | R701.1, RV900.A-1 (port from the mode-routing relays (graphic-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4)) |
+| `GEQ_IN_L` | R701.1, RV900.A-1, K603.3 |
 | `GEQ_B0_L` | R703.1, C703.2, R706.1, U902.1 |
 | `GEQ_W0_L` | RV900.A-2, R704.1 |
 | `GEQ_M0_L` | R704.2, R705.1, C703.1, C704.1 |
@@ -1663,12 +1713,12 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `GEQ_M9_L` | R794.2, R795.1, C793.1, C794.1 |
 | `GEQ_SNS9` | RV991.2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
 | `GEQ_N9_L` | C794.2, R796.2, U992.2 |
-| `GEQ_OUT_L` | R790.2 (port to the mode-routing relays (graphic-EQ output; control stage, MCU decision 4)) |
+| `GEQ_OUT_L` | R790.2, K605.2 |
 | `+17V_PEQ` | FB3901.2, C3900.+, C3001.1, C3002.1, C3005.1, C3006.1, C3009.1, C3010.1, C3013.1, C3014.1, C3101.1, C3102.1, C3105.1, C3106.1, C3109.1, C3110.1, C3113.1, C3114.1, C3201.1, C3202.1, C3205.1, C3206.1, C3209.1, C3210.1, C3213.1, C3214.1, C3301.1, C3302.1, C3305.1, C3306.1, C3309.1, C3310.1, C3313.1, C3314.1, C3401.1, C3402.1, C3405.1, C3406.1, C3409.1, C3410.1, C3413.1, C3414.1, C3501.1, C3502.1, U3001.8, U3002.8, U3003.8, U3004.8, U3101.8, U3102.8, U3103.8, U3104.8, U3201.8, U3202.8, U3203.8, U3204.8, U3301.8, U3302.8, U3303.8, U3304.8, U3401.8, U3402.8, U3403.8, U3404.8, U3501.8 |
 | `-17V_PEQ` | FB3902.2, C3909.–, C3003.1, C3004.1, C3007.1, C3008.1, C3011.1, C3012.1, C3015.1, C3016.1, C3103.1, C3104.1, C3107.1, C3108.1, C3111.1, C3112.1, C3115.1, C3116.1, C3203.1, C3204.1, C3207.1, C3208.1, C3211.1, C3212.1, C3215.1, C3216.1, C3303.1, C3304.1, C3307.1, C3308.1, C3311.1, C3312.1, C3315.1, C3316.1, C3403.1, C3404.1, C3407.1, C3408.1, C3411.1, C3412.1, C3415.1, C3416.1, C3503.1, C3504.1, U3001.4, U3002.4, U3003.4, U3004.4, U3101.4, U3102.4, U3103.4, U3104.4, U3201.4, U3202.4, U3203.4, U3204.4, U3301.4, U3302.4, U3303.4, U3304.4, U3401.4, U3402.4, U3403.4, U3404.4, U3501.4 |
 | `PEQ_SJ0_L` | U3001.2, R1001.2, R1002.2, C1001.2, R1003.2 |
 | `PEQ_Y0_L` | U3001.1, R1002.1, C1001.1, RV3001.R1-3, R1101.1, RV3101.R1-1 |
-| `PEQ_IN_L` | R1001.1, RV3001.R1-1 (port from the mode-routing relays (parametric-EQ input; grounded when the EQ is not selected, HW-MODE-002; control stage, MCU decision 4)) |
+| `PEQ_IN_L` | R1001.1, RV3001.R1-1, K604.3 |
 | `PEQ_BP0_L` | R1003.1, R1005.1, RV3003.R2-3, C1002.2, U3003.1 |
 | `PEQ_W0_L` | RV3001.R1-2, R1004.1 |
 | `PEQ_SNS_G0` | RV3001.R3-2 (port to the sense RC filter and multiplexer (control stage, decision 3)) |
@@ -1764,35 +1814,42 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | `PEQ_N34_L` | R1413.2, C1403.1, U3404.2 |
 | `PEQ_SJO_L` | U3501.2, R1501.2, R1502.2, C1501.2 |
 | `PEQ_RO_L` | U3501.1, R1502.1, C1501.1, R1503.1 |
-| `PEQ_OUT_L` | R1503.2 (port to the mode-routing relays (parametric-EQ output; control stage, MCU decision 4)) |
+| `PEQ_OUT_L` | R1503.2, K605.4 |
+| `EQSEL_L` | K605.3, K606.4 |
+| `PAD_IN_L` | K606.3 (port to the −12 dB pad (undesigned)) |
+| `VOL_W_L` | K607.4 (port from the volume-pot wiper (undesigned)) |
+| `BUF_IN_L` | K607.3 (port to the output-buffer input (undesigned)) |
+| `K_GIN_DRV` | K603.8 (port to the coil driver (control stage, decision 4)) |
+| `K_PIN_DRV` | K604.8 (port to the coil driver (control stage, decision 4)) |
+| `K_EQ2_DRV` | K605.8 (port to the coil driver (control stage, decision 4)) |
+| `K_EQ1_DRV` | K606.8 (port to the coil driver (control stage, decision 4)) |
+| `K_MUTE_DRV` | K607.8 (port to the coil driver (control stage, decision 4)) |
 
-## 14. Ports to stages not yet designed
+## 15. Ports to stages not yet designed
 
 | Net | Goes to | Decided in |
 | --- | --- | --- |
 | `DAC_OUT_L` / `DAC_OUT_R` | DAC level pad after the PCM5102A (starting values 100 Ω / 2.0 kΩ, Spec §3.4) | DAC stage (undesigned) |
-| `S2_OUT_L` / `S2_OUT_R` | Mode-routing relays: graphic-EQ input (`GEQ_IN_x`), parametric-EQ input or (bypass) the pad; only one load at a time (HW-MODE-002, HW-EQ-104 ≥ 600 Ω) | Control stage, MCU decision 4 (relay arrangement) |
-| `K_ANA_DRV`, `K_SRC_DRV` | Low-side relay drivers with flyback diodes (ULN2003A class or MOSFET + diode, Spec §10.3) | Control stage, MCU decision 4 |
-| `+6V5_RLY` | +6.5 V branch for relay coils (Spec §2.4) | Control stage / power tree |
+| `K_ANA_DRV`, `K_SRC_DRV`, `K_GIN_DRV`, `K_PIN_DRV`, `K_EQ2_DRV`, `K_EQ1_DRV`, `K_MUTE_DRV` | Seven low-side coil drivers with flyback diodes (transistor or MOSFET + diode, or a ULN2003A-class array; ≥ 21.1 mA per G6K coil; Spec Rev. 0.82 §10.3, §11) | Control stage, decision 4 |
+| `PAD_IN_L` / `PAD_IN_R` | −12 dB pad input, from K-EQ1's common (pad undesigned; DC handling may add parts here) | Output section, decisions 3 (DC handling) and 4 (pad) |
+| `VOL_W_L` / `VOL_W_R` | Volume-pot wiper, to K-MUTE's NO contact (HW-VOL-001) | Output section, decision 5 (volume) |
+| `BUF_IN_L` / `BUF_IN_R` | Output-buffer input, from K-MUTE's common (HW-FE-006) | Output section, decisions 6 (buffer) and 7 (K-MUTE) |
+| `+5V_RLY` | 5 V relay-coil supply for the seven G6K coils (rated voltage only, DS), made from the +6.5 V branch (Spec §2.4, §11): regulator or series resistor | Control stage, decision 4 / power tree |
 | `+17V`, `-17V` | Zone A low-noise LDOs (TPS7A4701 / TPS7A3301 class, Spec §11) | Power-supply stage |
-| `GEQ_IN_L` / `GEQ_IN_R` | Graphic-EQ input from the mode-routing relays (from `S2_OUT_x`; grounded when the graphic EQ is not selected, HW-MODE-002) | Control stage, MCU decision 4 |
-| `GEQ_OUT_L` / `GEQ_OUT_R` | Graphic-EQ output (after R\_iso 47 Ω) to the mode-routing relays and on to the pad | Control stage, MCU decision 4 |
 | `GEQ_SNS0` … `GEQ_SNS9` | Graphic-EQ sense-slider wipers to one RC filter each and the sense multiplexers (2 × CD4097B), then the MCU ADC (HW-EQ-014) | Control stage, decision 3 (RC values by its settling simulation) |
 | `+3V3_SNS` | Filtered 3.3 V (no external reference since Rev. 0.81): the CW ends of the 10 graphic-EQ sense sliders and the 15 parametric-EQ sense gangs, also VREF+ of the ADC | Control stage, decision 7 (filter values) |
 | `+17V_GEQ`, `-17V_GEQ` | Made here from `+17V` / `-17V` by FB901 / FB902 and C900 / C909 | This table (§7) |
-| `PEQ_IN_L` / `PEQ_IN_R` | Parametric-EQ input from the mode-routing relays (from `S2_OUT_x`; grounded when the parametric EQ is not selected, HW-MODE-002) | Control stage, MCU decision 4 |
-| `PEQ_OUT_L` / `PEQ_OUT_R` | Parametric-EQ output (after R\_iso 47 Ω) to the mode-routing relays and on to the pad | Control stage, MCU decision 4 |
 | `PEQ_SNS_G0…4`, `PEQ_SNS_Q0…4`, `PEQ_SNS_F0…4` | 15 sense gangs (gain, Q, frequency per band) to one RC filter each and the sense multiplexers, then the MCU ADC (HW-PEQ-004, HW-DISP-020) | Control stage, decision 3 (RC values by its settling simulation; 25 sense inputs in total) |
 | `+17V_PEQ`, `-17V_PEQ` | Made here from `+17V` / `-17V` by FB3901 / FB3902 and C3900 / C3909 | This table (§10) |
 
-## 15. Open points and their resolution
+## 16. Open points and their resolution
 
 | # | Point | Status | Resolution |
 | --- | --- | --- | --- |
 | 1 | K-ANA de-energized state | Closed (Rev. 0.4) | Jack = de-energized (Hardware Requirements / Specifications Rev. 0.8, HW-IN-013, HW-MCU-005): K601 NC1 / NC2 = jack, NO1 / NO2 = RCA. |
 | 2 | RF-filter parts | Closed (Rev. 0.2) | 1 kΩ 1 % thin film 0603; 220 pF C0G 50 V ±5 % 0603 (Spec Rev. 0.742 §3.1). |
 | 3 | Stage 1 Z-buffer package | Closed (Rev. 0.2) | One dual OPA1642 for both channels, U602 (Spec Rev. 0.742 §7.3). |
-| 4 | Connector and relay pin numbers | Jack closed (Rev. 0.5); RCA and relays **open** | Jack: Switchcraft 35RAPC2BH3, 1 sleeve / 2 ring / 5 tip (J602, Spec Rev. 0.801). RCA: not selected (Spec Rev. 0.802); pins written for the candidate Kycon KLPX-0848A-2 (1 sleeve / 2 centre), to confirm with the final part (possibly a panel-mount type with a nut). Signal relays: part and pins at control-stage decision 4. |
+| 4 | Connector and relay pin numbers | Closed (jack Rev. 0.5, relays Rev. 0.8, RCA Rev. 0.9) | Jack: Switchcraft 35RAPC2BH3, 1 sleeve / 2 ring / 5 tip (J602, Spec Rev. 0.801). Relays: Omron G6K-2F-Y 5 VDC (Spec Rev. 0.82 §3.1), DS top view: coil 1 + / 8 –, pole 1 NC 2 / COM 3 / NO 4, pole 2 NC 7 / COM 6 / NO 5. RCA: dual jack Same Sky RCJ-2232 (J601, Spec Rev. 0.822), 1 both sleeves / 2 X2 centre (R) / 3 X1 centre (L); still to confirm on a sample: which stacked jack is X1, and that the mounting tab and locating legs are plastic (not tied to the barrel). |
 | 5 | Z-buffer input during relay changes | Closed (Rev. 0.2) | R409 / R509 10 MΩ 1 % from `S1_IN_x` to SGND (Spec Rev. 0.742 §3.1; Z\_in 97.9 kΩ at 1 kHz, Calc §4). |
 | 6 | Graphic-EQ branch filter | Closed (Rev. 0.2) | FB901 / FB902 ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω; C900 / C909 47 µF 35 V low-ESR electrolytic (Spec Rev. 0.742 §2.4, Calc §15.5). |
 | 7 | Graphic-EQ capacitor ratings | Closed (Rev. 0.2) | C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_F 10 pF C0G 50 V ±5 % (Spec Rev. 0.742 §4.4). C\_W and the sense capacitors C7b5 removed in Rev. 0.7. |
@@ -1803,3 +1860,4 @@ Five inverting stages invert the signal; the re-inverter (10 kΩ / 10 kΩ, 22 pF
 | 12 | Parametric-EQ branch filter and capacitor ratings | Closed (Rev. 0.3) | As the graphic EQ (Spec Rev. 0.781 §2.4, §4.5): FB3901 / FB3902 bead ≈ 600 Ω at 100 MHz, ≥ 1 A, R\_DC ≤ 0.1 Ω; C3900 / C3909 47 µF 35 V low-ESR; C1 / C2 polypropylene 63 V or C0G 50 V ±2 %; C\_F, C\_FO C0G 50 V ±5 %. |
 | 13 | Tolerance of R\_d, R\_bq, R\_Lq, R4, R5 | Closed (Rev. 0.3) | R\_d pair, R4, R5 (and the re-inverter R\_IO = R\_FO) 0.1 % thin film; R\_bq, R\_Lq 1 % (Spec Rev. 0.781 §4.5; Calc §16.4). |
 | 14 | Integrator leak resistor | Closed (Rev. 0.3) | Not fitted, no footprint: the filter's loop sets the integrators' DC (Spec Rev. 0.781 §4.5, Calc §16.2). Worst-case output DC ≈ 44 mV at the Stage 4 input, inside HW-PA-005. |
+| 15 | Parts between the output-section relays and the pad, volume and buffer | **Open** | `PAD_IN_x`, `VOL_W_x`, `BUF_IN_x` are ports (§13): the output-section decisions 3 (DC handling, HW-FE-005), 4 (pad), 5 (volume), 6 (buffer) and 7 (K-MUTE details) may add parts (DC-blocking capacitors, resistors) between K-EQ1 / K-MUTE and those stages; the table is extended when they are decided. |

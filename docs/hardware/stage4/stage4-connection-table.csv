@@ -258,9 +258,9 @@ L,"12. Speaker-protection DC detector (CR-25, block 2)",C110,"Film capacitor (de
 L,"12. Speaker-protection DC detector (CR-25, block 2)",C110,"Film capacitor (detector filter, τ = 0.381 s)","3.3 µF ±5 % PET film, 50 V",2,2,PGND,global net (see net index),x,x
 L,"12. Speaker-protection DC detector (CR-25, block 2)",R304,Resistor (bias for the detector reference U308),"1.8 kΩ 1 %, 0.125 W (15 mW)",1,1,+12V,global net (see net index),,
 L,"12. Speaker-protection DC detector (CR-25, block 2)",R304,Resistor (bias for the detector reference U308),"1.8 kΩ 1 %, 0.125 W (15 mW)",2,2,VREF_DCD,global net (see net index),,
-L,"12. Speaker-protection DC detector (CR-25, block 2)",U308,"Shunt reference (DC detector, 7.49 V)","TI TLA431B, SOT-23, 0.5 %",1,K,VREF_DCD,global net (see net index),,
-L,"12. Speaker-protection DC detector (CR-25, block 2)",U308,"Shunt reference (DC detector, 7.49 V)","TI TLA431B, SOT-23, 0.5 %",2,REF,VREF_DCD_FB,"R325.2, R326.1",,
-L,"12. Speaker-protection DC detector (CR-25, block 2)",U308,"Shunt reference (DC detector, 7.49 V)","TI TLA431B, SOT-23, 0.5 %",3,A,PGND,global net (see net index),,
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U308,"Shunt reference (DC detector, 7.49 V)","TI TLA431A, SOT-23, 1 %",1,K,VREF_DCD,global net (see net index),,
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U308,"Shunt reference (DC detector, 7.49 V)","TI TLA431A, SOT-23, 1 %",2,REF,VREF_DCD_FB,"R325.2, R326.1",,
+L,"12. Speaker-protection DC detector (CR-25, block 2)",U308,"Shunt reference (DC detector, 7.49 V)","TI TLA431A, SOT-23, 1 %",3,A,PGND,global net (see net index),,
 L,"12. Speaker-protection DC detector (CR-25, block 2)",R325,"Resistor (reference divider, top)","10.0 kΩ 0.1 %, 0.125 W",1,1,VREF_DCD,global net (see net index),,
 L,"12. Speaker-protection DC detector (CR-25, block 2)",R325,"Resistor (reference divider, top)","10.0 kΩ 0.1 %, 0.125 W",2,2,VREF_DCD_FB,"U308.2, R326.1",,
 L,"12. Speaker-protection DC detector (CR-25, block 2)",R326,"Resistor (reference divider, bottom)","4.99 kΩ 0.1 %, 0.125 W",1,1,VREF_DCD_FB,"U308.2, R325.2",,
@@ -283,9 +283,9 @@ L,"12. Speaker-protection DC detector (CR-25, block 2)",U302 supply,TLV1824 supp
 L,"12. Speaker-protection DC detector (CR-25, block 2)",U302 supply,TLV1824 supply pins (place on the L sheet),+12 V,12,V−,PGND,global net (see net index),x,x
 L,"12. Speaker-protection DC detector (CR-25, block 2)",C305,Capacitor (U302 decoupling),"100 nF X7R, 50 V",1,1,+12V,global net (see net index),x,x
 L,"12. Speaker-protection DC detector (CR-25, block 2)",C305,Capacitor (U302 decoupling),"100 nF X7R, 50 V",2,2,PGND,global net (see net index),x,x
-L,"13. Speaker-protection rail monitor (CR-25, block 3)",U304,"Shunt reference (rail monitor), cathode and REF tied","TI TLA431B, SOT-23, 0.5 %",1,K,VREF_RM,"U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11",,,Rev. 0.11: bias fail-safe (CR-31): U303 pin on this net changed
-L,"13. Speaker-protection rail monitor (CR-25, block 3)",U304,"Shunt reference (rail monitor), cathode and REF tied","TI TLA431B, SOT-23, 0.5 %",2,REF,VREF_RM,"U304.1, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11",,,Rev. 0.11: bias fail-safe (CR-31): U303 pin on this net changed
-L,"13. Speaker-protection rail monitor (CR-25, block 3)",U304,"Shunt reference (rail monitor), cathode and REF tied","TI TLA431B, SOT-23, 0.5 %",3,A,PGND,global net (see net index),,
+L,"13. Speaker-protection rail monitor (CR-25, block 3)",U304,"Shunt reference (rail monitor), cathode and REF tied","TI TLA431A, SOT-23, 1 %",1,K,VREF_RM,"U304.2, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11",,,Rev. 0.11: bias fail-safe (CR-31): U303 pin on this net changed
+L,"13. Speaker-protection rail monitor (CR-25, block 3)",U304,"Shunt reference (rail monitor), cathode and REF tied","TI TLA431A, SOT-23, 1 %",2,REF,VREF_RM,"U304.1, R305.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11",,,Rev. 0.11: bias fail-safe (CR-31): U303 pin on this net changed
+L,"13. Speaker-protection rail monitor (CR-25, block 3)",U304,"Shunt reference (rail monitor), cathode and REF tied","TI TLA431A, SOT-23, 1 %",3,A,PGND,global net (see net index),,
 L,"13. Speaker-protection rail monitor (CR-25, block 3)",R305,"Resistor (reference bias, ≈ 1.1 mA)","8.25 kΩ 1 %, 0.125 W (12 mW)",1,1,+12V,global net (see net index),,
 L,"13. Speaker-protection rail monitor (CR-25, block 3)",R305,"Resistor (reference bias, ≈ 1.1 mA)","8.25 kΩ 1 %, 0.125 W (12 mW)",2,2,VREF_RM,"U304.1, U304.2, C307.1, R309.1, R311.1, U303.4, U303.8, U303.11",,,Rev. 0.11: bias fail-safe (CR-31): U303 pin on this net changed
 L,"13. Speaker-protection rail monitor (CR-25, block 3)",C307,Capacitor (reference decoupling),"100 nF X7R, 50 V",1,1,VREF_RM,"U304.1, U304.2, R305.2, R309.1, R311.1, U303.4, U303.8, U303.11",,,Rev. 0.11: bias fail-safe (CR-31): U303 pin on this net changed
