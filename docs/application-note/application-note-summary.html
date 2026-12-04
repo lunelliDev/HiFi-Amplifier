@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi-Fi Amplifier Summary</title>
+<meta name="description" content="Summary of the Hi-Fi Stereo Amplifier Application Note Rev. 0.1: main points of the design as it stands.">
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --text: #1b2430;
+  --muted: #5b6676;
+  --border: #d9dee5;
+  --accent: #1f5f99;
+  --accent-soft: #e3eef8;
+  --relay: #b45f14;
+  --relay-soft: #fbeedf;
+  --ok: #2c7a4b;
+  --ok-soft: #e2f3e8;
+  --part: #8a6d0b;
+  --part-soft: #fbf3d6;
+  --todo: #7a3e9d;
+  --todo-soft: #f1e6f8;
+  --warn: #a03a1b;
+  --warn-soft: #fbe6df;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c;
+    --surface: #1a2029;
+    --surface-2: #222a35;
+    --text: #e6eaf0;
+    --muted: #9aa5b4;
+    --border: #2f3946;
+    --accent: #6fb0ea;
+    --accent-soft: #1d3148;
+    --relay: #f0a35c;
+    --relay-soft: #3a2a19;
+    --ok: #6cc893;
+    --ok-soft: #183526;
+    --part: #e3c25a;
+    --part-soft: #352d14;
+    --todo: #c69be2;
+    --todo-soft: #2e2238;
+    --warn: #f08a6a;
+    --warn-soft: #3a211a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c;
+  --surface: #1a2029;
+  --surface-2: #222a35;
+  --text: #e6eaf0;
+  --muted: #9aa5b4;
+  --border: #2f3946;
+  --accent: #6fb0ea;
+  --accent-soft: #1d3148;
+  --relay: #f0a35c;
+  --relay-soft: #3a2a19;
+  --ok: #6cc893;
+  --ok-soft: #183526;
+  --part: #e3c25a;
+  --part-soft: #352d14;
+  --todo: #c69be2;
+  --todo-soft: #2e2238;
+  --warn: #f08a6a;
+  --warn-soft: #3a211a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 56px; }
+header.hero { padding: 40px 0 24px; }
+.eyebrow { color: var(--accent); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 8px; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 12px; }
+.lead { font-size: 1.1rem; color: var(--muted); max-width: 760px; margin: 0 0 18px; }
+.status {
+  display: inline-block; padding: 8px 14px; border-radius: 8px;
+  background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: 0.92rem;
+}
+.meta { color: var(--muted); font-size: 0.88rem; margin-top: 14px; }
+h2 { font-size: 1.35rem; margin: 40px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+.grid { display: grid; gap: 14px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.cards { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+}
+.kpi .value { font-size: 1.6rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
+.kpi .label { font-weight: 600; margin-top: 2px; }
+.kpi .note { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+.card ul { margin: 0; padding-left: 18px; }
+.card li { margin: 4px 0; }
+.tag {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  vertical-align: middle; margin-left: 6px; white-space: nowrap;
+}
+.t-sim { background: var(--ok-soft); color: var(--ok); }
+.t-spec { background: var(--part-soft); color: var(--part); }
+.t-undes { background: var(--todo-soft); color: var(--todo); }
+.t-sep { background: var(--accent-soft); color: var(--accent); }
+
+/* signal chain */
+.chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.chain-label { width: 100%; color: var(--muted); font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 6px; }
+.blk {
+  background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 6px 10px; font-size: 0.88rem; line-height: 1.25; text-align: center;
+}
+.blk small { display: block; color: var(--muted); font-size: 0.75rem; }
+.blk.relay { background: var(--relay-soft); border-color: var(--relay); }
+.arrow { color: var(--muted); font-weight: 700; }
+.legend { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+.legend span { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+
+/* tables */
+.tbl { width: 100%; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 0.92rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-2); font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pass { color: var(--ok); font-weight: 600; white-space: nowrap; }
+
+.principles { counter-reset: p; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.principles li { counter-increment: p; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 14px 52px; position: relative; }
+.principles li::before {
+  content: counter(p); position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: var(--surface); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+}
+.limits li { margin: 6px 0; }
+.steps { padding-left: 20px; margin: 0; }
+.steps li { margin: 6px 0; }
+footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); padding-top: 14px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+@media (max-width: 560px) {
+  header.hero { padding-top: 28px; }
+  th, td { padding: 8px 9px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">Application Note Rev. 0.1 · Summary</p>
+  <h1>Hi-Fi Stereo Amplifier</h1>
+  <p class="lead">A discrete 2 × 10 W integrated amplifier with Class A bias, analog graphic and parametric equalisation, four sources, and a microcontroller that controls but never touches the audio.</p>
+  <div class="status">Status: designed in simulation and on paper. Nothing has been built or measured.</div>
+  <p class="meta">Cristian Camilo Osorio Mesa · November 26, 2026 · based on Hardware Requirements Rev. 0.82, Specifications and Calculations Rev. 0.821, Firmware Rev. 0.2</p>
+</header>
+
+<h2>Key figures</h2>
+<div class="grid kpis">
+  <div class="card kpi"><div class="value">10 W / 20 W</div><div class="label">per channel, 8 Ω / 4 Ω</div><div class="note">≈ 4 dB of headroom: 28.4 W / 8 Ω at 1 % THD (sim.)</div></div>
+  <div class="card kpi"><div class="value">3.2 W</div><div class="label">Class A into 8 Ω</div><div class="note">450 mA idle per channel, ≈ 25 W idle dissipation each</div></div>
+  <div class="card kpi"><div class="value">0.00005 %</div><div class="label">Stage 4 THD, 1 kHz, 10 W</div><div class="note">simulated; limit ≤ 0.005 % (0.0032 % at 20 kHz)</div></div>
+  <div class="card kpi"><div class="value">≥ 100 dB(A)</div><div class="label">whole-system SNR target</div><div class="note">89 µV(A) at the speaker, every EQ mode</div></div>
+  <div class="card kpi"><div class="value">4 sources</div><div class="label">RCA · jack · Bluetooth · optical</div><div class="note">one DAC (PCM5102A) for both digital inputs</div></div>
+  <div class="card kpi"><div class="value">3 + 1 modes</div><div class="label">bypass · 10-band · 5-band</div><div class="note">position 4 (auto digital EQ) not implemented</div></div>
+</div>
+
+<h2>Design principles</h2>
+<ol class="principles">
+  <li><strong>Fidelity before power.</strong> Distortion and noise targets come first: THD+N ≤ 0.007 % and SNR ≥ 100 dB(A) for the whole chain.</li>
+  <li><strong>Discrete parts only.</strong> Individual ICs and discrete components; no modules, development boards or open-frame supplies.</li>
+  <li><strong>MCU as control plane.</strong> It switches relays and draws a <em>calculated</em> EQ curve, but never processes audio or sets an EQ parameter.</li>
+  <li><strong>Hardware-only protection.</strong> No damage-preventing function depends on the firmware. A dead MCU leaves the amplifier muted and in bypass.</li>
+  <li><strong>Honest status.</strong> Simulation is design evidence, not verification. Known non-compliances are written down, not hidden.</li>
+</ol>
+
+<h2>Signal chain</h2>
+<div class="card">
+  <div class="chain-row">
+    <div class="chain-label">Sources and selection</div>
+    <div class="blk">RCA pair</div><span class="arrow">/</span>
+    <div class="blk">3.5 mm jack<small>+6 dB stage</small></div><span class="arrow">→</span>
+    <div class="blk relay">K-ANA</div><span class="arrow">→</span>
+    <div class="blk relay">K-SRC</div><span class="arrow">←</span>
+    <div class="blk">PCM5102A DAC<small>+ level pad</small></div><span class="arrow">←</span>
+    <div class="blk">I²S mux<small>Bluetooth / CS8416 optical</small></div>
+  </div>
+  <div class="chain-row">
+    <div class="chain-label">Front end and equalisation (±17 V)</div>
+    <div class="blk">Stage 1<small>Z-buffer ×1, OPA1642</small></div><span class="arrow">→</span>
+    <div class="blk">Stage 2<small>preamp ×1, OPA1612</small></div><span class="arrow">→</span>
+    <div class="blk">Graphic EQ / Parametric EQ / Bypass</div><span class="arrow">→</span>
+    <div class="blk relay">K-GIN · K-PIN<br>K-EQ2 · K-EQ1</div>
+  </div>
+  <div class="chain-row">
+    <div class="chain-label">Output and power</div>
+    <div class="blk">−12 dB pad</div><span class="arrow">→</span>
+    <div class="blk">Volume</div><span class="arrow">→</span>
+    <div class="blk">Output buffer</div><span class="arrow">→</span>
+    <div class="blk relay">K-MUTE</div><span class="arrow">→</span>
+    <div class="blk">Stage 4<small>26 dB, ±28 V</small></div><span class="arrow">→</span>
+    <div class="blk">Speaker protection</div><span class="arrow">→</span>
+    <div class="blk">Loudspeakers</div>
+  </div>
+  <p class="legend"><span style="background:var(--relay-soft);border:1px solid var(--relay)"></span>signal relay (Omron G6K-2F-Y, seven in the front end) &nbsp; <span style="background:var(--accent-soft);border:1px solid var(--accent)"></span>circuit block, one per channel</p>
+  <p>The level stays at 2 V RMS through the noisy front end and the EQ. The pad and volume come after the EQ, so EQ noise falls with the volume. The EQ has ≈ 2.8 dB of margin at +12 dB boost.</p>
+</div>
+
+<h2>Subsystems</h2>
+<div class="grid cards">
+  <div class="card">
+    <h3>Inputs and Stages 1–2 <span class="tag t-sim">designed in sim.</span></h3>
+    <ul>
+      <li>ESD diodes (IEC 61000-4-2 level 4), 4.7 µF DC block, RF filter, Zin ≈ 98 kΩ at 1 kHz.</li>
+      <li>JFET Z-buffer for high-impedance sources; OPA1612 preamp with an isolation network, stable into 0–10 nF.</li>
+      <li>Only the selected EQ is driven; the other EQ's input is grounded.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>10-band graphic EQ <span class="tag t-sim">designed in sim.</span></h3>
+    <ul>
+      <li>Cascade of ten reciprocal stages, MFB band-pass Q 1.0: exact boost/cut mirror, silent centre, bands add in dB.</li>
+      <li>±12 dB per band; noise 12.4 µV(A) flat against a 16.8 µV(A) budget.</li>
+      <li>Sense slider ganged to each audio slider by one knob cap.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>5-band parametric EQ <span class="tag t-sim">designed in sim.</span></h3>
+    <ul>
+      <li>State-variable filter per band (f₀ and Q set independently) in the same cascade form.</li>
+      <li>20 Hz–20 kHz in five overlapping ranges, ±12 dB, Q 0.5–5; noise 15.3 µV(A) flat.</li>
+      <li>5-gang frequency pots: sourcing still open (DEC-14).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Stage 4 power amplifier <span class="tag t-sim">designed in sim.</span></h3>
+    <ul>
+      <li>Lin topology, IRFP240 / IRFP9240 source followers, two-pole compensation, input filter, non-inverting DC servo.</li>
+      <li>Bias: BD139 on the MOSFET body plus a TLA431 reference; 442–468 mA from 0 to 35 °C room.</li>
+      <li>Shared Fischer SK 651 heatsink, 100 mm, ≈ 0.39 °C/W, natural convection.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Protection <span class="tag t-spec">specified</span></h3>
+    <ul>
+      <li>Hybrid relay + MOSFET speaker switch: the relay always switches dry.</li>
+      <li>DC detector (±1.5 V, ≤ 25 ms), rail monitor, power-on delay, latched faults.</li>
+      <li>V-I current limiter, latched disconnect, bias fail-safe that shuts the rails down; gate clamps, ESD TVS, 65 °C cut-off.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Control and firmware <span class="tag t-spec">in design</span></h3>
+    <ul>
+      <li>STM32G0C1ME; 25 control positions read through 2 × CD4097B, ratiometric, no calibration.</li>
+      <li>Super-loop, 1 ms tick, watchdog, seven-state machine; every change is mute → switch → settle → unmute.</li>
+      <li>The display is labelled CALCULATED, never "measured". No code exists yet.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Digital audio and display <span class="tag t-undes">undesigned</span></h3>
+    <ul>
+      <li>CS8416 S/PDIF receiver, I²S multiplexer, PCM5102A DAC with 0 dBFS = 2 V RMS.</li>
+      <li>Bluetooth part may change (DEC-11): its RF section is deferred.</li>
+      <li>Display panel and backlight still open (DEC-16).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Power supply <span class="tag t-sep">separate project</span></h3>
+    <ul>
+      <li>Proposal: LLC half-bridge for ±28 V, auxiliary flyback, low-noise LDOs on the main board.</li>
+      <li>Four networks: ±V<sub>PA</sub>, ±17 V, +12 V, +3V3; ±V<sub>PA</sub> starts ≥ 0.65 s after +12 V.</li>
+      <li>Stage 4 draws ≈ 53 W at idle and ≈ 120 W at rated power.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Stage 4 in simulation</h2>
+<div class="tbl">
+<table>
+  <thead><tr><th>Quantity</th><th>Simulated</th><th>Requirement</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>THD, 10 W / 8 Ω, 1 kHz</td><td class="num">0.00005 %</td><td class="num">≤ 0.005 %</td><td class="pass">met</td></tr>
+    <tr><td>THD, 10 W / 8 Ω, 20 kHz</td><td class="num">0.0032 %</td><td class="num">≤ 0.01 %</td><td class="pass">met</td></tr>
+    <tr><td>SMPTE / CCIF IMD</td><td class="num">0.0004 % / 0.00001 %</td><td class="num">≤ 0.01 % / ≤ 0.005 %</td><td class="pass">met</td></tr>
+    <tr><td>Noise, buffer + Stage 4</td><td class="num">7.9 µV(A)</td><td class="num">≤ 30 µV(A)</td><td class="pass">met</td></tr>
+    <tr><td>Slew rate, input filter bypassed</td><td class="num">+43 / −59 V/µs</td><td class="num">≥ 40 V/µs</td><td class="pass">met</td></tr>
+    <tr><td>Bandwidth, −3 dB (8 Ω)</td><td class="num">0.0725 Hz – 219 kHz</td><td class="num">≤ 0.1 Hz – &gt; 100 kHz</td><td class="pass">met</td></tr>
+    <tr><td>Phase / gain margin</td><td class="num">59.7° / 27.0 dB</td><td>—</td><td></td></tr>
+    <tr><td>Output offset</td><td class="num">≤ 3.5 mV</td><td class="num">≤ ±5 mV</td><td class="pass">met</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="meta">"Met" means met in simulation, with ideal ±28 V rails and no layout parasitics. The bench tests decide.</p>
+
+<h2>Protection timing</h2>
+<div class="tbl">
+<table>
+  <thead><tr><th>Event</th><th>Response</th></tr></thead>
+  <tbody>
+    <tr><td>Power-up, both rails ≥ 27 V</td><td>Speakers connect 1.74–5.40 s later (3 s nominal delay)</td></tr>
+    <tr><td>DC at an output above ±1.5 V</td><td>Both channels off within ≤ 25 ms (±28 V fault), latched until a power cycle</td></tr>
+    <tr><td>Rail below ≈ 24 V or +12 V below 10.4 V</td><td>MOSFET switch off in &lt; 1 ms, relay opens 27–71 ms later; automatic reconnection</td></tr>
+    <tr><td>Short circuit at the speaker</td><td>Limiter holds the MOSFETs in their safe area; speakers off ≈ 40 ms later, latched</td></tr>
+    <tr><td>Continuous limiting (short or bias fault)</td><td><code>PSU_OFF_N</code> shuts ±V<sub>PA</sub> down: rails off ≤ ≈ 95 ms, latched</td></tr>
+    <tr><td>Heatsink at 65 °C ± 3 °C</td><td>±V<sub>PA</sub> off, automatic restart when cool</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Known limitations</h2>
+<div class="card">
+  <ul class="limits">
+    <li><strong>Graphic EQ:</strong> Q changes by −26 … −32 % between ±3 and ±12 dB settings (limit ±20 %). Interpolation between adjacent bands is within ±1 dB only at ±3 dB settings.</li>
+    <li><strong>Rail monitor:</strong> the worst-case connect threshold (26.39–27.61 V) is wider than its window, because only the 1 % reference grade can be obtained. Rails at 28.2 ± 0.3 V would remove the problem.</li>
+    <li><strong>Edge cases that latch:</strong> losing one rail, or a +12 V dip into ≈ 3–8.2 V, can leave a DC fault latched until a power cycle. The speakers are already disconnected in both cases.</li>
+    <li><strong>Heatsink margin</strong> is only ≈ 2–3 %; the prototype heat run decides (fallback: 150 mm cut).</li>
+  </ul>
+</div>
+
+<h2>Next steps</h2>
+<div class="card">
+  <ol class="steps">
+    <li>Finish the front-end output section: DC handling, pad, volume, output buffer, K-MUTE.</li>
+    <li>Control stage: seven relay coil drivers, pin map, sense settling simulation.</li>
+    <li>Schematic capture of the remaining protection blocks, then the two-layer main PCB layout.</li>
+    <li>Stage 4 bench test: stability, swing on real rails, THD+N and IMD, heat run, protection timings.</li>
+    <li>Front-end bench checks, then digital-input bring-up (CS8416 + PCM5102A first).</li>
+    <li>Power supply design in its own project.</li>
+  </ol>
+</div>
+
+<footer>
+  Summary of <em>Hi-Fi Stereo Amplifier — Application Note Rev. 0.1</em> (<code>application-note.md</code> / <code>application-note.tex</code>). Every figure comes from the project's design documents; where they differ, the design documents are right.
+</footer>
+
+</div>
+</body>
+</html>
