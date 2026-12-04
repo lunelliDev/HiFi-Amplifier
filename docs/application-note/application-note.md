@@ -1,12 +1,12 @@
-# Hi-Fi Stereo Amplifier — Application Note Rev. 0.1
+# Hi-Fi Stereo Amplifier — Application Note Rev. 0.2
 
 **Designing a discrete 2 × 10 W integrated amplifier with Class A bias, analog equalisation and a control-only microcontroller**
 
 | Item | Value |
 | --- | --- |
 | Document | Hi-Fi Stereo Amplifier — Application Note |
-| Revision | 0.1 (first issue) |
-| Date | November 26, 2026 |
+| Revision | 0.2 |
+| Date | December 4, 2026 |
 | Author | Cristian Camilo Osorio Mesa |
 | Status | Summary of the design as it stands. Nothing has been built or measured. |
 
@@ -64,7 +64,81 @@ The power amplifier (Stage 4) and all its protections are designed in simulation
 
 ## 3. System architecture
 
-### 3.1 Signal chain
+### 3.1 System block diagram
+
+The whole system on one page: the two boards, the four zones of the main PCB, the supply networks and the control lines. Solid arrows carry audio, dashed arrows carry control or status, thick arrows carry power. Section 3.2 shows the audio path in detail.
+
+```mermaid
+flowchart LR
+  MAINS([Mains]) ==> PSU
+
+  subgraph PSUB[Power-supply PCB — separate project]
+    PSU[LLC half-bridge ±28 V<br/>+ auxiliary flyback]
+  end
+
+  subgraph MAIN[Main PCB — two layers, parts on top]
+    subgraph ZS[Zone S — sources]
+      RCA[RCA inputs]
+      OPT[Optical<br/>CS8416]
+      BT[Bluetooth<br/>deferred, DEC-11]
+      MUX[I²S mux<br/>SN74LVC157A]
+      DAC[PCM5102A DAC<br/>+ level pad]
+    end
+    subgraph ZA[Zone A — analog front end, ±17 V]
+      JACK[3.5 mm jack<br/>+6 dB stage]
+      KIN{K-ANA / K-SRC}
+      FE[Stage 1 Z-buffer<br/>Stage 2 preamp]
+      EQ[Bypass · 10-band graphic EQ<br/>· 5-band parametric EQ]
+      KEQ{K-GIN · K-PIN<br/>K-EQ2 · K-EQ1}
+      OUT[−12 dB pad · volume<br/>· output buffer]
+      KM{K-MUTE}
+    end
+    subgraph ZP[Zone P — power amplifier, L and R]
+      P4[Stage 4<br/>26 dB, Class A to 3.2 W]
+      PROT[Speaker protection<br/>DC · rails · delay · limiter]
+    end
+    subgraph ZD[Zone D — control, +3V3]
+      MCU[MCU<br/>STM32G0C1ME]
+      SENSE[2 × CD4097B<br/>25 sense positions]
+      DRV[Relay coil drivers]
+      DISP[Display<br/>CALCULATED curve]
+      SELS[Source and<br/>EQ-mode selectors]
+    end
+  end
+
+  HS[Heatsink<br/>65 °C thermostat]
+  SPK([Loudspeakers])
+
+  RCA --> KIN
+  JACK --> KIN
+  BT --> MUX
+  OPT --> MUX
+  MUX --> DAC --> KIN
+  KIN --> FE --> EQ --> KEQ --> OUT --> KM --> P4 --> PROT --> SPK
+
+  EQ -. ganged sense sliders / pots .-> SENSE -.-> MCU
+  SELS -.-> MCU
+  MCU -.-> DRV -.-> KIN
+  DRV -.-> KEQ
+  DRV -.-> KM
+  MCU -. I2S_SEL .-> MUX
+  MCU -. XSMT .-> DAC
+  MCU -. control / reset .-> OPT
+  MCU -. control / reset .-> BT
+  MCU -. SPI .-> DISP
+  PROT -. SPK_OFF · SPK_FAULT_L/R .-> MCU
+  PROT -. PSU_OFF_N, latched .-> PSU
+  HS -. enable .-> PSU
+
+  PSU == "N1 ±V_PA ±28 V" ==> P4
+  PSU == "±20 V → LDOs → N2 ±17 V" ==> ZA
+  PSU == "N3 +12 V" ==> PROT
+  PSU == "+6.5 V → LDO → N4 +3V3" ==> ZD
+```
+
+The MCU is a control plane only: no audio passes through it, it sets no EQ parameter and no damage-preventing protection depends on it (section 8). The protection in Zone P works on its own and only reports to the MCU; its single output outside the main board is the latched shutdown line `PSU_OFF_N` to the main converter. Zone S has its own local LDOs, fed from the supply (not drawn).
+
+### 3.2 Signal chain
 
 Every source ends up as a line-level analog signal at the same front end. All four sources therefore pass through the same buffer, preamp, EQ section and power amplifier. Each box below exists twice, once for L and once for R, except the shared ICs.
 
@@ -96,7 +170,7 @@ flowchart LR
 
 The MCU sits outside this chain. It reads the source selector and the EQ-mode selector, then drives the relays, the I²S multiplexer and the DAC soft mute. It also reads the EQ control positions to draw the response curve.
 
-### 3.2 Gain structure
+### 3.3 Gain structure
 
 The signal stays at line level through the front end and the EQ, where the noisy stages are. It is attenuated only after the EQ, so the EQ noise falls with the volume.
 
@@ -110,7 +184,7 @@ The signal stays at line level through the front end and the EQ, where the noisy
 
 The front end runs from ±17 V. That is the highest practical rail under the ±18 V rating of the op-amps.
 
-### 3.3 Board partition
+### 3.4 Board partition
 
 The design uses two boards (DEC-30). The **power-supply PCB** carries the switching supply in a grounded steel compartment, so the main board carries no mains voltage. The **main PCB** carries everything else. It has two layers, with components on the top side only, and is divided into four zones:
 
@@ -123,7 +197,7 @@ The design uses two boards (DEC-30). The **power-supply PCB** carries the switch
 
 The Bluetooth RF section is deferred, because the Bluetooth part may still change (DEC-11). Nothing that depends on the IS2083BM is designed.
 
-### 3.4 Grounding and supply distribution
+### 3.5 Grounding and supply distribution
 
 - Each zone's return (Zone A / signal ground `SGND`, load return `PGND`, Zone D, Zone S) reaches a single star point in Zone P on its own copper path. Load currents never flow through another zone's ground.
 - Zone A gets pre-regulated ±20 V and makes ±17 V locally with low-noise LDOs, so no switching ripple reaches the final analog rails. Every op-amp package gets 100 nF plus 10 µF per rail. Each EQ block gets a ferrite-plus-capacitor branch filter.
@@ -476,4 +550,5 @@ Project documents (by title): Hardware Requirements Rev. 0.82 · Hardware Specif
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 0.2 | 2026-12-04 | New §3.1 system block diagram (boards, zones, supply networks, control and status lines); former §3.1–3.4 renumbered §3.2–3.5. No design content changed |
 | 0.1 | 2026-11-26 | First issue: summary of the design at Hardware Requirements Rev. 0.82, Specifications and Calculations Rev. 0.821, Firmware Rev. 0.2 |
