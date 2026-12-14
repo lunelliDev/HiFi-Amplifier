@@ -9,6 +9,7 @@
 
 #include "heartbeat.h"
 #include "poc_config.h"
+#include "status.h"
 
 #define LED_ON_LEVEL   ((uint32_t)HEARTBEAT_ACTIVE_LEVEL)
 #define LED_OFF_LEVEL  ((uint32_t)(HEARTBEAT_ACTIVE_LEVEL ? 0 : 1))
@@ -20,6 +21,7 @@ static void led_write(bool on)
 {
     gpio_set_level(PIN_HEARTBEAT_LED, on ? LED_ON_LEVEL : LED_OFF_LEVEL);
     s_led_on = on;
+    status_set_hb_led(on);
 }
 
 void heartbeat_init(uint32_t now_ms)
@@ -37,6 +39,7 @@ void heartbeat_init(uint32_t now_ms)
     gpio_config(&cfg);
 
     s_led_on  = false;
+    status_set_hb_led(false);
     s_next_ms = now_ms + HEARTBEAT_HALF_PERIOD_MS;
 }
 

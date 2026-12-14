@@ -1,8 +1,11 @@
 /*
- * PoC #1 - ESP32 DevKit (ESP-IDF v5.5.0), F1: skeleton + heartbeat.
+ * PoC #1 - ESP32 DevKit (ESP-IDF v5.5.0).
  *
+ *  F1: skeleton + heartbeat.
  *  - Boot log line (tag "poc").
  *  - Heartbeat on GPIO 2 (on-board LED), 1 Hz, driven from the super-loop.
+ *  F2: I2C OLED status display (SSD1306 on GPIO 21/22). Optional: if the panel
+ *  does not answer, the firmware runs without it.
  *
  * Structure mirrors the legacy STM32 PoC (firmware/poc/src/main.c): one
  * cooperative 1 ms loop, wrap-safe scheduling, no blocking waits.
@@ -18,8 +21,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "display.h"
 #include "heartbeat.h"
 #include "poc_config.h"
+#include "status.h"
 
 static const char *TAG = "poc";
 
@@ -49,6 +54,7 @@ static void poc_loop(void *arg)
     (void)arg;
 
     heartbeat_init(now_ms());
+    status_set_state(STATUS_RUN);
 
     for (;;) {
         const uint32_t t = now_ms();
@@ -62,6 +68,17 @@ static void poc_loop(void *arg)
 void app_main(void)
 {
     log_boot_info();
+
+    status_set_state(STATUS_BOOT);
+
+    esp_err_t err = display_init();
+    if (err == ESP_OK) {
+        err = display_start();
+    }
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "display not found, continuing without it");
+        ESP_LOGW(TAG, "display error: %s", esp_err_to_name(err));
+    }
 
     BaseType_t ok = xTaskCreate(poc_loop, POC_LOOP_TASK_NAME,
                                 POC_LOOP_STACK_BYTES / sizeof(StackType_t),
