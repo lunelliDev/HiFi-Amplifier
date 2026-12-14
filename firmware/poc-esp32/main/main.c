@@ -7,6 +7,7 @@
  *  F2: I2C OLED status display (SSD1306 on GPIO 21/22). Optional: if the panel
  *  does not answer, the firmware runs without it.
  *  F3 step 1: input indicator on the OLED (column 15 of line 1: J = jack, BT glyph).
+ *  F3 step 2: BOOT button (GPIO 0) switches the input Jack <-> Bluetooth on each press.
  *
  * Structure mirrors the legacy STM32 PoC (firmware/poc/src/main.c): one
  * cooperative 1 ms loop, wrap-safe scheduling, no blocking waits.
@@ -22,6 +23,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "button.h"
 #include "display.h"
 #include "heartbeat.h"
 #include "poc_config.h"
@@ -55,12 +57,27 @@ static void poc_loop(void *arg)
     (void)arg;
 
     heartbeat_init(now_ms());
+    button_init();
     status_set_state(STATUS_RUN);
 
     for (;;) {
         const uint32_t t = now_ms();
 
         heartbeat_poll(t);
+
+        /* Input switch: the only place where the input is changed. Later steps add the
+         * mute -> switch -> settle -> unmute sequence here. */
+        if (button_poll(t)) {
+            status_snapshot_t snap;
+            status_get(&snap);
+            if (snap.input == INPUT_JACK) {
+                status_set_input(INPUT_BT);
+                ESP_LOGI(TAG, "input -> BT");
+            } else {
+                status_set_input(INPUT_JACK);
+                ESP_LOGI(TAG, "input -> JACK");
+            }
+        }
 
         vTaskDelay(pdMS_TO_TICKS(POC_LOOP_PERIOD_MS));
     }

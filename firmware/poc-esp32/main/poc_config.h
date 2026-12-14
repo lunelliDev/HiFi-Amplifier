@@ -34,6 +34,10 @@
 /* ---------------- Input indicator (F3 step 1) ---------------- */
 #define POC_DEFAULT_INPUT           INPUT_JACK  /* status_input_t; status.h must be included */
 
+/* ---------------- BOOT button (F3 step 2) ---------------- */
+#define PIN_BUTTON                  0    /* BOOT button, DevKit; strapping pin at reset only */
+#define BUTTON_ACTIVE_LEVEL         0    /* 0 = pressed (pulled up) */
+
 /* ---------------- Text layout (8 x 16 cell, Terminus bold 8 x 16) ---------------- */
 #define FONT_CELL_W                 8
 #define FONT_CELL_H                 16
