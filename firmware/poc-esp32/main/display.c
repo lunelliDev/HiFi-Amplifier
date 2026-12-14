@@ -4,6 +4,7 @@
  * Frame buffer layout (matches esp_lcd_panel_ssd1306 draw_bitmap): page-major,
  * s_fb[page * OLED_WIDTH + x], bit 0 = top pixel row of the page. A text line is two
  * pages (cell height 16), so text line n lives in pages 2n and 2n + 1.
+ * While a notification is active (F3 step 4b) it replaces the status screen.
  * Not verified on hardware.
  */
 #include <stdbool.h>
@@ -89,7 +90,21 @@ static void fb_draw_string(int line, int col, const char *s)
 }
 
 /* ---------------- Screen content ---------------- */
-static void render_screen(const status_snapshot_t *snap, uint32_t up_s)
+/* A notification is active for NOTIFY_MS after its post time (same esp_timer base). */
+static bool notify_active(const status_snapshot_t *snap, uint32_t now_ms)
+{
+    return (snap->notify_seq != 0) && ((now_ms - snap->notify_post_ms) < (uint32_t)NOTIFY_MS);
+}
+
+/* The two notification lines (each already at most 16 characters). */
+static void render_notify(const status_snapshot_t *snap)
+{
+    fb_clear();
+    fb_draw_string(LINE_TITLE, 0, snap->notify_line0);
+    fb_draw_string(LINE_STATUS, 0, snap->notify_line1);
+}
+
+static void render_status(const status_snapshot_t *snap, uint32_t up_s)
 {
     /* 16 characters + terminator; longer strings are truncated by snprintf. */
     char buf[DISPLAY_TEXT_COLS + 1];
@@ -125,12 +140,19 @@ static void render_screen(const status_snapshot_t *snap, uint32_t up_s)
                    (snap->input == INPUT_BT) ? GLYPH_BT_STR : "J");
 }
 
-/* Takes a status snapshot, renders it into the frame buffer and returns both. */
-static void render_current(status_snapshot_t *snap, uint32_t *up_s)
+/* Takes a status snapshot, renders the notification or the status screen into the frame
+ * buffer and returns the snapshot, the uptime (s) and whether a notification is shown. */
+static void render_current(status_snapshot_t *snap, uint32_t *up_s, bool *notify_shown)
 {
+    const int64_t now_us = esp_timer_get_time();
     status_get(snap);
-    *up_s = (uint32_t)(esp_timer_get_time() / 1000000);
-    render_screen(snap, *up_s);
+    *up_s = (uint32_t)(now_us / 1000000);
+    *notify_shown = notify_active(snap, (uint32_t)(now_us / 1000));
+    if (*notify_shown) {
+        render_notify(snap);
+    } else {
+        render_status(snap, *up_s);
+    }
 }
 
 /* ---------------- Panel bring-up ---------------- */
@@ -226,7 +248,8 @@ esp_err_t display_init(void)
     /* First frame. */
     status_snapshot_t snap;
     uint32_t up_s;
-    render_current(&snap, &up_s);
+    bool     notify_shown;
+    render_current(&snap, &up_s, &notify_shown);
     err = esp_lcd_panel_draw_bitmap(s_panel, 0, 0, OLED_WIDTH, OLED_HEIGHT, s_fb);
     if (err != ESP_OK) {
         release_handles();
@@ -243,6 +266,7 @@ static void display_task(void *arg)
     (void)arg;
 
     bool     have_frame   = false;
+    bool     last_notify  = false;
     uint32_t last_version = 0;
     uint32_t last_up_s    = 0;
     int64_t  next_log_us  = 0;
@@ -250,17 +274,23 @@ static void display_task(void *arg)
     for (;;) {
         status_snapshot_t snap;
         uint32_t up_s;
+        bool     notify_shown;
 
-        render_current(&snap, &up_s);
+        render_current(&snap, &up_s, &notify_shown);
 
-        /* Send only when the status or the displayed uptime second changed. A failed
-         * transfer keeps the old "last" values, so it is retried on the next period. */
-        if (!have_frame || snap.version != last_version || up_s != last_up_s) {
+        /* Send when the status or a notification changed, when the uptime second changed
+         * on the status screen, or once when a notification starts or expires (the status
+         * screen returns). A failed transfer keeps the old "last" values, so it is retried
+         * on the next period. */
+        const bool uptime_changed = !notify_shown && (up_s != last_up_s);
+        if (!have_frame || snap.version != last_version || uptime_changed
+            || notify_shown != last_notify) {
             const esp_err_t err = esp_lcd_panel_draw_bitmap(s_panel, 0, 0, OLED_WIDTH, OLED_HEIGHT, s_fb);
             if (err == ESP_OK) {
                 have_frame   = true;
                 last_version = snap.version;
                 last_up_s    = up_s;
+                last_notify  = notify_shown;
             } else {
                 const int64_t now_us = esp_timer_get_time();
                 if (now_us >= next_log_us) {

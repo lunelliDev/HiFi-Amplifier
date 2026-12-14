@@ -11,6 +11,8 @@
  *  F3 step 3: relay 1 (GPIO 16) follows the input: jack = off, Bluetooth = on.
  *  F3 step 4a: Bluetooth A2DP sink, mono mix on the internal DAC (GPIO 25); every
  *  input change runs the mute -> relay -> settle -> unmute sequence.
+ *  F3 step 4b: notification screens (2 s) for Bluetooth connect / disconnect (phone
+ *  name or address) and for input changes.
  *
  * Structure mirrors the legacy STM32 PoC (firmware/poc/src/main.c): one
  * cooperative 1 ms loop, wrap-safe scheduling, no blocking waits.

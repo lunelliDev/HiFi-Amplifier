@@ -3,7 +3,7 @@
 Proof of concept on an ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash, USB-serial
 `/dev/ttyUSB0`), ESP-IDF v5.5.0. Not verified on hardware.
 
-Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 4a (Bluetooth A2DP sink, mono mix on the internal DAC, GPIO 25; every input change mutes, switches the relay and unmutes), on top of F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
+Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 4b (notification screens: Bluetooth connect / disconnect with the phone name or address, and the input change, shown for 2 s), on top of F3 step 4a (Bluetooth A2DP sink, mono mix on the internal DAC, GPIO 25; every input change mutes, switches the relay and unmutes), on top of F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
 
 ## Build, flash, monitor
 
@@ -67,6 +67,22 @@ GPIO 25 is now the DAC output (F3 step 4a).
 GPIO 25 → 1–10 µF coupling capacitor → relay 1 NO (the relay contact that is closed when
 Bluetooth is selected). The DAC sits at about 1.65 V DC and swings about 1 V RMS, hotter
 than line level: add a divider between the capacitor and the amplifier input if it clips.
+
+### Notifications (F3 step 4b)
+
+A notification replaces the status screen on the OLED for 2 s, then the status screen
+returns. A new notification replaces the current one and restarts the 2 s.
+
+| Event | Line 0 | Line 1 |
+| --- | --- | --- |
+| Phone connects | `BT connected` | Phone's name, or its address if the name is not known yet |
+| Phone disconnects | `BT disconnected` | Phone's name, or its address |
+| BOOT button changes the input | `Source:` | `Jack`, or the Bluetooth glyph + ` Bluetooth` |
+
+The phone name comes from the pairing, or from a remote name request on each A2DP
+connection (so a phone that is already paired shows its name too). Names are cut to 16
+characters. The address is shown without colons (12 hex digits, e.g. `3c5a1b2d4e5f`) because
+the full `xx:xx:xx:xx:xx:xx` form does not fit a line.
 
 ### Relay module (F3 step 3)
 
