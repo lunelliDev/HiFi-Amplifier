@@ -1,7 +1,9 @@
 # ESP32 PoC (amp_poc)
 
 Proof of concept on an ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash, USB-serial
-`/dev/ttyUSB0`), ESP-IDF v5.5.0. Not verified on hardware.
+`/dev/ttyUSB0`), ESP-IDF v5.5.0. F1–F4 were checked on the bench on 2026-12-14, except the
+relay click test, which needs a 12 V supply. Session record, decisions and open items:
+[WORKLOG.md](WORKLOG.md).
 
 Functional specification: [SPEC.md](SPEC.md). Current functionality: F4 (volume pot watched on GPIO 34, "Volume" notification with a bar and the percentage), on top of F3 step 4b (notification screens: Bluetooth connect / disconnect with the phone name or address, and the input change, shown for 2 s), on top of F3 step 4a (Bluetooth A2DP sink, mono mix on the internal DAC, GPIO 25; every input change mutes, switches the relay and unmutes), on top of F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
 
@@ -19,7 +21,7 @@ idf.py -p /dev/ttyUSB0 flash monitor
 sink (Bluedroid, no BLE), the internal DAC without 16-bit alignment and the 4 MB single
 large-app partition table. Delete `sdkconfig` after changing the defaults.
 
-## Pins (F1, F2, F3)
+## Pins (F1–F4)
 
 | GPIO | Use | Notes |
 | --- | --- | --- |
