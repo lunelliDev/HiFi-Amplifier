@@ -19,4 +19,30 @@
 #define HEARTBEAT_HALF_PERIOD_MS    500  /* toggle period -> 1 Hz blink */
 #define HEARTBEAT_ACTIVE_LEVEL      1    /* 1 = GPIO high lights the LED */
 
+/* ---------------- I2C bus (OLED) ---------------- */
+#define PIN_I2C_SDA                 21
+#define PIN_I2C_SCL                 22
+#define I2C_PORT_NUM                0
+#define I2C_FREQ_HZ                 400000
+#define I2C_GLITCH_IGNORE_CNT       7
+
+/* ---------------- OLED panel (SSD1306, 128 x 64) ---------------- */
+#define OLED_I2C_ADDR               0x3C
+#define OLED_WIDTH                  128
+#define OLED_HEIGHT                 64
+#define OLED_HIDDEN_TOP_ROWS        1    /* y = 0 is hidden by the glass: never draw there */
+
+/* ---------------- Text layout (8 x 16 cell, Terminus bold 8 x 16) ---------------- */
+#define FONT_CELL_W                 8
+#define FONT_CELL_H                 16
+#define DISPLAY_TEXT_COLS           (OLED_WIDTH / FONT_CELL_W)   /* 16 */
+#define DISPLAY_TEXT_LINES          (OLED_HEIGHT / FONT_CELL_H)  /* 4 */
+
+/* ---------------- Display task ---------------- */
+#define DISPLAY_TASK_NAME           "display"
+#define DISPLAY_TASK_STACK_BYTES    4096
+#define DISPLAY_TASK_PRIORITY       3    /* below poc_loop (5): I2C never delays the loop */
+#define DISPLAY_PERIOD_MS           200  /* max 5 Hz refresh */
+#define DISPLAY_LOG_PERIOD_US       5000000  /* rate limit for refresh error logs */
+
 #endif /* POC_CONFIG_H */

@@ -59,3 +59,148 @@ firmware/poc-esp32/
 - `idf.py set-target esp32 && idf.py build` in `firmware/poc-esp32/` succeeds with no
   compiler warnings from the project's own files.
 - Not flashed or checked on the board by the implementer; bench check is a separate step.
+
+## F2 — I²C OLED status display (approved 2026-12-14)
+
+Scope: a status screen on a small I²C OLED, built so later functions can add lines
+without changing the display code.
+
+### Panel (identified on the bench, 2026-12-14)
+
+- Controller SSD1306, 128 × 64, I²C address 0x3C, 3.3 V.
+- Wiring: SDA = GPIO 21, SCL = GPIO 22, I²C at 400 kHz (internal pull-ups enabled as well).
+- Orientation: the identification test drew correctly with segment remap 0xA1 and COM scan
+  0xC8. ESP-IDF's driver sends 0xA0/0xC0 at init, so call
+  `esp_lcd_panel_mirror(panel, true, true)` after init to get the same orientation.
+- Display offset 0 (no 0xD3 shift).
+- Only 63 rows are visible: **the top pixel row (y = 0) is hidden by the glass.** Never put
+  information on y = 0.
+
+### Driver
+
+- `driver/i2c_master.h` (new master driver) + ESP-IDF's built-in `esp_lcd` SSD1306 panel
+  (`esp_lcd_new_panel_io_i2c` with the master-bus handle, `esp_lcd_new_panel_ssd1306` with
+  `esp_lcd_panel_ssd1306_config_t.height = 64`). No component-registry dependencies, no LVGL.
+- 1 KB monochrome frame buffer in RAM, pushed with `esp_lcd_panel_draw_bitmap`. Check the
+  bit layout the SSD1306 driver expects (page-major, 8 vertical pixels per byte, LSB = top).
+
+### Text
+
+- Built-in 5 × 7 font, printable ASCII 0x20–0x7E, in `font5x7.c/.h`.
+- Character cell 6 × 8 pixels: 21 characters × 8 text lines. The glyph occupies rows 1–7 of
+  its cell; **row 0 of every cell is blank**, so text line 0 loses nothing to the hidden row.
+- Functions at least: clear frame buffer, draw string at (text line, column) with clipping at
+  21 characters, draw a 1-pixel horizontal line at a given y.
+
+### Screen layout
+
+| Text line | Content | Example |
+| --- | --- | --- |
+| 0 | Project name + firmware version (`esp_app_get_description()->version`), truncated to 21 chars | `amp_poc bd4bad9` |
+| 1 | 1-pixel horizontal separator across the width, in the middle of the cell (y = 12) | |
+| 2 | Device state | `State: BOOT` / `State: RUN` |
+| 3 | Uptime, hh:mm:ss (hours may exceed 99 → widen, never wrap) | `Up: 00:12:34` |
+| 4 | Heartbeat indicator, follows the LED | `HB: *` (LED on) / `HB:` (LED off) |
+| 5–7 | Empty, reserved for later functions | |
+
+### Modules
+
+- `status.c/.h`: holds the shared device status — state (`STATUS_BOOT`, `STATUS_RUN`; enum
+  extendable later), heartbeat LED state, and a change counter. Setters are called by the
+  modules that own the value; the display takes a consistent snapshot through a getter.
+  Protect it with a FreeRTOS critical section (`portMUX_TYPE`), since writer (loop task) and
+  reader (display task) may run on different cores. Uptime is not stored: the display
+  computes it from `esp_timer_get_time()`.
+- `display.c/.h`: `display_init()` (I²C bus, panel, first frame) returns `ESP_OK` or an
+  error; `display_start()` creates the display task.
+- `heartbeat.c`: additionally reports the LED state to `status` on each toggle.
+- `main.c`: `app_main` sets `STATUS_BOOT`, calls `display_init()` (if it fails: log a
+  warning `display not found, continuing without it` and do not start the display task),
+  then `display_start()` if init succeeded, then creates `poc_loop`. `poc_loop` sets
+  `STATUS_RUN` after `heartbeat_init()`.
+
+### Display task
+
+- Task `display`, stack 4096 bytes, priority **lower** than `poc_loop` (e.g. 3), so the 1 ms
+  loop and heartbeat timing are never delayed by an I²C transfer (a full frame ≈ 25 ms).
+- Wakes every 200 ms (`DISPLAY_PERIOD_MS`, max 5 Hz); redraws and sends the frame only if
+  the status snapshot or the displayed uptime second changed since the last frame.
+- An I²C error during a refresh is logged (rate-limited, at most once per 5 s) and the task
+  keeps running; it never stops the firmware.
+
+### Configuration (`poc_config.h`)
+
+`PIN_I2C_SDA` 21, `PIN_I2C_SCL` 22, `I2C_FREQ_HZ` 400000, `OLED_I2C_ADDR` 0x3C,
+`OLED_WIDTH` 128, `OLED_HEIGHT` 64, `OLED_HIDDEN_TOP_ROWS` 1, `DISPLAY_PERIOD_MS` 200,
+display task name, stack and priority.
+
+### Reserved pins (update)
+
+The future I²S data line (DOUT) moves from GPIO 22 to **GPIO 27** (GPIO 22 is now SCL).
+Update the README pin tables: F2 pins in use (21, 22) and the reserved table.
+
+### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Not flashed or checked on the board by the implementer; bench check is a separate step.
+
+## F2 rev. 1 — larger text: Terminus 8 × 16 bold, 4 lines (approved 2026-12-14)
+
+Bench result of F2: orientation correct (mirror x and y), but the 5 × 7 font is unreadable
+on this panel (low quality, large pixels; some glyphs of the hand-written table also badly
+drawn). This revision **replaces** the "Text" and "Screen layout" sections of F2 and adds
+a panel-state reset; everything else in F2 stays.
+
+### Font
+
+- Source: Terminus Font, bold 8 × 16, file `/usr/share/kbd/consolefonts/ter-116b.psf.gz`
+  (Arch package `terminus-font`). Format PSF1: 4-byte header (`0x36 0x04`, mode, height =
+  16), then 16 bytes per glyph, one byte per row, MSB = leftmost pixel; for 0x20–0x7E the
+  glyph index equals the ASCII code. In this font the top row (row 0) is blank for every
+  printable character except the backtick, so the hidden top pixel row costs nothing.
+- Generator `tools/gen_font8x16.py` (tracked): reads that file, takes 0x20–0x7E only, and
+  writes `main/font8x16.c` (95 × 16 bytes, row-major, MSB = left, one comment per glyph with
+  its character). `main/font8x16.h` exposes `font8x16_glyph(char)` returning 16 bytes, `?`
+  for characters outside the range. The generator is run once; the generated `.c` is
+  committed so the build does not need the font installed.
+- Licence: SIL Open Font License 1.1. Copy `/usr/share/licenses/terminus-font/LICENSE` to
+  `firmware/poc-esp32/licenses/Terminus-Font-OFL.txt`; the header comment of
+  `font8x16.c` names the source font, its copyright line and the licence.
+- Remove the 5 × 7 font (`font5x7.c/.h`) and its use.
+
+### Text
+
+- Cell 8 × 16 pixels: 16 characters × 4 text lines. Text line n occupies frame-buffer pages
+  2n and 2n + 1; convert each glyph row (MSB = left) into the page-major buffer
+  (LSB = top) — glyph rows 0–7 into page 2n, rows 8–15 into page 2n + 1.
+- Drawing functions: clear frame buffer, draw string at (text line, column) clipped at
+  16 characters. The horizontal-line helper and the separator are no longer used.
+
+### Screen layout
+
+| Text line | Content | Example |
+| --- | --- | --- |
+| 0 | Project name + firmware version, truncated to 16 chars | `amp_poc bd4bad9` |
+| 1 | State (padded to 5 chars), uptime hh:mm:ss, heartbeat in column 15 | `RUN  00:12:34  *` / `BOOT 00:00:00   ` |
+| 2–3 | Empty, reserved for later functions | |
+
+Uptime hours widen past 99 (`RUN  100:00:00 *`); the uptime is clipped so it never
+overwrites column 15. Heartbeat: `*` when the LED is on, space when off.
+
+### Panel-state reset
+
+ESP-IDF's SSD1306 init does not set the display offset or the start line, and the panel
+keeps its registers across ESP32 resets (it stays powered). After `esp_lcd_panel_init()`,
+send display offset 0 (`0xD3, 0x00`) and start line 0 (`0x40`) through the panel IO
+(`esp_lcd_panel_io_tx_param`), then the mirror (x and y) as in F2.
+
+### Configuration (`poc_config.h`)
+
+Replace the text-layout constants: `FONT_CELL_W` 8, `FONT_CELL_H` 16,
+`DISPLAY_TEXT_COLS` 16, `DISPLAY_TEXT_LINES` 4.
+
+### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- The generator's output is checked by printing a few glyphs as text art (e.g. `A g 9 *`).
+- Not flashed or checked on the board by the implementer.
