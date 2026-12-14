@@ -3,7 +3,7 @@
 Proof of concept on an ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash, USB-serial
 `/dev/ttyUSB0`), ESP-IDF v5.5.0. Not verified on hardware.
 
-Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 2 (BOOT button switches the input, shown on the OLED), on top of F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font). F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
+Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), on top of F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
 
 ## Build, flash, monitor
 
@@ -23,6 +23,7 @@ idf.py -p /dev/ttyUSB0 flash monitor
 | --- | --- | --- |
 | 0 | BOOT button (`PIN_BUTTON`) | DevKit BOOT button, active low, internal pull-up, no software debounce yet; strapping pin at reset only |
 | 2 | Heartbeat LED (`PIN_HEARTBEAT_LED`) | On-board LED, 1 Hz blink, active high |
+| 16 | Relay 1 In1 (`PIN_RELAY`) | SRD-12VDC-SL-C module, active low; off = jack, on = Bluetooth |
 | 21 | I²C SDA (`PIN_I2C_SDA`) | OLED, internal pull-up enabled, 400 kHz |
 | 22 | I²C SCL (`PIN_I2C_SCL`) | OLED, internal pull-up enabled |
 
@@ -37,10 +38,34 @@ The font is Terminus Font bold 8 × 16 (SIL Open Font License 1.1). `main/font8x
 generated from `/usr/share/kbd/consolefonts/ter-116b.psf.gz` by `tools/gen_font8x16.py`
 and committed; the licence text is in `licenses/Terminus-Font-OFL.txt`.
 
-Reserved for later functionality (not used in F1 or F2):
+Reserved for later functionality:
 
 | Use | GPIO |
 | --- | --- |
 | Potentiometer (ADC1_CH6) | 34 |
-| Relays K1…K4 | 16, 17, 18, 19 |
-| I²S to DAC (BCK, WS, DOUT) | 26, 25, **27** (DOUT moved from 22, now SCL) |
+| DAC output, mono (F3 step 4, internal DAC) | 25 |
+
+GPIO 17, 18 and 19 (relays K2…K4) and the former I²S reservation (26, 25, 27) are released.
+
+### Relay module (F3 step 3)
+
+2-channel module, Songle SRD-12VDC-SL-C relays (12 V coils), PC817 inputs, active low.
+Only relay 1 (In1) is used.
+
+**Remove the JD-VCC jumper.** With the jumper fitted and the coil supply at 12 V, an
+undriven GPIO is pulled to about 10 V and current flows through the ESP32 pin's protection
+diode.
+
+| Module pin | Connect to |
+| --- | --- |
+| JD-VCC (3-pin header) | +12 V supply (relay coils) |
+| GND (3-pin header) | 12 V supply ground |
+| VCC (4-pin header) | ESP32 3V3 |
+| GND (4-pin header) | ESP32 GND |
+| In1 | GPIO 16 |
+| In2 | not connected |
+
+Contacts (mono): COM → amplifier / headphone input; NC (relay off) → jack; NO (relay on) →
+ESP32 DAC output (GPIO 25, step 4, through a coupling capacitor). Relay off is the default at
+boot, reset and when the ESP32 is unpowered. These are power relays; their contacts may be
+noisy on low-level audio.

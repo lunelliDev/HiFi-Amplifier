@@ -38,6 +38,10 @@
 #define PIN_BUTTON                  0    /* BOOT button, DevKit; strapping pin at reset only */
 #define BUTTON_ACTIVE_LEVEL         0    /* 0 = pressed (pulled up) */
 
+/* ---------------- Relay (F3 step 3) ---------------- */
+#define PIN_RELAY                   16   /* relay 1 (In1) of the SRD module */
+#define RELAY_ACTIVE_LEVEL          0    /* 0 = GPIO low energises the relay (active low) */
+
 /* ---------------- Text layout (8 x 16 cell, Terminus bold 8 x 16) ---------------- */
 #define FONT_CELL_W                 8
 #define FONT_CELL_H                 16

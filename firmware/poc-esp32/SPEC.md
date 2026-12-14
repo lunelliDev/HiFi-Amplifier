@@ -350,3 +350,61 @@ routing and no Bluetooth stack yet.
 - `idf.py build` succeeds with no compiler warnings from the project's own files.
 - Not flashed by the implementer. Bench check: each short press flips the indicator
   exactly once, holding changes nothing, quick repeated presses each count.
+
+### F3 step 3 — relay switching, mono (approved 2026-12-14)
+
+Scope: one relay follows the selected input. The PoC is **mono** (user decision). No ESP32
+audio yet (step 4: Bluetooth A2DP sink → internal DAC on GPIO 25, mono mix).
+
+#### Relay module (from a photo, 2026-12-14)
+
+2-channel module, Songle **SRD-12VDC-SL-C** relays (12 V coils), PC817 optocoupler inputs,
+**active low** (IN pulled low = relay on), JD-VCC jumper. Only relay 1 (In1) is used.
+
+Wiring — **the JD-VCC jumper must be removed**: with the jumper fitted and VCC = 12 V, an
+undriven GPIO (reset, flashing) is pulled to ≈ 10 V and current flows through the ESP32
+pin's protection diode; with VCC = 5 V a 3.3 V high may not switch the input off.
+
+| Module pin | Connect to |
+| --- | --- |
+| JD-VCC (3-pin header) | +12 V supply (relay coils) |
+| GND (3-pin header) | 12 V supply ground |
+| VCC (4-pin header) | ESP32 3V3 |
+| GND (4-pin header) | ESP32 GND |
+| In1 | ESP32 GPIO 16 |
+| In2 | not connected |
+
+Contacts (mono): COM → amplifier / headphone input; NC (relay off) → jack; NO (relay on) →
+ESP32 DAC output (GPIO 25 through a coupling capacitor, step 4). Relay off = jack is the
+fail-safe default (boot, reset, ESP32 unpowered). These are power relays; their contacts
+may be noisy on low-level audio — acceptable for the PoC (the product uses signal relays).
+
+#### Behaviour
+
+- Input Jack → relay off; input Bluetooth → relay on. Follows every switch of the input.
+- Each relay change logs one line, tag `poc`: `relay -> JACK (off)` / `relay -> BT (on)`.
+- Boot: relay off. The off level (high, `!RELAY_ACTIVE_LEVEL`) is written before GPIO 16
+  becomes an output (as in the legacy PoC `gpio_init()`); the relay is set to match the
+  boot input (Jack → off) before `STATUS_RUN`.
+
+#### Implementation
+
+- New module `relay.c/.h`: `relay_init()` (off level first, then output, push-pull, no
+  pulls) and `relay_set(bool on)` (writes the level for `RELAY_ACTIVE_LEVEL`; logs only on a
+  real change).
+- `main.c`: the input switch in `poc_loop` (the single place where the input changes) calls
+  `relay_set(new_input == INPUT_BT)` right after `status_set_input()`. A helper such as
+  `apply_input(status_input_t)` may group status, relay and log, so step 4 can add the
+  mute → switch → settle → unmute sequence there. `relay_init()` is called in `poc_loop`
+  before `STATUS_RUN`, and the relay is set for `POC_DEFAULT_INPUT`.
+- `poc_config.h`: `PIN_RELAY` 16, `RELAY_ACTIVE_LEVEL` 0 (active low).
+- README: wiring table above with the jumper warning; pins in use add GPIO 16; reserved
+  pins become: GPIO 25 = DAC output (step 4). The former I²S reservation (26/25/27) and
+  K2…K4 (17, 18, 19) are released.
+
+#### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Bench check now (no 12 V available): jumper removed, JD-VCC open, VCC = 3V3; the module's
+  input LED is on with the Bluetooth indicator, off with `J`, off after reset.
+- **Open:** click / contact test once a 12 V supply is available.
