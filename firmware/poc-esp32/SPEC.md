@@ -508,3 +508,88 @@ Implemented after 4a is checked on the bench.
 - `BT disconnected` uses the cached name of that address, or its address if no name is cached.
 - The display checks expiry once per 200 ms period, so the status screen returns up to 200 ms
   after the 2 s.
+
+## F4 — Volume watching + volume notification (approved 2026-12-14)
+
+Scope: the ESP32 **watches** a volume potentiometer and shows its position; it never
+touches the audio (as in the product: the MCU reads controls, never sets audio). A ganged
+pot can later carry the audio on its other section without firmware changes.
+
+### Wiring
+
+| Pot pin | Connect to |
+| --- | --- |
+| One end | 3V3 |
+| Other end | GND |
+| Wiper | GPIO 34 (ADC1 channel 6, input only) |
+
+Pot: **20 kΩ** linear (bench part). Its source impedance reaches 5 kΩ at mid-travel, high
+for the ESP32 ADC's sampling capacitor: fit **100 nF from the wiper to GND** (recommended,
+also reduces noise).
+
+### Reading (base: legacy PoC `sample_pot()` and `INIT_WAIT_MS`)
+
+- ESP-IDF one-shot ADC driver (`esp_adc/adc_oneshot.h`), ADC1 channel 6, 12-bit,
+  attenuation 12 dB (`ADC_ATTEN_DB_12`), raw counts (no calibration).
+- Sample every `VOL_SAMPLE_MS` (5) from the 1 ms loop; IIR filter α = 1/8 exactly as the
+  legacy code (accumulator = filtered × 8, first sample initialises it).
+- Percent: `pct = (filtered − VOL_RAW_MIN) × 100 / (VOL_RAW_MAX − VOL_RAW_MIN)`, rounded,
+  clamped to 0…100. Defaults `VOL_RAW_MIN` 0, `VOL_RAW_MAX` 4095 (to be set on the bench).
+- A new value is reported only if it differs from the last reported value by ≥
+  `VOL_HYST_PCT` (2), or if it is 0 or 100 and differs from the last reported value.
+- Boot: after `VOL_INIT_WAIT_MS` (100) of sampling, the first value is taken as the
+  reported value silently (no notification), and logged once: `volume NN% (raw RRRR)`.
+- Each reported change logs `volume NN% (raw RRRR)` (tag `poc`) — the raw value is used to
+  set `VOL_RAW_MIN` / `VOL_RAW_MAX` on the bench.
+
+### Notification
+
+- Each reported change calls `status_notify("Volume", line1)`, so the notification stays
+  while the pot moves and disappears 2 s (`NOTIFY_MS`) after the last change.
+- Line 1: a 10-cell bar, one cell per 10 % (`filled = (pct + 5) / 10`), a space, then the
+  percentage right-aligned in 4 characters: e.g. `\x02\x02\x02\x02\x02\x02\x02\x03\x03\x03  65%`
+  (10 + 1 + 4 = 15 characters).
+- Two new custom glyphs in `glyphs_custom.c` (same format as the Bluetooth glyph):
+
+```
+       filled '\x02'      empty '\x03'
+row  0 ........  0x00     ........  0x00
+row  1 ........  0x00     ........  0x00
+row  2 ........  0x00     ........  0x00
+row  3 #######.  0xFE     #######.  0xFE
+row  4 #######.  0xFE     #.....#.  0x82
+row  5 #######.  0xFE     #.....#.  0x82
+row  6 #######.  0xFE     #.....#.  0x82
+row  7 #######.  0xFE     #.....#.  0x82
+row  8 #######.  0xFE     #.....#.  0x82
+row  9 #######.  0xFE     #.....#.  0x82
+row 10 #######.  0xFE     #.....#.  0x82
+row 11 #######.  0xFE     #.....#.  0x82
+row 12 #######.  0xFE     #######.  0xFE
+row 13 ........  0x00     ........  0x00
+row 14 ........  0x00     ........  0x00
+row 15 ........  0x00     ........  0x00
+```
+
+  `GLYPH_BAR_FULL_CHAR '\x02'` / `GLYPH_BAR_EMPTY_CHAR '\x03'` (and `_STR` macros).
+
+### Implementation
+
+- New module `volume.c/.h`: `volume_init(uint32_t now_ms)` (ADC unit + channel; on an ADC
+  init error log a warning and keep the firmware running with the volume disabled) and
+  `volume_poll(uint32_t now_ms)` (wrap-safe 5 ms scheduling, filter, percent, report),
+  called from `poc_loop` like the heartbeat and button.
+- `status`: new field `volume_pct` (0…100) with `status_set_volume()` (bumps the change
+  counter only on a real change) and in the snapshot; not shown on the status screen.
+- `poc_config.h`: `PIN_VOLUME` 34, `VOL_ADC_CHANNEL` ADC_CHANNEL_6, `VOL_SAMPLE_MS` 5,
+  `VOL_INIT_WAIT_MS` 100, `VOL_RAW_MIN` 0, `VOL_RAW_MAX` 4095, `VOL_HYST_PCT` 2.
+- README: wiring table with the 100 nF note; GPIO 34 moves from reserved to in use;
+  current functionality "F4".
+
+### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Not flashed by the implementer. Bench: turning the pot shows the notification with a
+  moving bar and percentage; it disappears 2 s after the pot stops; no flicker with the
+  pot at rest; both ends reach 0 % and 100 % (after `VOL_RAW_MIN` / `VOL_RAW_MAX` are set
+  from the logged raw values).

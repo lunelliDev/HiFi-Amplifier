@@ -13,6 +13,8 @@
  *  input change runs the mute -> relay -> settle -> unmute sequence.
  *  F3 step 4b: notification screens (2 s) for Bluetooth connect / disconnect (phone
  *  name or address) and for input changes.
+ *  F4: volume pot on GPIO 34 (ADC1 channel 6) watched and filtered; each change shows a
+ *  "Volume" notification with a bar and the percentage. The audio is not touched.
  *
  * Structure mirrors the legacy STM32 PoC (firmware/poc/src/main.c): one
  * cooperative 1 ms loop, wrap-safe scheduling, no blocking waits.
@@ -36,6 +38,7 @@
 #include "poc_config.h"
 #include "relay.h"
 #include "status.h"
+#include "volume.h"
 
 static const char *TAG = "poc";
 
@@ -66,6 +69,7 @@ static void poc_loop(void *arg)
 
     heartbeat_init(now_ms());
     button_init();
+    volume_init(now_ms());
     relay_init();
     input_ctrl_init(POC_DEFAULT_INPUT, now_ms());   /* mute, relay, settle, unmute if BT */
     status_set_state(STATUS_RUN);
@@ -79,6 +83,8 @@ static void poc_loop(void *arg)
             input_ctrl_toggle(t);
         }
         input_ctrl_poll(t);
+
+        volume_poll(t);
 
         vTaskDelay(pdMS_TO_TICKS(POC_LOOP_PERIOD_MS));
     }

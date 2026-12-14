@@ -3,7 +3,7 @@
 Proof of concept on an ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash, USB-serial
 `/dev/ttyUSB0`), ESP-IDF v5.5.0. Not verified on hardware.
 
-Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 4b (notification screens: Bluetooth connect / disconnect with the phone name or address, and the input change, shown for 2 s), on top of F3 step 4a (Bluetooth A2DP sink, mono mix on the internal DAC, GPIO 25; every input change mutes, switches the relay and unmutes), on top of F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
+Functional specification: [SPEC.md](SPEC.md). Current functionality: F4 (volume pot watched on GPIO 34, "Volume" notification with a bar and the percentage), on top of F3 step 4b (notification screens: Bluetooth connect / disconnect with the phone name or address, and the input change, shown for 2 s), on top of F3 step 4a (Bluetooth A2DP sink, mono mix on the internal DAC, GPIO 25; every input change mutes, switches the relay and unmutes), on top of F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
 
 ## Build, flash, monitor
 
@@ -29,6 +29,7 @@ large-app partition table. Delete `sdkconfig` after changing the defaults.
 | 25 | DAC output, channel 0 (`PIN_DAC_OUT`) | Internal DAC, mono mix of the Bluetooth stream; reaches the amplifier only through relay 1 NO (see below) |
 | 21 | I²C SDA (`PIN_I2C_SDA`) | OLED, internal pull-up enabled, 400 kHz |
 | 22 | I²C SCL (`PIN_I2C_SCL`) | OLED, internal pull-up enabled |
+| 34 | Volume pot wiper, ADC1 channel 6 (`PIN_VOLUME`) | Input only, no pulls; see the volume section (F4) |
 
 OLED: 0.91″ SSD1306 128 × 32, I²C address 0x3C, 3.3 V. The screen shows two text lines
 of 16 characters: project and version, then state, uptime and the selected input in the
@@ -41,11 +42,7 @@ The font is Terminus Font bold 8 × 16 (SIL Open Font License 1.1). `main/font8x
 generated from `/usr/share/kbd/consolefonts/ter-116b.psf.gz` by `tools/gen_font8x16.py`
 and committed; the licence text is in `licenses/Terminus-Font-OFL.txt`.
 
-Reserved for later functionality:
-
-| Use | GPIO |
-| --- | --- |
-| Potentiometer (ADC1_CH6) | 34 |
+Reserved for later functionality: none listed yet.
 
 GPIO 17, 18 and 19 (relays K2…K4) and the former I²S reservation (26, 25, 27) are released;
 GPIO 25 is now the DAC output (F3 step 4a).
@@ -67,6 +64,26 @@ GPIO 25 is now the DAC output (F3 step 4a).
 GPIO 25 → 1–10 µF coupling capacitor → relay 1 NO (the relay contact that is closed when
 Bluetooth is selected). The DAC sits at about 1.65 V DC and swings about 1 V RMS, hotter
 than line level: add a divider between the capacitor and the amplifier input if it clips.
+
+### Volume pot (F4)
+
+The ESP32 watches a 20 kΩ linear potentiometer on GPIO 34 and shows its position. It never
+touches the audio: the pot is for later use, with a ganged section on the audio path.
+
+| Pot pin | Connect to |
+| --- | --- |
+| One end | 3V3 |
+| Other end | GND |
+| Wiper | GPIO 34 (ADC1 channel 6) |
+
+Fit **100 nF from the wiper to GND**: the pot's source impedance reaches 5 kΩ at mid-travel,
+too high for the ADC's sampling capacitor, and the capacitor also reduces noise.
+
+The wiper is sampled every 5 ms (12-bit, 12 dB attenuation, IIR filter α = 1/8). The first
+value after boot is taken silently. Each change of 2 % or more (and reaching 0 % or 100 %)
+is logged as `volume NN% (raw RRRR)` and shown as a `Volume` notification: a 10-cell bar
+and the percentage. The raw range (`VOL_RAW_MIN` 0, `VOL_RAW_MAX` 4095) is a default to set
+on the bench from the logged raw values.
 
 ### Notifications (F3 step 4b)
 

@@ -65,6 +65,15 @@
 #define T_MUTE_MS                   20       /* output muted before the relay moves */
 #define T_SETTLE_MS                 30       /* relay settling before the output is unmuted */
 
+/* ---------------- Volume watching (F4) ---------------- */
+#define PIN_VOLUME                  34       /* volume pot wiper, ADC1 channel 6, input only */
+#define VOL_ADC_CHANNEL             ADC_CHANNEL_6
+#define VOL_SAMPLE_MS               5        /* sampling period */
+#define VOL_INIT_WAIT_MS            100      /* settle time at boot; the value is taken silently */
+#define VOL_RAW_MIN                 0        /* raw count at the counter-clockwise end (bench) */
+#define VOL_RAW_MAX                 4095     /* raw count at the clockwise end (bench) */
+#define VOL_HYST_PCT                2        /* percent change needed to report a new value */
+
 /* ---------------- Text layout (8 x 16 cell, Terminus bold 8 x 16) ---------------- */
 #define FONT_CELL_W                 8
 #define FONT_CELL_H                 16
