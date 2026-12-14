@@ -14,13 +14,20 @@ typedef enum {
     STATUS_RUN,
 } status_state_t;
 
+typedef enum {
+    INPUT_JACK = 0,
+    INPUT_BT,
+} status_input_t;
+
 typedef struct {
     status_state_t state;
-    bool           hb_led_on;
-    uint32_t       version;   /* changes whenever state or hb_led_on changes */
+    status_input_t input;
+    bool           hb_led_on;  /* not shown on the display since F3 step 1 */
+    uint32_t       version;    /* changes whenever state or input changes (not for the heartbeat) */
 } status_snapshot_t;
 
 void status_set_state(status_state_t state);
+void status_set_input(status_input_t input);
 void status_set_hb_led(bool on);
 
 /* Consistent copy of the current status (critical section inside). */

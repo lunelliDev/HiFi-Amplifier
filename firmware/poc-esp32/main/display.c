@@ -25,6 +25,7 @@
 
 #include "display.h"
 #include "font8x16.h"
+#include "glyphs_custom.h"
 #include "poc_config.h"
 #include "status.h"
 
@@ -32,7 +33,7 @@ static const char *TAG = "display";
 
 #define FB_PAGES        (OLED_HEIGHT / 8)
 #define PAGES_PER_LINE  (FONT_CELL_H / 8)
-#define HB_COL          (DISPLAY_TEXT_COLS - 1)   /* heartbeat: last column */
+#define INPUT_COL       (DISPLAY_TEXT_COLS - 1)   /* input indicator: last column */
 
 /* Text lines (see SPEC.md, F2 rev. 2 screen layout). */
 #define LINE_TITLE      0
@@ -52,7 +53,8 @@ static void fb_clear(void)
 
 /* Draws s at text line `line`, column `col`, clipped at DISPLAY_TEXT_COLS. Each glyph
  * fills its whole 8 x 16 cell (8 glyph columns, no spacing), so old text never survives.
- * Glyph rows 0..7 go to page 2n, rows 8..15 to page 2n + 1. */
+ * Glyph rows 0..7 go to page 2n, rows 8..15 to page 2n + 1. Custom glyphs are looked up
+ * first, then the Terminus table. */
 static void fb_draw_string(int line, int col, const char *s)
 {
     if (line < 0 || line >= DISPLAY_TEXT_LINES || col < 0) {
@@ -63,7 +65,10 @@ static void fb_draw_string(int line, int col, const char *s)
     uint8_t *bot = top + OLED_WIDTH;
 
     for (; *s != '\0' && col < DISPLAY_TEXT_COLS; s++, col++) {
-        const uint8_t *glyph = font8x16_glyph(*s);
+        const uint8_t *glyph = glyphs_custom_get(*s);
+        if (glyph == NULL) {
+            glyph = font8x16_glyph(*s);
+        }
         const int x0 = col * FONT_CELL_W;
 
         for (int x = 0; x < FONT8X16_GLYPH_W; x++) {
@@ -105,7 +110,7 @@ static void render_screen(const status_snapshot_t *snap, uint32_t up_s)
     fb_draw_string(LINE_TITLE, 0, buf);
 
     /* State padded to 5 characters, then uptime. Hours widen (never wrap) past 99. The
-     * string is cut at 15 characters, so column 15 (heartbeat) is never overwritten. */
+     * string is cut at 15 characters, so column 15 (input indicator) is never overwritten. */
     char status[48];
     snprintf(status, sizeof(status), "%-5s%02lu:%02u:%02u",
              (snap->state == STATUS_RUN) ? "RUN" : "BOOT",
@@ -115,7 +120,9 @@ static void render_screen(const status_snapshot_t *snap, uint32_t up_s)
     status[DISPLAY_TEXT_COLS - 1] = '\0';
     fb_draw_string(LINE_STATUS, 0, status);
 
-    fb_draw_string(LINE_STATUS, HB_COL, snap->hb_led_on ? "*" : " ");
+    /* Input indicator: "J" for the jack, the Bluetooth glyph for Bluetooth. */
+    fb_draw_string(LINE_STATUS, INPUT_COL,
+                   (snap->input == INPUT_BT) ? GLYPH_BT_STR : "J");
 }
 
 /* Takes a status snapshot, renders it into the frame buffer and returns both. */
