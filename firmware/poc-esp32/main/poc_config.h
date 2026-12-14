@@ -26,17 +26,16 @@
 #define I2C_FREQ_HZ                 400000
 #define I2C_GLITCH_IGNORE_CNT       7
 
-/* ---------------- OLED panel (SSD1306, 128 x 64) ---------------- */
+/* ---------------- OLED panel (SSD1306, 128 x 32) ---------------- */
 #define OLED_I2C_ADDR               0x3C
 #define OLED_WIDTH                  128
-#define OLED_HEIGHT                 64
-#define OLED_HIDDEN_TOP_ROWS        1    /* y = 0 is hidden by the glass: never draw there */
+#define OLED_HEIGHT                 32
 
 /* ---------------- Text layout (8 x 16 cell, Terminus bold 8 x 16) ---------------- */
 #define FONT_CELL_W                 8
 #define FONT_CELL_H                 16
 #define DISPLAY_TEXT_COLS           (OLED_WIDTH / FONT_CELL_W)   /* 16 */
-#define DISPLAY_TEXT_LINES          (OLED_HEIGHT / FONT_CELL_H)  /* 4 */
+#define DISPLAY_TEXT_LINES          (OLED_HEIGHT / FONT_CELL_H)  /* 2 */
 
 /* ---------------- Display task ---------------- */
 #define DISPLAY_TASK_NAME           "display"

@@ -1,5 +1,5 @@
 /*
- * I2C OLED status display (see display.h, SPEC.md F2 and F2 rev. 1).
+ * I2C OLED status display (see display.h, SPEC.md F2 and F2 rev. 2).
  *
  * Frame buffer layout (matches esp_lcd_panel_ssd1306 draw_bitmap): page-major,
  * s_fb[page * OLED_WIDTH + x], bit 0 = top pixel row of the page. A text line is two
@@ -34,7 +34,7 @@ static const char *TAG = "display";
 #define PAGES_PER_LINE  (FONT_CELL_H / 8)
 #define HB_COL          (DISPLAY_TEXT_COLS - 1)   /* heartbeat: last column */
 
-/* Text lines (see SPEC.md, F2 rev. 1 screen layout). */
+/* Text lines (see SPEC.md, F2 rev. 2 screen layout). */
 #define LINE_TITLE      0
 #define LINE_STATUS     1
 

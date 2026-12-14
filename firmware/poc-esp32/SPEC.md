@@ -204,3 +204,40 @@ Replace the text-layout constants: `FONT_CELL_W` 8, `FONT_CELL_H` 16,
 - `idf.py build` succeeds with no compiler warnings from the project's own files.
 - The generator's output is checked by printing a few glyphs as text art (e.g. `A g 9 *`).
 - Not flashed or checked on the board by the implementer.
+
+## F2 rev. 2 — the panel is 128 × 32 (approved 2026-12-14)
+
+Bench result of rev. 1: uppercase letters and digits had rows missing. A photo showed the
+module is a **0.91″ SSD1306, 128 × 32** strip; driving it as 128 × 64 (multiplex 63, COM
+pins 0x12) shows only every other row. A test driving it as 128 × 32 showed a full fill, a
+complete border and clean text. **Superseded:** the "128 × 64" and "top pixel row hidden by
+the glass" findings of F2 — both were artefacts of the wrong height.
+
+This revision changes only the panel geometry; everything else in F2 / rev. 1 stays
+(mirror x and y, offset/start-line reset, Terminus 8 × 16 bold, status module, display task).
+
+### Changes
+
+- `OLED_HEIGHT` 32, and `esp_lcd_panel_ssd1306_config_t.height = OLED_HEIGHT` (the driver
+  then sets multiplex 31 and COM pins 0x02 itself).
+- Remove `OLED_HIDDEN_TOP_ROWS` and any use of it, and the comments about a hidden row.
+- Text area 16 characters × 2 lines (`DISPLAY_TEXT_LINES` = `OLED_HEIGHT / FONT_CELL_H` = 2);
+  frame buffer 512 bytes (4 pages); every full-frame transfer uses the 32-row height.
+- Panel section of the README: 0.91″ SSD1306 128 × 32.
+
+### Screen layout
+
+| Text line | Content | Example |
+| --- | --- | --- |
+| 0 | Project name + firmware version, truncated to 16 chars | `amp_poc b557e8f` |
+| 1 | State (padded to 5), uptime hh:mm:ss, heartbeat in column 15 | `RUN  00:12:34  *` |
+
+### Open
+
+No free line remains for later functions. How to show more (alternating pages, a smaller
+font for part of the screen, …) is decided when a later function needs it.
+
+### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Not flashed or checked on the board by the implementer.
