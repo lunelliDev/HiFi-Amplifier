@@ -72,7 +72,7 @@ def main():
  * Licence: SIL Open Font License 1.1, copy in licenses/Terminus-Font-OFL.txt.
  *
  * Layout: %d glyphs x 16 bytes, row-major; one byte per pixel row, MSB = leftmost pixel.
- * Row 0 is blank for every glyph except '`' (the hidden top pixel row costs nothing).
+ * Row 0 is blank for every glyph except '`'.
  * Not verified on hardware.
  */
 #include <stdint.h>

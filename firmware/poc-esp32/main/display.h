@@ -1,5 +1,5 @@
 /*
- * I2C OLED status display (SSD1306, 128 x 64). See SPEC.md, F2.
+ * I2C OLED status display (SSD1306, 128 x 32). See SPEC.md, F2 and F2 rev. 2.
  * Not verified on hardware.
  */
 #ifndef DISPLAY_H
