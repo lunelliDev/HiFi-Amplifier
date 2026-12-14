@@ -42,6 +42,29 @@
 #define PIN_RELAY                   16   /* relay 1 (In1) of the SRD module */
 #define RELAY_ACTIVE_LEVEL          0    /* 0 = GPIO low energises the relay (active low) */
 
+/* ---------------- Bluetooth audio (F3 step 4a) ---------------- */
+#define BT_DEVICE_NAME              "amp_poc"
+#define BT_PIN_CODE                 "1234"   /* legacy pairing fallback; SSP has no IO */
+#define PIN_DAC_OUT                 25       /* DAC channel 0 (documentation: fixed by the chip) */
+#define DAC_DESC_NUM                8        /* DMA descriptors, as the IDF example */
+#define DAC_BUF_BYTES               2048     /* DMA buffer size, as the IDF example */
+#define BT_RING_BYTES               8192     /* ring buffer, 8-bit mono (~170 ms at 48 kHz) */
+#define BT_CONV_CHUNK_BYTES         512      /* conversion chunk in the A2DP data callback */
+#define BT_WRITE_CHUNK_BYTES        512      /* max bytes per dac_continuous_write() */
+#define BT_SILENCE_LEVEL            128      /* 8-bit mid-scale = silence */
+#define BT_APP_QUEUE_LEN            10       /* A2DP events waiting for the app task */
+
+#define BT_APP_TASK_NAME            "bt_app"
+#define BT_APP_TASK_STACK_BYTES     3072
+#define BT_APP_TASK_PRIORITY        10
+#define BT_WRITER_TASK_NAME         "bt_dac"
+#define BT_WRITER_TASK_STACK_BYTES  2048
+#define BT_WRITER_TASK_PRIORITY     12       /* above poc_loop: blocks on the DMA, so it never spins */
+
+/* ---------------- Input change sequence (F3 step 4a) ---------------- */
+#define T_MUTE_MS                   20       /* output muted before the relay moves */
+#define T_SETTLE_MS                 30       /* relay settling before the output is unmuted */
+
 /* ---------------- Text layout (8 x 16 cell, Terminus bold 8 x 16) ---------------- */
 #define FONT_CELL_W                 8
 #define FONT_CELL_H                 16

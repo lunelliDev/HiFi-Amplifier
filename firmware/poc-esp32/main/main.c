@@ -9,6 +9,8 @@
  *  F3 step 1: input indicator on the OLED (column 15 of line 1: J = jack, BT glyph).
  *  F3 step 2: BOOT button (GPIO 0) switches the input Jack <-> Bluetooth on each press.
  *  F3 step 3: relay 1 (GPIO 16) follows the input: jack = off, Bluetooth = on.
+ *  F3 step 4a: Bluetooth A2DP sink, mono mix on the internal DAC (GPIO 25); every
+ *  input change runs the mute -> relay -> settle -> unmute sequence.
  *
  * Structure mirrors the legacy STM32 PoC (firmware/poc/src/main.c): one
  * cooperative 1 ms loop, wrap-safe scheduling, no blocking waits.
@@ -24,9 +26,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "bt_audio.h"
 #include "button.h"
 #include "display.h"
 #include "heartbeat.h"
+#include "input_ctrl.h"
 #include "poc_config.h"
 #include "relay.h"
 #include "status.h"
@@ -53,20 +57,6 @@ static void log_boot_info(void)
              (unsigned)info.cores, esp_get_idf_version());
 }
 
-/* ---------------- Input ---------------- */
-/* The single place where the input changes. Later steps add the mute -> switch ->
- * settle -> unmute sequence here. */
-static void apply_input(status_input_t input)
-{
-    status_set_input(input);
-    relay_set(input == INPUT_BT);
-    if (input == INPUT_BT) {
-        ESP_LOGI(TAG, "input -> BT");
-    } else {
-        ESP_LOGI(TAG, "input -> JACK");
-    }
-}
-
 /* ---------------- Super-loop ---------------- */
 static void poc_loop(void *arg)
 {
@@ -75,7 +65,7 @@ static void poc_loop(void *arg)
     heartbeat_init(now_ms());
     button_init();
     relay_init();
-    relay_set(POC_DEFAULT_INPUT == INPUT_BT);
+    input_ctrl_init(POC_DEFAULT_INPUT, now_ms());   /* mute, relay, settle, unmute if BT */
     status_set_state(STATUS_RUN);
 
     for (;;) {
@@ -84,10 +74,9 @@ static void poc_loop(void *arg)
         heartbeat_poll(t);
 
         if (button_poll(t)) {
-            status_snapshot_t snap;
-            status_get(&snap);
-            apply_input((snap.input == INPUT_JACK) ? INPUT_BT : INPUT_JACK);
+            input_ctrl_toggle(t);
         }
+        input_ctrl_poll(t);
 
         vTaskDelay(pdMS_TO_TICKS(POC_LOOP_PERIOD_MS));
     }
@@ -107,6 +96,12 @@ void app_main(void)
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "display not found, continuing without it");
         ESP_LOGW(TAG, "display error: %s", esp_err_to_name(err));
+    }
+
+    err = bt_audio_init();
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "bluetooth unavailable, continuing without it");
+        ESP_LOGW(TAG, "bluetooth error: %s", esp_err_to_name(err));
     }
 
     BaseType_t ok = xTaskCreate(poc_loop, POC_LOOP_TASK_NAME,

@@ -408,3 +408,88 @@ may be noisy on low-level audio — acceptable for the PoC (the product uses sig
 - Bench check now (no 12 V available): jumper removed, JD-VCC open, VCC = 3V3; the module's
   input LED is on with the Bluetooth indicator, off with `J`, off after reset.
 - **Open:** click / contact test once a 12 V supply is available.
+
+### F3 step 4a — Bluetooth audio + mute sequence (approved 2026-12-14)
+
+Scope: the ESP32 is a Bluetooth A2DP sink and plays a mono mix through its internal DAC;
+every input change runs the mute sequence. Notification screens are step 4b.
+
+#### Bluetooth
+
+- Bluedroid, Classic BT only (BR/EDR controller mode), A2DP sink. Base: ESP-IDF example
+  `/opt/esp-idf/examples/bluetooth/bluedroid/classic_bt/a2dp_sink` (its internal-DAC
+  output option). AVRCP is not required (no remote volume / track control).
+- Device name **`amp_poc`** (`BT_DEVICE_NAME`); connectable and discoverable **always**,
+  whatever the selected input (user decision). Pairing: Secure Simple Pairing, IO capability
+  none (no PIN); legacy fallback PIN `1234`.
+- NVS is initialised before the stack (`nvs_flash_init`, erase and retry on
+  `ESP_ERR_NVS_NO_FREE_PAGES` / `ESP_ERR_NVS_NEW_VERSION_FOUND`) so pairings persist.
+- Each connection-state and audio-state change logs one line (tag `bt`), with the peer
+  address on connect/disconnect.
+- If any Bluetooth init call fails: log a warning `bluetooth unavailable, continuing
+  without it` and keep running (jack path, display, button, relay unaffected).
+
+#### Audio path
+
+- A2DP data callback: 16-bit stereo PCM → mono `m = (L + R) / 2` → 8-bit unsigned
+  `(m >> 8) + 128` → ring buffer → a writer task → `dac_continuous` on **channel 0 only
+  (GPIO 25)**, `DAC_CHANNEL_MASK_CH0`, at the stream's sample rate (from the A2DP audio
+  config event; 44.1 or 48 kHz — reconfigure the DAC when it changes, as the example does).
+  `CONFIG_DAC_DMA_AUTO_16BIT_ALIGN=n`.
+- Mute (`bt_audio_set_mute(bool)`, safe to call from the loop task): while muted the samples
+  are replaced by 128 (mid-scale = silence) and the stream keeps flowing. Muted at boot.
+
+#### Mute sequence (input change)
+
+New module `input_ctrl.c/.h`, a non-blocking state machine run from the 1 ms loop (base:
+the legacy PoC state machine ST_RUN / ST_BREAK / ST_SETTLE in `firmware/poc/src/main.c`).
+It replaces `apply_input()` in `main.c`.
+
+- `input_ctrl_init(status_input_t initial, uint32_t now_ms)`: muted, relay set for
+  `initial`, then the settle wait; at the end unmute if `initial` is Bluetooth.
+- `input_ctrl_toggle(uint32_t now_ms)`: called on a button press. Target = the other input
+  of the current target (`status` input). Immediately: `status_set_input(target)` (the
+  indicator follows at once), `bt_audio_set_mute(true)`, log `input -> BT/JACK`, enter
+  MUTING. A press during MUTING or SETTLING restarts the sequence with the new target.
+- `input_ctrl_poll(uint32_t now_ms)`: MUTING for `T_MUTE_MS` (20) → `relay_set(target ==
+  INPUT_BT)` → SETTLING for `T_SETTLE_MS` (30) → unmute only if target is Bluetooth → IDLE.
+  Wrap-safe timing as elsewhere.
+
+#### Configuration and build
+
+- `poc_config.h`: `BT_DEVICE_NAME "amp_poc"`, `PIN_DAC_OUT` 25 (documentation; channel 0),
+  `T_MUTE_MS` 20, `T_SETTLE_MS` 30, audio ring-buffer size and writer-task
+  name/stack/priority.
+- `sdkconfig.defaults` adds: the example's Bluetooth options (`CONFIG_BT_ENABLED=y`,
+  `CONFIG_BTDM_CTRL_MODE_BR_EDR_ONLY=y`, `CONFIG_BT_BLUEDROID_ENABLED=y`,
+  `CONFIG_BT_CLASSIC_ENABLED=y`, `CONFIG_BT_A2DP_ENABLE=y`, BLE off),
+  `CONFIG_DAC_DMA_AUTO_16BIT_ALIGN=n`, `CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y`,
+  `CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y`. Remove the "Bluetooth disabled" line. The
+  generated `sdkconfig` must be deleted and regenerated so the defaults apply.
+- README: Bluetooth name and pairing, the DAC output on GPIO 25 → 1–10 µF coupling capacitor
+  → relay NO; the DAC sits at ≈ 1.65 V DC and swings ≈ 1 V RMS (hotter than line level: add
+  a divider if the amplifier input clips); current functionality "F3 step 4a".
+
+#### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Not flashed by the implementer. Bench: the phone finds `amp_poc`, pairs without a PIN,
+  plays through GPIO 25 with Bluetooth selected, is silent with Jack selected, and stays
+  connected across input changes.
+
+### F3 step 4b — notification screens (approved 2026-12-14)
+
+Implemented after 4a is checked on the bench.
+
+- A notification replaces the status screen for **2 s** (`NOTIFY_MS` 2000), then the status
+  screen returns. A new notification replaces the current one and restarts the 2 s.
+
+| Event | Line 0 | Line 1 |
+| --- | --- | --- |
+| Phone connects | `BT connected` | Phone's name; its address if no name |
+| Phone disconnects | `BT disconnected` | Phone's name / address |
+| Button changes the source | `Source:` | `Jack` / Bluetooth glyph + ` Bluetooth` |
+
+- Bluetooth events only post the notification to `status` (critical section, copied text);
+  all drawing stays in the display task. Names are truncated to 16 characters.
+- Done when: builds without warnings; bench shows the three notifications for 2 s each.

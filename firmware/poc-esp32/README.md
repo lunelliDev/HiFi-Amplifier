@@ -3,7 +3,7 @@
 Proof of concept on an ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash, USB-serial
 `/dev/ttyUSB0`), ESP-IDF v5.5.0. Not verified on hardware.
 
-Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), on top of F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
+Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 4a (Bluetooth A2DP sink, mono mix on the internal DAC, GPIO 25; every input change mutes, switches the relay and unmutes), on top of F3 step 3 (relay 1 follows the input: jack = off, Bluetooth = on; mono), F3 step 2 (BOOT button switches the input, shown on the OLED), F3 step 1 (input indicator), F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
 
 ## Build, flash, monitor
 
@@ -15,7 +15,9 @@ idf.py build
 idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
-`sdkconfig.defaults` sets the target, FreeRTOS tick 1000 Hz and disables Bluetooth.
+`sdkconfig.defaults` sets the target, FreeRTOS tick 1000 Hz, the Classic Bluetooth A2DP
+sink (Bluedroid, no BLE), the internal DAC without 16-bit alignment and the 4 MB single
+large-app partition table. Delete `sdkconfig` after changing the defaults.
 
 ## Pins (F1, F2, F3)
 
@@ -24,6 +26,7 @@ idf.py -p /dev/ttyUSB0 flash monitor
 | 0 | BOOT button (`PIN_BUTTON`) | DevKit BOOT button, active low, internal pull-up, no software debounce yet; strapping pin at reset only |
 | 2 | Heartbeat LED (`PIN_HEARTBEAT_LED`) | On-board LED, 1 Hz blink, active high |
 | 16 | Relay 1 In1 (`PIN_RELAY`) | SRD-12VDC-SL-C module, active low; off = jack, on = Bluetooth |
+| 25 | DAC output, channel 0 (`PIN_DAC_OUT`) | Internal DAC, mono mix of the Bluetooth stream; reaches the amplifier only through relay 1 NO (see below) |
 | 21 | I²C SDA (`PIN_I2C_SDA`) | OLED, internal pull-up enabled, 400 kHz |
 | 22 | I²C SCL (`PIN_I2C_SCL`) | OLED, internal pull-up enabled |
 
@@ -43,9 +46,27 @@ Reserved for later functionality:
 | Use | GPIO |
 | --- | --- |
 | Potentiometer (ADC1_CH6) | 34 |
-| DAC output, mono (F3 step 4, internal DAC) | 25 |
 
-GPIO 17, 18 and 19 (relays K2…K4) and the former I²S reservation (26, 25, 27) are released.
+GPIO 17, 18 and 19 (relays K2…K4) and the former I²S reservation (26, 25, 27) are released;
+GPIO 25 is now the DAC output (F3 step 4a).
+
+### Bluetooth (F3 step 4a)
+
+- Device name `amp_poc`. Connectable and discoverable at all times, whatever the input.
+- Pairing: Secure Simple Pairing with no IO (no PIN); legacy pairing uses the fixed PIN `1234`.
+- Pairings are kept in NVS. If NVS needs erasing at boot, the firmware logs it and the
+  pairings are lost.
+- Audio: 16-bit stereo from the phone → mono `(L + R) / 2` → 8-bit → internal DAC channel 0
+  (GPIO 25) at the stream rate (44.1 or 48 kHz). The DAC is only reconfigured when the
+  stream rate changes.
+- Muted at boot. Each input change mutes the output for 20 ms, switches the relay, waits
+  30 ms, then unmutes only for Bluetooth.
+
+#### DAC output wiring
+
+GPIO 25 → 1–10 µF coupling capacitor → relay 1 NO (the relay contact that is closed when
+Bluetooth is selected). The DAC sits at about 1.65 V DC and swings about 1 V RMS, hotter
+than line level: add a divider between the capacitor and the amplifier input if it clips.
 
 ### Relay module (F3 step 3)
 
@@ -66,6 +87,6 @@ diode.
 | In2 | not connected |
 
 Contacts (mono): COM → amplifier / headphone input; NC (relay off) → jack; NO (relay on) →
-ESP32 DAC output (GPIO 25, step 4, through a coupling capacitor). Relay off is the default at
+ESP32 DAC output (GPIO 25, through a coupling capacitor, see the Bluetooth section). Relay off is the default at
 boot, reset and when the ESP32 is unpowered. These are power relays; their contacts may be
 noisy on low-level audio.
