@@ -19,6 +19,7 @@ static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static status_state_t s_state    = STATUS_BOOT;
 static status_input_t s_input    = INPUT_JACK;
 static bool           s_hb_led_on = false;
+static uint8_t        s_volume_pct = 0;
 static uint32_t       s_version  = 0;
 
 static char           s_notify_line0[STATUS_NOTIFY_CHARS + 1];
@@ -70,6 +71,16 @@ void status_set_hb_led(bool on)
     portEXIT_CRITICAL(&s_mux);
 }
 
+void status_set_volume(uint8_t pct)
+{
+    portENTER_CRITICAL(&s_mux);
+    if (s_volume_pct != pct) {
+        s_volume_pct = pct;
+        s_version++;
+    }
+    portEXIT_CRITICAL(&s_mux);
+}
+
 uint32_t status_notify(const char *line0, const char *line1)
 {
     /* Copied before the critical section: the strings may come from any task. */
@@ -118,6 +129,7 @@ void status_get(status_snapshot_t *out)
     out->state          = s_state;
     out->input          = s_input;
     out->hb_led_on      = s_hb_led_on;
+    out->volume_pct     = s_volume_pct;
     out->version        = s_version;
     memcpy(out->notify_line0, s_notify_line0, sizeof(s_notify_line0));
     memcpy(out->notify_line1, s_notify_line1, sizeof(s_notify_line1));

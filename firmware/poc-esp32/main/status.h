@@ -26,6 +26,7 @@ typedef struct {
     status_state_t state;
     status_input_t input;
     bool           hb_led_on;  /* not shown on the display since F3 step 1 */
+    uint8_t        volume_pct; /* volume pot position, 0..100 (F4); not shown on the status screen */
     uint32_t       version;    /* changes whenever state, input or a notification changes (not for the heartbeat) */
     char           notify_line0[STATUS_NOTIFY_CHARS + 1];  /* last notification, NUL if none */
     char           notify_line1[STATUS_NOTIFY_CHARS + 1];
@@ -36,6 +37,9 @@ typedef struct {
 void status_set_state(status_state_t state);
 void status_set_input(status_input_t input);
 void status_set_hb_led(bool on);
+
+/* Volume pot position in percent (F4). Bumps the change counter only on a real change. */
+void status_set_volume(uint8_t pct);
 
 /* Posts a notification (F3 step 4b). Callable from any task. Lines are copied and
  * truncated to 16 characters; the post time is now and the notification sequence is
