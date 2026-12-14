@@ -308,3 +308,45 @@ Example: `RUN  00:12:34  J`.
 - `idf.py build` succeeds with no compiler warnings from the project's own files.
 - Not flashed or checked on the board by the implementer. Bench check: both indicators
   (a throwaway build with `POC_DEFAULT_INPUT` = `INPUT_BT` shows the glyph).
+
+### F3 step 2 — input switching with the BOOT button (approved 2026-12-14)
+
+Scope: a push button switches the selected input; the indicator follows. No audio
+routing and no Bluetooth stack yet.
+
+#### Button
+
+- The DevKit's BOOT button on **GPIO 0** (`PIN_BUTTON`), pressed = low
+  (`BUTTON_ACTIVE_LEVEL` 0), board pull-up plus the internal pull-up enabled. GPIO 0 is a
+  strapping pin only at reset: holding BOOT while pressing EN enters download mode (known,
+  harmless).
+- **First try without software debounce** (user decision): the button is expected to be
+  debounced in hardware. A press is a change from released to pressed between two
+  consecutive 1 ms samples; a release is the opposite change. If the bench shows double
+  switches, a debounce is specified in a later revision; keep the module structured so a
+  debounce can be added inside `button_poll` without changing its interface.
+
+#### Behaviour
+
+- One short press switches the input Jack ⇄ Bluetooth, on the press edge. Holding the
+  button does not repeat; the release does nothing.
+- Each switch logs one line, tag `poc`: `input -> JACK` / `input -> BT`.
+- Boot default Jack (`POC_DEFAULT_INPUT`); the selection is not stored (reset → Jack).
+
+#### Implementation
+
+- New module `button.c/.h`: `button_init()` and `bool button_poll(uint32_t now_ms)`
+  (returns true once per press edge), polled from the existing 1 ms loop in `poc_loop`, no
+  interrupt. The first sample after init sets the reference level and is never reported as
+  a press.
+- `main.c` (`poc_loop`) owns the switch: on a press it reads the current input from a
+  `status` snapshot, sets the other one with `status_set_input()` and logs it — the single
+  place where later steps add the input-change sequence (mute → switch → settle → unmute).
+- `poc_config.h`: `PIN_BUTTON` 0, `BUTTON_ACTIVE_LEVEL` 0.
+- README: GPIO 0 in the pin table, current functionality "F3 step 2".
+
+#### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Not flashed by the implementer. Bench check: each short press flips the indicator
+  exactly once, holding changes nothing, quick repeated presses each count.
