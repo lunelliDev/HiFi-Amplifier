@@ -9,6 +9,7 @@
 #include "esp_log.h"
 
 #include "bt_audio.h"
+#include "glyphs_custom.h"
 #include "input_ctrl.h"
 #include "poc_config.h"
 #include "relay.h"
@@ -60,6 +61,11 @@ void input_ctrl_toggle(uint32_t now_ms)
 
     s_target = target;
     status_set_input(target);   /* the indicator follows at once */
+    if (target == INPUT_BT) {
+        status_notify("Source:", GLYPH_BT_STR " Bluetooth");
+    } else {
+        status_notify("Source:", "Jack");
+    }
     bt_audio_set_mute(true);
     log_input(target);
     enter(IC_MUTING, now_ms);

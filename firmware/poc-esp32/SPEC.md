@@ -493,3 +493,18 @@ Implemented after 4a is checked on the bench.
 - Bluetooth events only post the notification to `status` (critical section, copied text);
   all drawing stays in the display task. Names are truncated to 16 characters.
 - Done when: builds without warnings; bench shows the three notifications for 2 s each.
+
+#### Implementation notes (4b)
+
+- The phone name comes from `ESP_BT_GAP_AUTH_CMPL_EVT` at pairing and from
+  `ESP_BT_GAP_READ_REMOTE_NAME_EVT` (requested with `esp_bt_gap_read_remote_name()` on each
+  A2DP connection). One cached entry {address, name} in `bt_audio.c`, guarded by a critical
+  section, cut to 16 characters.
+- The address is shown as 12 lowercase hex digits without colons (`3c5a1b2d4e5f`): the
+  colon form is 17 characters and would lose the last octet.
+- `status_notify()` returns the notification sequence number. A name that arrives while the
+  connect notification of that peer is active updates its line 1 through
+  `status_notify_update_line1(seq, ...)`, which keeps the post time, so the 2 s are not restarted.
+- `BT disconnected` uses the cached name of that address, or its address if no name is cached.
+- The display checks expiry once per 200 ms period, so the status screen returns up to 200 ms
+  after the 2 s.

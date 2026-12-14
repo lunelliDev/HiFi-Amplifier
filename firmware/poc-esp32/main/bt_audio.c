@@ -11,6 +11,8 @@
  *  - bt_app task: connection / audio state, DAC (re)configuration on the stream rate.
  *  - bt_dac task: ring buffer -> dac_continuous_write().
  *  - Loop task: bt_audio_set_mute() only (a volatile flag).
+ * Notifications (F3 step 4b): connect / disconnect messages to status_notify(), with
+ * the phone name from a one-entry cache (GAP callback or A2DP connect).
  * Not verified on hardware.
  */
 #include <stdbool.h>
@@ -35,6 +37,7 @@
 
 #include "bt_audio.h"
 #include "poc_config.h"
+#include "status.h"
 
 #define TRY(what, expr)                                                        \
     do {                                                                       \
@@ -72,6 +75,110 @@ static const char *bda_str(const uint8_t *bda, char *buf, size_t size)
     snprintf(buf, size, "%02x:%02x:%02x:%02x:%02x:%02x",
              bda[0], bda[1], bda[2], bda[3], bda[4], bda[5]);
     return buf;
+}
+
+/* ---------------- Peer name (F3 step 4b) ---------------- */
+
+/* One cached entry {address, name}. Written by the Bluedroid task (GAP callback) and read
+ * by the app task (A2DP connect / disconnect), so every access is in this critical
+ * section; the name is cut to the 16 characters a notification line holds. The connect
+ * notification of the connected peer is tracked too, so a name that arrives later updates
+ * its line 1 (s_conn_seq 0 = none). */
+static portMUX_TYPE s_peer_mux = portMUX_INITIALIZER_UNLOCKED;
+static bool         s_peer_valid = false;
+static uint8_t      s_peer_bda[6];
+static char         s_peer_name[STATUS_NOTIFY_CHARS + 1];
+static uint32_t     s_conn_seq = 0;
+static uint8_t      s_conn_bda[6];
+
+/* Line for a peer: its cached name if known, else the address without colons (12
+ * characters, so the whole address fits a line). `out` holds STATUS_NOTIFY_CHARS + 1. */
+static void peer_label(const uint8_t *bda, char *out)
+{
+    bool known = false;
+
+    portENTER_CRITICAL(&s_peer_mux);
+    if (s_peer_valid && memcmp(s_peer_bda, bda, sizeof(s_peer_bda)) == 0) {
+        memcpy(out, s_peer_name, sizeof(s_peer_name));
+        known = true;
+    }
+    portEXIT_CRITICAL(&s_peer_mux);
+
+    if (!known) {
+        snprintf(out, STATUS_NOTIFY_CHARS + 1, "%02x%02x%02x%02x%02x%02x",
+                 bda[0], bda[1], bda[2], bda[3], bda[4], bda[5]);
+    }
+}
+
+/* A name arrived for `bda` (pairing or remote name request). Empty names are ignored. If
+ * the connect notification of that peer is still active, its line 1 is updated. */
+static void peer_name_arrived(const uint8_t *bda, const char *raw)
+{
+    char name[STATUS_NOTIFY_CHARS + 1];
+    strncpy(name, raw, STATUS_NOTIFY_CHARS);
+    name[STATUS_NOTIFY_CHARS] = '\0';
+    if (name[0] == '\0') {
+        return;
+    }
+
+    uint32_t seq = 0;
+    portENTER_CRITICAL(&s_peer_mux);
+    memcpy(s_peer_bda, bda, sizeof(s_peer_bda));
+    memcpy(s_peer_name, name, sizeof(s_peer_name));
+    s_peer_valid = true;
+    if (s_conn_seq != 0 && memcmp(s_conn_bda, bda, sizeof(s_conn_bda)) == 0) {
+        seq = s_conn_seq;
+    }
+    portEXIT_CRITICAL(&s_peer_mux);
+
+    if (seq != 0) {
+        status_notify_update_line1(seq, name);
+    }
+}
+
+static void peer_connected(const uint8_t *bda)
+{
+    char first[STATUS_NOTIFY_CHARS + 1];
+    char now[STATUS_NOTIFY_CHARS + 1];
+
+    portENTER_CRITICAL(&s_peer_mux);
+    s_conn_seq = 0;
+    memcpy(s_conn_bda, bda, sizeof(s_conn_bda));
+    portEXIT_CRITICAL(&s_peer_mux);
+
+    peer_label(bda, first);
+    const uint32_t seq = status_notify("BT connected", first);
+
+    portENTER_CRITICAL(&s_peer_mux);
+    s_conn_seq = seq;
+    portEXIT_CRITICAL(&s_peer_mux);
+
+    /* A name that arrived between the label and the seq above would have been missed. */
+    peer_label(bda, now);
+    if (strcmp(now, first) != 0) {
+        status_notify_update_line1(seq, now);
+    }
+
+    /* Name of a phone that is already paired: request it, the result comes in the GAP
+     * callback (ESP_BT_GAP_READ_REMOTE_NAME_EVT). */
+    esp_bd_addr_t peer;
+    memcpy(peer, bda, sizeof(peer));
+    const esp_err_t err = esp_bt_gap_read_remote_name(peer);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "remote name request failed: %s", esp_err_to_name(err));
+    }
+}
+
+static void peer_disconnected(const uint8_t *bda)
+{
+    char label[STATUS_NOTIFY_CHARS + 1];
+
+    portENTER_CRITICAL(&s_peer_mux);
+    s_conn_seq = 0;   /* the connect notification is over */
+    portEXIT_CRITICAL(&s_peer_mux);
+
+    peer_label(bda, label);
+    status_notify("BT disconnected", label);
 }
 
 /* ---------------- Audio path: Bluedroid task ---------------- */
@@ -220,6 +327,9 @@ static void handle_a2d_event(const a2d_msg_t *msg)
                  bda_str(bda, addr, sizeof(addr)));
         if (st == ESP_A2D_CONNECTION_STATE_DISCONNECTED) {
             dac_close();
+            peer_disconnected(bda);
+        } else if (st == ESP_A2D_CONNECTION_STATE_CONNECTED) {
+            peer_connected(bda);
         }
         break;
     }
@@ -301,6 +411,7 @@ static void gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *param)
     case ESP_BT_GAP_AUTH_CMPL_EVT:
         if (param->auth_cmpl.stat == ESP_BT_STATUS_SUCCESS) {
             ESP_LOGI(TAG, "paired with %s", param->auth_cmpl.device_name);
+            peer_name_arrived(param->auth_cmpl.bda, (const char *)param->auth_cmpl.device_name);
         } else {
             ESP_LOGW(TAG, "pairing failed, status %d", (int)param->auth_cmpl.stat);
         }
@@ -309,6 +420,14 @@ static void gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *param)
     case ESP_BT_GAP_CFM_REQ_EVT:
         /* IO capability NoInputNoOutput: numeric comparison is confirmed without a user. */
         esp_bt_gap_ssp_confirm_reply(param->cfm_req.bda, true);
+        break;
+
+    case ESP_BT_GAP_READ_REMOTE_NAME_EVT:
+        if (param->read_rmt_name.stat == ESP_BT_STATUS_SUCCESS) {
+            peer_name_arrived(param->read_rmt_name.bda, (const char *)param->read_rmt_name.rmt_name);
+        } else {
+            ESP_LOGW(TAG, "remote name not read, status %d", (int)param->read_rmt_name.stat);
+        }
         break;
 
     default:

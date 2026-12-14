@@ -71,6 +71,9 @@
 #define DISPLAY_TEXT_COLS           (OLED_WIDTH / FONT_CELL_W)   /* 16 */
 #define DISPLAY_TEXT_LINES          (OLED_HEIGHT / FONT_CELL_H)  /* 2 */
 
+/* ---------------- Notification screens (F3 step 4b) ---------------- */
+#define NOTIFY_MS                   2000 /* a notification replaces the status screen this long */
+
 /* ---------------- Display task ---------------- */
 #define DISPLAY_TASK_NAME           "display"
 #define DISPLAY_TASK_STACK_BYTES    4096
