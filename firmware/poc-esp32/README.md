@@ -3,7 +3,7 @@
 Proof of concept on an ESP32 DevKit (ESP32-D0WD-V3, 4 MB flash, USB-serial
 `/dev/ttyUSB0`), ESP-IDF v5.5.0. Not verified on hardware.
 
-Functional specification: [SPEC.md](SPEC.md). Current functionality: F1 (skeleton and heartbeat), F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
+Functional specification: [SPEC.md](SPEC.md). Current functionality: F3 step 1 (input indicator on the OLED), on top of F1 (skeleton and heartbeat) and F2 rev. 2 (I²C OLED status display, 2 lines, Terminus 8 × 16 bold font).
 
 ## Build, flash, monitor
 
@@ -26,8 +26,10 @@ idf.py -p /dev/ttyUSB0 flash monitor
 | 22 | I²C SCL (`PIN_I2C_SCL`) | OLED, internal pull-up enabled |
 
 OLED: 0.91″ SSD1306 128 × 32, I²C address 0x3C, 3.3 V. The screen shows two text lines
-of 16 characters: project and version, then state with uptime and the heartbeat
-indicator. If the panel does not answer at boot, the firmware logs a warning and runs
+of 16 characters: project and version, then state, uptime and the selected input in the
+last column (`J` = jack, Bluetooth symbol = Bluetooth; the input is fixed to the jack at
+boot, nothing switches it yet). The heartbeat LED still blinks at 1 Hz but is not shown.
+If the panel does not answer at boot, the firmware logs a warning and runs
 without it.
 
 The font is Terminus Font bold 8 × 16 (SIL Open Font License 1.1). `main/font8x16.c` is

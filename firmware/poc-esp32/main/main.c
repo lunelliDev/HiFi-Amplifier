@@ -6,6 +6,7 @@
  *  - Heartbeat on GPIO 2 (on-board LED), 1 Hz, driven from the super-loop.
  *  F2: I2C OLED status display (SSD1306 on GPIO 21/22). Optional: if the panel
  *  does not answer, the firmware runs without it.
+ *  F3 step 1: input indicator on the OLED (column 15 of line 1: J = jack, BT glyph).
  *
  * Structure mirrors the legacy STM32 PoC (firmware/poc/src/main.c): one
  * cooperative 1 ms loop, wrap-safe scheduling, no blocking waits.
@@ -70,6 +71,7 @@ void app_main(void)
     log_boot_info();
 
     status_set_state(STATUS_BOOT);
+    status_set_input(POC_DEFAULT_INPUT);
 
     esp_err_t err = display_init();
     if (err == ESP_OK) {

@@ -241,3 +241,70 @@ font for part of the screen, …) is decided when a later function needs it.
 
 - `idf.py build` succeeds with no compiler warnings from the project's own files.
 - Not flashed or checked on the board by the implementer.
+
+## F3 — Input modes: Jack and Bluetooth (in steps)
+
+The PoC has two inputs: the 3.5 mm jack (analog) and Bluetooth through the ESP32 itself.
+F3 is built in steps; each step is specified and approved before it is implemented.
+
+### F3 step 1 — input indicator (approved 2026-12-14)
+
+Scope: show the selected input on the screen. No input switching, no audio, no Bluetooth
+stack yet.
+
+#### Behaviour
+
+- Column 15 of text line 1 shows the selected input instead of the heartbeat `*`:
+  `J` = Jack, Bluetooth symbol (custom glyph, below) = Bluetooth.
+- `status` gets an input field: enum `status_input_t` { `INPUT_JACK`, `INPUT_BT` }, setter
+  `status_set_input()` (bumps the change counter only on a real change, under the same
+  critical section) and the value in the snapshot. The display redraws on a change.
+- Boot default: `INPUT_JACK` (`POC_DEFAULT_INPUT` in `poc_config.h`). Nothing switches the
+  input in this step.
+- The heartbeat leaves the screen (the LED keeps blinking at 1 Hz; the counting uptime shows
+  the firmware is alive). `status_set_hb_led` and the snapshot field stay, unused by the
+  display; the display must no longer redraw because of a heartbeat change only.
+
+#### Custom glyph
+
+- File `main/glyphs_custom.c/.h`, separate from the generated Terminus table (do not edit
+  `font8x16.c` or the generator). Same format as the Terminus glyphs: 16 bytes, one per row,
+  MSB = leftmost pixel.
+- `GLYPH_BT` = character code `'\x01'` (`#define GLYPH_BT_CHAR '\x01'` and a string macro
+  `GLYPH_BT_STR "\x01"`). The text renderer looks up custom glyphs first, then Terminus.
+- Bluetooth symbol, 7 wide, rows 2–12 (same height as Terminus capitals/digits):
+
+```
+row  0  ........  0x00
+row  1  ........  0x00
+row  2  ...#....  0x10
+row  3  ...##...  0x18
+row  4  ...#.#..  0x14
+row  5  #..#..#.  0x92
+row  6  .#.#.#..  0x54
+row  7  ..###...  0x38
+row  8  .#.#.#..  0x54
+row  9  #..#..#.  0x92
+row 10  ...#.#..  0x14
+row 11  ...##...  0x18
+row 12  ...#....  0x10
+row 13  ........  0x00
+row 14  ........  0x00
+row 15  ........  0x00
+```
+
+#### Screen layout (line 1)
+
+| Columns | Content |
+| --- | --- |
+| 0–4 | State padded to 5 |
+| 5–14 | Uptime hh:mm:ss (clipped before column 15) |
+| 15 | Input: `J` or Bluetooth glyph |
+
+Example: `RUN  00:12:34  J`.
+
+#### Done when
+
+- `idf.py build` succeeds with no compiler warnings from the project's own files.
+- Not flashed or checked on the board by the implementer. Bench check: both indicators
+  (a throwaway build with `POC_DEFAULT_INPUT` = `INPUT_BT` shows the glyph).
