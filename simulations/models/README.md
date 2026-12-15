@@ -20,6 +20,7 @@ That unzips the TI and Toshiba libraries and writes the derived files (`bjt_vend
 | `sbom042f.zip` | OPA134 family (`OPAx134.LIB`) | Texas Instruments | Servo op-amp candidate |
 | `sbom396g.zip` | OPA1612 family (`OPA161x.LIB`) | Texas Instruments | Front-end op-amp |
 | `sbom494e.zip` | OPA141 family (`OPAx141.LIB`) | Texas Instruments | Servo / JFET op-amp candidate |
+| `sbom627d.zip` | OPA1642 family (`OPA164x.LIB`, model Final 1.3, 2022) | Texas Instruments | Front-end JFET op-amp (Stage 1, jack gain stage, gyrators, SVF integrators) |
 | `slom513a.zip` | TL07xH / TL08xH (`tl07xh_tl08xh.lib`) | Texas Instruments | Servo op-amp candidate |
 | `sloj174.zip` | TL431 macromodel (`tl431.mod`) | Texas Instruments | Bias-network shunt reference |
 | `IRFP240_spice_model.txt`, `IRFP9240_spice_model.txt` | IRFP240, IRFP9240 | Vishay (LTspice format) | Source of `mosfets.lib` (output stage) |

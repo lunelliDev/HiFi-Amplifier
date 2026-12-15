@@ -10,7 +10,7 @@ import os, re, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # (zip, member) -> extracted next to this script under the member's base name
-UNZIP = [("sbom042f.zip", "OPAx134.LIB"), ("sbom396g.zip", "OPA161x.LIB"), ("sbom494e.zip", "OPAx141.LIB"),
+UNZIP = [("sbom042f.zip", "OPAx134.LIB"), ("sbom396g.zip", "OPA161x.LIB"), ("sbom494e.zip", "OPAx141.LIB"), ("sbom627d.zip", "OPA164x.LIB"),
          ("slom513a.zip", "tl07xh_tl08xh.lib"), ("TTC004B_PSpice_20161213.zip", "TTC004B.lib"),
          ("TTA004B_PSpice_20161214.zip", "TTA004B.lib"), ("sloj174.zip", "tl431.mod")]
 

@@ -20,6 +20,7 @@
 .include OPAx134.LIB
 .include OPA161x.LIB
 .include OPAx141.LIB
+.include OPA164x.LIB
 .include tl07xh_tl08xh.lib
 .include tl431_ti.lib
 .include 1N4148W.spice.txt
